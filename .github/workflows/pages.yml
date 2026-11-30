@@ -29,6 +29,9 @@ jobs:
       # 10 倍版 (全文 約 2.35 MB) を /big/ に作る。原稿は毎回ここで作り直す
       - run: node gen-big.mjs
       - run: node build.mjs --content content-big --out public/big --base "${{ steps.pages.outputs.base_url }}/big/"
+      # 同じ 10 倍版で、タグの束の上限だけを下げた版 (5 回目。ChatGPT が約 190 KB の束を読み切れなかったため)
+      - run: node build.mjs --content content-big --out public/big-100k --base "${{ steps.pages.outputs.base_url }}/big-100k/" --bundle-max 100000
+      - run: node build.mjs --content content-big --out public/big-50k --base "${{ steps.pages.outputs.base_url }}/big-50k/" --bundle-max 50000
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public

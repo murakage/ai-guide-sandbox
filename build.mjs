@@ -2,6 +2,7 @@
 //   node build.mjs                       … ローカル確認用 (llms.txt の URL が http://localhost:8090/ になる)
 //   node build.mjs --base https://<ユーザー>.github.io/<リポジトリ>/   … 公開用
 //   node build.mjs --content content-big --out public/big --base <公開の URL>/big/   … 10 倍版 (原稿は gen-big.mjs が作る)
+//   --bundle-max 50000   … タグの束 1 つの上限 (バイト)。既定は 200000
 //
 // 作るもの:
 //   public/<ページ>.html   人が読むページ (右上に「AI に聞く」メニュー)
@@ -153,7 +154,7 @@ for (const p of pages) {
 // 同じタグのページを 1 つにつなげる。AI が 1 回で読み切れるよう、1 つ BUNDLE_MAX バイトまで。
 // 超えるときはページの切れ目で分けて tags/<タグ>-1.md, -2.md … にする。
 // 「AI に聞く」は tags/index.json を読んで、チップと質問文の URL を作る。
-const BUNDLE_MAX = 200_000;
+const BUNDLE_MAX = Number(arg('--bundle-max', 200_000)); // ChatGPT は約 190 KB の束の終わりを読めなかった (4 回目)
 const bytes = (s) => Buffer.byteLength(s, 'utf8');
 function pageBlock(p) { return `<!-- 出典: ${BASE}${p.slug}.html -->\n${p.body.trim()}\n`; }
 
