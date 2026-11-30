@@ -1,0 +1,453 @@
+<title>AI ガイド試作の構成</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+  /* レイアウト: 1 段組みの説明ページ。全体図 → 流れの順番 → 部品の一覧 → 押さえどころ */
+  :root {
+    --bg: #f5f6f4; --panel: #ffffff; --band: #eef3f2; --fg: #22262a; --muted: #687078; --line: #cfd5d3;
+    --accent: #1f7a72; --accent-soft: #dcefec; --future: #8a7a5c;
+    --font-body: "BIZ UDPGothic", "Yu Gothic UI", "Hiragino Sans", system-ui, sans-serif;
+    --font-num: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #141719; --panel: #1c2023; --band: #1a2626; --fg: #e6e8e7; --muted: #9aa3a9; --line: #343a3e;
+      --accent: #63c2b6; --accent-soft: #183230; --future: #c9b48a; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #141719; --panel: #1c2023; --band: #1a2626; --fg: #e6e8e7; --muted: #9aa3a9; --line: #343a3e;
+    --accent: #63c2b6; --accent-soft: #183230; --future: #c9b48a; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { background: var(--bg); color: var(--fg); font-family: var(--font-body); line-height: 1.7;
+         padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 56px; }
+  .wrap { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 36px; }
+  h1 { font-size: 1.6rem; margin: 0; text-wrap: balance; }
+  h2 { font-size: 1.15rem; margin: 0 0 12px; text-wrap: balance; }
+  p { margin: 0; }
+  .lead { color: var(--muted); max-width: 68ch; margin-top: 6px; }
+  section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; overflow-x: auto; }
+  figure svg { display: block; width: 100%; height: auto; min-width: 760px; color: var(--fg); }
+  figcaption { color: var(--muted); font-size: 14px; margin-top: 10px; max-width: 75ch; }
+
+  /* SVG の部品 (色はすべてトークンから) */
+  .pnl { fill: none; stroke: var(--line); stroke-width: 1; }
+  .pnl-t { font-size: 13px; font-weight: 700; fill: var(--muted); letter-spacing: .04em; }
+  .band { fill: var(--band); stroke: none; }
+  .band-t { font-size: 11px; fill: var(--accent); font-weight: 700; }
+  .box { fill: var(--panel); stroke: var(--fg); stroke-width: 1.2; }
+  .box.key { stroke: var(--accent); stroke-width: 2; fill: var(--accent-soft); }
+  .box.fut { stroke: var(--future); stroke-dasharray: 5 4; fill: none; }
+  .b-t { font-size: 13px; font-weight: 700; fill: var(--fg); }
+  .b-s { font-size: 11px; fill: var(--muted); }
+  .b-f { font-size: 13px; font-weight: 700; fill: var(--future); }
+  .ln { fill: none; stroke: var(--fg); stroke-width: 1.3; }
+  .ln.hot { stroke: var(--accent); stroke-width: 2.2; }
+  .ln.ret { stroke-dasharray: 5 4; }
+  .ln.fut { stroke: var(--future); stroke-dasharray: 5 4; }
+  .lbl { font-size: 11.5px; fill: var(--fg); }
+  .lbl.hot { fill: var(--accent); font-weight: 700; }
+  .lbl.fut { fill: var(--future); }
+  .mk { fill: var(--fg); }
+  .mk-hot { fill: var(--accent); }
+  .mk-fut { fill: var(--future); }
+  .life { stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 3 4; }
+  .num { font-family: var(--font-num); font-size: 12px; font-weight: 700; fill: var(--panel); }
+  .numc { fill: var(--fg); }
+  .numc.hot { fill: var(--accent); }
+
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .tablewrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+  thead th { font-size: 12px; color: var(--muted); background: var(--bg); letter-spacing: .04em; }
+  tbody tr:last-child td { border-bottom: 0; }
+  td code { font-family: var(--font-num), monospace; font-size: 13px; background: var(--band); padding: 1px 6px; border-radius: 4px; white-space: nowrap; }
+  .side { white-space: nowrap; color: var(--muted); font-size: 13px; }
+
+  .points { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .pt { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .pt h3 { margin: 0; font-size: 15px; }
+  .pt p { font-size: 14px; color: var(--muted); }
+  .result { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .score { font-family: var(--font-num); font-size: 1.8rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .score small { font-size: .95rem; color: var(--muted); font-weight: 500; }
+  a { color: var(--accent); }
+
+  /* 図の中のファイル */
+  figure svg.big { min-width: 900px; }
+  .grp { fill: var(--bg); stroke: var(--line); stroke-width: 1; }
+  .grp-t { font-size: 11px; font-weight: 700; fill: var(--muted); }
+  .f-t { font-family: ui-monospace, Consolas, "Cascadia Mono", monospace; font-size: 12.5px; font-weight: 700; fill: var(--fg); }
+  .f-t.mut { fill: var(--muted); }
+  .box.loc { stroke: var(--muted); stroke-dasharray: 4 3; fill: none; }
+
+  /* ファイルごとの説明 */
+  h3.gh { font-size: 13px; color: var(--muted); letter-spacing: .04em; margin: 10px 0 0; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  .card.key { border-color: var(--accent); background: var(--accent-soft); }
+  .card.mut { border-style: dashed; }
+  .card header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+  .card header code { font-family: ui-monospace, Consolas, "Cascadia Mono", monospace; font-size: 15px; font-weight: 700; }
+  .tag { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; white-space: nowrap; }
+  .card .one { font-size: 14px; }
+  .card ul { margin: 0; padding-left: 1.2em; font-size: 13.5px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+  .card li code, .card .one code { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; background: var(--band); padding: 0 5px; border-radius: 4px; overflow-wrap: anywhere; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>AI ガイド試作の構成</h1>
+    <p class="lead">開発側が書いたアプリのガイドを、利用者がふだん使う AI (ChatGPT・Claude) 経由で正確に届ける仕組みの試作。架空のアプリ「ハコニワ Studio」で、ガイドサイトと「AI に聞く」ボタンを作って確かめた。</p>
+  </header>
+
+  <section aria-labelledby="h-all">
+    <h2 id="h-all">全体の構成 (ファイルつき)</h2>
+    <figure>
+      <svg class="big" viewBox="0 0 1180 800" role="img" aria-label="開発者は ai-guide-sandbox フォルダで原稿 content/*.md とコードを書き、push する。GitHub Actions が pages.yml の手順で build.mjs を動かし、原稿から HTML と AI 向けファイルを作って、アプリと部品といっしょに GitHub Pages に置く。利用者はアプリやガイドの「AI に聞く」で AI アプリを開き、AI は AI 向けファイルを読みに行って答える。serve.mjs と questions.md は手元で使い、playground は git に入れない。">
+        <defs>
+          <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk" d="M0 0 L10 5 L0 10 z"/></marker>
+          <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk-hot" d="M0 0 L10 5 L0 10 z"/></marker>
+          <marker id="af" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk-fut" d="M0 0 L10 5 L0 10 z"/></marker>
+        </defs>
+
+        <!-- 3 つの区画 -->
+        <text class="pnl-t" x="16" y="26">開発側 (ai-guide-sandbox フォルダ)</text>
+        <rect class="pnl" x="16" y="36" width="372" height="748" rx="10"/>
+        <text class="pnl-t" x="440" y="26">GitHub (公開の仕組み)</text>
+        <rect class="pnl" x="440" y="36" width="330" height="748" rx="10"/>
+        <text class="pnl-t" x="822" y="26">利用者側</text>
+        <rect class="pnl" x="822" y="36" width="342" height="748" rx="10"/>
+
+        <!-- 開発側 -->
+        <rect class="box" x="124" y="52" width="160" height="40" rx="8"/>
+        <text class="b-t" x="204" y="77" text-anchor="middle">開発者</text>
+        <path class="ln" d="M204 92 V150" marker-end="url(#a)"/>
+        <text class="lbl" x="212" y="126">書く・作る</text>
+
+        <!-- A 原稿 -->
+        <rect class="grp" x="40" y="152" width="324" height="80" rx="8"/>
+        <text class="grp-t" x="52" y="167">原稿 (Pages 用に変換される)</text>
+        <rect class="box key" x="52" y="176" width="300" height="48" rx="7"/>
+        <text class="f-t" x="64" y="196">content/*.md</text>
+        <text class="b-s" x="64" y="214">情報源。ガイド 7 ページ + tags.json (話題の一覧)</text>
+
+        <!-- B 公開されるコード -->
+        <rect class="grp" x="40" y="244" width="324" height="170" rx="8"/>
+        <text class="grp-t" x="52" y="259">コード (そのまま Pages に載る)</text>
+        <rect class="box" x="52" y="268" width="300" height="40" rx="7"/>
+        <text class="f-t" x="64" y="285">app/index.html</text>
+        <text class="b-s" x="64" y="301">ダミーのアプリ (「?」→ AI に聞く)</text>
+        <rect class="box" x="52" y="316" width="300" height="40" rx="7"/>
+        <text class="f-t" x="64" y="333">assets/ask-ai.js</text>
+        <text class="b-s" x="64" y="349">「AI に聞く」の共通部品</text>
+        <rect class="box" x="52" y="364" width="300" height="40" rx="7"/>
+        <text class="f-t" x="64" y="381">assets/site.css</text>
+        <text class="b-s" x="64" y="397">サイトとアプリの見た目</text>
+
+        <!-- C 組み立てと公開 -->
+        <rect class="grp" x="40" y="426" width="324" height="122" rx="8"/>
+        <text class="grp-t" x="52" y="441">組み立てと公開の仕組み</text>
+        <rect class="box" x="52" y="450" width="300" height="40" rx="7"/>
+        <text class="f-t" x="64" y="467">build.mjs</text>
+        <text class="b-s" x="64" y="483">原稿 → HTML ・ .md ・ llms.txt ・ 話題の束を作る</text>
+        <rect class="box" x="52" y="498" width="300" height="40" rx="7"/>
+        <text class="f-t" x="64" y="515">.github/workflows/pages.yml</text>
+        <text class="b-s" x="64" y="531">push のたびに組み立てて公開する手順</text>
+
+        <!-- D 手元で使う -->
+        <rect class="grp" x="40" y="560" width="324" height="122" rx="8"/>
+        <text class="grp-t" x="52" y="575">手元で使う (Pages には載らない)</text>
+        <rect class="box" x="52" y="584" width="300" height="40" rx="7"/>
+        <text class="f-t" x="64" y="601">serve.mjs</text>
+        <text class="b-s" x="64" y="617">public/ を localhost:8090 で配って確認</text>
+        <rect class="box" x="52" y="632" width="300" height="40" rx="7"/>
+        <text class="f-t" x="64" y="649">questions.md</text>
+        <text class="b-s" x="64" y="665">検証の質問集 (目的別 5 問)</text>
+
+        <!-- E git に入れない -->
+        <rect class="grp" x="40" y="694" width="324" height="74" rx="8"/>
+        <text class="grp-t" x="52" y="709">git に入れない (.gitignore)</text>
+        <rect class="box loc" x="52" y="718" width="300" height="40" rx="7"/>
+        <text class="f-t mut" x="64" y="735">playground/</text>
+        <text class="b-s" x="64" y="751">以前の MCP / WebMCP 体験のファイル</text>
+
+        <!-- push (A〜D はリポジトリに入る) -->
+        <path class="ln" d="M364 192 H400"/>
+        <path class="ln" d="M364 329 H400"/>
+        <path class="ln" d="M364 487 H400"/>
+        <path class="ln" d="M364 621 H400 V174 H463" marker-end="url(#a)"/>
+        <text class="lbl" x="432" y="166" text-anchor="middle">push</text>
+
+        <!-- GitHub -->
+        <rect class="box" x="465" y="152" width="280" height="44" rx="8"/>
+        <text class="b-t" x="605" y="172" text-anchor="middle">リポジトリ</text>
+        <text class="b-s" x="605" y="188" text-anchor="middle">murakage/ai-guide-sandbox (公開)</text>
+        <path class="ln" d="M605 196 V230" marker-end="url(#a)"/>
+        <text class="lbl" x="613" y="218">push で自動実行</text>
+        <rect class="box" x="465" y="232" width="280" height="56" rx="8"/>
+        <text class="b-t" x="605" y="255" text-anchor="middle">GitHub Actions</text>
+        <text class="b-s" x="605" y="274" text-anchor="middle">pages.yml の手順で build.mjs を実行</text>
+
+        <rect class="band" x="456" y="304" width="298" height="300" rx="8"/>
+        <text class="band-t" x="468" y="321">GitHub Pages (誰でも見られる = public/ の中身)</text>
+        <rect class="box" x="465" y="334" width="280" height="48" rx="8"/>
+        <text class="b-t" x="477" y="354">ダミーアプリ</text>
+        <text class="b-s" x="477" y="372">app/index.html (そのまま写す)</text>
+        <rect class="box" x="465" y="394" width="280" height="48" rx="8"/>
+        <text class="b-t" x="477" y="414">共通部品</text>
+        <text class="b-s" x="477" y="432">assets/ask-ai.js ・ site.css (そのまま写す)</text>
+        <rect class="box" x="465" y="454" width="280" height="48" rx="8"/>
+        <text class="b-t" x="477" y="474">ガイドサイト (人向け)</text>
+        <text class="b-s" x="477" y="492">index.html など 7 ページ (原稿から変換)</text>
+        <rect class="box key" x="465" y="514" width="280" height="64" rx="8"/>
+        <text class="b-t" x="477" y="534">AI 向けファイル (原稿から作る)</text>
+        <text class="b-s" x="477" y="552">index.md など 7 ページ ・ llms.txt (目次)</text>
+        <text class="b-s" x="477" y="568">tags/*.md (話題の束) ・ llms-full.txt (全文)</text>
+
+        <path class="ln" d="M465 260 H450 V546 H463" marker-end="url(#a)"/>
+        <path class="ln" d="M450 358 H463" marker-end="url(#a)"/>
+        <path class="ln" d="M450 418 H463" marker-end="url(#a)"/>
+        <path class="ln" d="M450 478 H463" marker-end="url(#a)"/>
+
+        <!-- 今後 -->
+        <rect class="box fut" x="465" y="634" width="280" height="46" rx="8"/>
+        <text class="b-f" x="605" y="662" text-anchor="middle">MCP サーバー (今後)</text>
+
+        <!-- 利用者側 -->
+        <rect class="box" x="862" y="334" width="262" height="56" rx="8"/>
+        <text class="b-t" x="993" y="358" text-anchor="middle">利用者</text>
+        <text class="b-s" x="993" y="377" text-anchor="middle">ふだんのブラウザ</text>
+        <rect class="box" x="862" y="522" width="262" height="48" rx="8"/>
+        <text class="b-t" x="993" y="542" text-anchor="middle">AI アプリ</text>
+        <text class="b-s" x="993" y="560" text-anchor="middle">ChatGPT ・ Claude</text>
+
+        <path class="ln" d="M862 358 H747" marker-end="url(#a)"/>
+        <text class="lbl" x="800" y="350" text-anchor="middle">使う</text>
+        <path class="ln" d="M862 378 H812 V478 H747" marker-end="url(#a)"/>
+        <text class="lbl" x="784" y="432">読む</text>
+
+        <path class="ln" d="M900 390 V520" marker-end="url(#a)"/>
+        <text class="lbl" x="908" y="440">「AI に聞く」で</text>
+        <text class="lbl" x="908" y="456">質問文と URL を入れて開く</text>
+        <path class="ln ret" d="M1086 522 V392" marker-end="url(#a)"/>
+        <text class="lbl" x="1078" y="494" text-anchor="end">ガイドに基づく答え</text>
+
+        <path class="ln hot" d="M862 546 H747" marker-end="url(#ah)"/>
+        <text class="lbl hot" x="804" y="538" text-anchor="middle">URL を読みに行く</text>
+
+        <path class="ln fut" d="M993 570 V657 H747" marker-end="url(#af)"/>
+        <text class="lbl fut" x="870" y="649" text-anchor="middle">ツールで探す</text>
+      </svg>
+      <figcaption>左の 4 つのまとまりはリポジトリに入るが、Pages に載るのは「原稿」から作ったものと「コード」だけ。push すると GitHub Actions が build.mjs を動かし、原稿を人向けの HTML と AI 向けのファイルに作り直す。利用者が「AI に聞く」を押すと AI アプリが開き、AI が緑の線のとおり AI 向けファイルを読みに行って答える。点線の MCP サーバーは今後の段階で、同じ原稿から作る。Actions は同じ仕組みで、大きさを試すための 10 倍版 (/big/・/big-100k/・/big-50k/) も作る。</figcaption>
+    </figure>
+  </section>
+
+  <section aria-labelledby="h-seq">
+    <h2 id="h-seq">「AI に聞く」を押したときの順番 (アプリから)</h2>
+    <figure>
+      <svg viewBox="0 0 1000 360" role="img" aria-label="利用者がアプリで困りごとを書くと、アプリは質問文を入れて AI アプリを開く。AI アプリは GitHub Pages からガイドを読み、根拠つきで利用者に答える。開発側のサーバーは質問を受け取らない。">
+        <defs>
+          <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk" d="M0 0 L10 5 L0 10 z"/></marker>
+          <marker id="bh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk-hot" d="M0 0 L10 5 L0 10 z"/></marker>
+        </defs>
+        <rect class="box" x="50" y="16" width="140" height="40" rx="8"/><text class="b-t" x="120" y="41" text-anchor="middle">利用者</text>
+        <rect class="box" x="310" y="16" width="140" height="40" rx="8"/><text class="b-t" x="380" y="41" text-anchor="middle">ダミーアプリ</text>
+        <rect class="box" x="570" y="16" width="140" height="40" rx="8"/><text class="b-t" x="640" y="41" text-anchor="middle">AI アプリ</text>
+        <rect class="box key" x="810" y="16" width="140" height="40" rx="8"/><text class="b-t" x="880" y="41" text-anchor="middle">GitHub Pages</text>
+        <line class="life" x1="120" y1="56" x2="120" y2="340"/>
+        <line class="life" x1="380" y1="56" x2="380" y2="340"/>
+        <line class="life" x1="640" y1="56" x2="640" y2="340"/>
+        <line class="life" x1="880" y1="56" x2="880" y2="340"/>
+
+        <circle class="numc" cx="132" cy="92" r="9"/><text class="num" x="132" y="96" text-anchor="middle">1</text>
+        <path class="ln" d="M120 104 H378" marker-end="url(#b)"/>
+        <text class="lbl" x="250" y="96" text-anchor="middle">「?」で困りごとを書き、話題を選ぶ</text>
+
+        <circle class="numc" cx="392" cy="140" r="9"/><text class="num" x="392" y="144" text-anchor="middle">2</text>
+        <path class="ln" d="M380 152 H638" marker-end="url(#b)"/>
+        <text class="lbl" x="510" y="144" text-anchor="middle">質問文を入れて開く (画面名・困りごと・URL)</text>
+
+        <circle class="numc hot" cx="652" cy="188" r="9"/><text class="num" x="652" y="192" text-anchor="middle">3</text>
+        <path class="ln hot" d="M640 200 H878" marker-end="url(#bh)"/>
+        <text class="lbl hot" x="760" y="192" text-anchor="middle">editor.md ・ 話題の束などを読む</text>
+
+        <circle class="numc hot" cx="868" cy="236" r="9"/><text class="num" x="868" y="240" text-anchor="middle">4</text>
+        <path class="ln hot ret" d="M880 248 H642" marker-end="url(#bh)"/>
+        <text class="lbl hot" x="760" y="240" text-anchor="middle">ガイドの文章</text>
+
+        <circle class="numc" cx="628" cy="284" r="9"/><text class="num" x="628" y="288" text-anchor="middle">5</text>
+        <path class="ln ret" d="M640 296 H122" marker-end="url(#b)"/>
+        <text class="lbl" x="380" y="288" text-anchor="middle">ガイドに基づく答え (根拠の URL つき)</text>
+      </svg>
+      <figcaption>2 で渡すのは質問文と URL だけで、ガイドの中身は 3〜4 で AI が自分で取りに行く。質問文は 2 段: 上の段 (この画面のページ → 選んだ話題の束 → 目次) を先に読み、答えが無ければ下の段 (残りの話題の束) から合うものを実際に開く。開発側には AI もサーバーもないので、利用者の質問は開発側に届かない。ガイドのページの「AI に聞く」も同じ流れで、1 が「読んでいるページの AI に聞く」に変わり、2 で渡す URL がそのページになる。</figcaption>
+    </figure>
+  </section>
+
+  <section aria-labelledby="h-files">
+    <h2 id="h-files">ファイルごとの説明</h2>
+    <p class="lead">図の左側のまとまりと同じ順番。「公開先」は、そのファイルが最終的にどこに置かれるか。</p>
+
+    <h3 class="gh">原稿</h3>
+    <div class="cards">
+      <article class="card key">
+        <header><code>content/*.md</code><span class="tag">Pages に変換して載る</span></header>
+        <p class="one">情報源。架空のアプリ「ハコニワ Studio」のガイドを Markdown で書いたもの。開発者が直すのはここだけ。</p>
+        <ul>
+          <li>7 ページ: index (はじめに)・getting-started・works-list (作品一覧)・editor (編集画面)・publish (公開設定)・troubleshooting (つまずき)・terminology (用語集)。</li>
+          <li>各ファイルの先頭に <code>title</code> と <code>description</code> を書く。description は llms.txt の目次の説明文になる。</li>
+          <li>先頭の <code>tags:</code> に、そのページの話題を書く (例 <code>tags: media, look</code>。1 ページが複数の話題に入ってよい)。話題の一覧は <code>content/tags.json</code> にあり、名前は利用者の言葉で 6 つ (はじめる・アカウント／展示ルームの作成・削除／写真・動画／見た目・部品の設定／公開・共有／うまくいかない)。</li>
+          <li>AI がガイドを読んだかを確かめるため、架空の「決め手」を入れてある (例: 動画の変換は最大 20 分、無料プランは 30 個でゴミ箱も数える、公開パスは 6 桁)。</li>
+        </ul>
+      </article>
+    </div>
+
+    <h3 class="gh">コード (そのまま Pages に載る)</h3>
+    <div class="cards">
+      <article class="card">
+        <header><code>app/index.html</code><span class="tag">Pages の app/</span></header>
+        <p class="one">本物のアプリの代わりのダミー。1 ファイルで、サーバーもログインもない。</p>
+        <ul>
+          <li>画面は 4 つ: 作品一覧・編集・公開設定・アカウント。URL の # で切り替える (例 <code>#/works/a1/editor</code>)。作品は画面に直書きした見本。</li>
+          <li>ヘッダーの「?」で開くダイアログに、この画面のガイドへのリンク・困りごとの入力欄・AI のボタン・送る質問文のプレビューがある。</li>
+          <li>どの画面がどのガイドのページに当たるか、どの話題を最初から選んでおくかを対応表 (<code>SCREENS</code>) で持つ (例: 編集画面は写真・動画と見た目・部品の設定)。</li>
+          <li>ダイアログの話題のチップで、利用者が話題を足したり外したりできる (複数可・「わからない」あり)。話題の名前と束の URL は、ガイド側の <code>tags/index.json</code> から読む。</li>
+        </ul>
+      </article>
+      <article class="card">
+        <header><code>assets/ask-ai.js</code><span class="tag">Pages の assets/</span></header>
+        <p class="one">「AI に聞く」の共通部品。ガイドサイトとアプリの両方が読み込むので、動きがそろう。</p>
+        <ul>
+          <li><code>AIS</code>: 対応する AI と開き方。ChatGPT は <code>chatgpt.com/?q=…</code>、Claude は <code>claude.ai/new?q=…</code> に質問文を入れて開く。AI を増やすときはここに 1 行足す。</li>
+          <li><code>pagePrompt</code> (ガイドのページ用) と <code>appPrompt</code> (アプリ用) が質問文を作る。上の段に「この画面のページ → 選んだ話題の束 → 目次」、下の段に残りの話題の束を〔話題の中身〕つきで並べる。全文 llms-full.txt は大きすぎて途中で切れるので入れない。</li>
+          <li>お願いは 4 つ: ガイドにないことは推測しない・根拠の URL を添える・「書かれていない」と言う前に下の段の束を実際に開く (開いていないものを「確認した」と書かない)・最後に開いた URL を全部挙げる。続けて聞かれても毎回調べ直す。</li>
+          <li><code>loadTags</code>: <code>tags/index.json</code> を読む。押してから待つと新しいタブを開かせてもらえないことがあるので、先に読んでおく。</li>
+          <li><code>openInAi</code>: 質問文をクリップボードにも写してから、新しいタブで AI を開く (質問文が入らなかったときに貼れるように)。</li>
+          <li><code>mountPageMenu</code>: ガイドの各ページ右上の「AI に聞く ▾」メニューを作る。「MCP で登録」は準備中で押せない。</li>
+        </ul>
+      </article>
+      <article class="card">
+        <header><code>assets/site.css</code><span class="tag">Pages の assets/</span></header>
+        <p class="one">ガイドサイトとアプリの見た目。仕組みには関わらない。</p>
+        <ul>
+          <li>色は変数 (トークン) で決め、OS がダークモードなら暗い配色に切り替わる。</li>
+          <li>「AI に聞く」メニューは、狭い画面でもはみ出さない幅にしてある。</li>
+        </ul>
+      </article>
+    </div>
+
+    <h3 class="gh">組み立てと公開の仕組み</h3>
+    <div class="cards">
+      <article class="card">
+        <header><code>build.mjs</code><span class="tag">それ自体は載らない</span></header>
+        <p class="one">原稿から公開用のフォルダ <code>public/</code> を作る Node のスクリプト。外部のパッケージは使わない。</p>
+        <ul>
+          <li>原稿を決まった順に読み、先頭の title・description と本文に分ける。</li>
+          <li>ページごとに 2 つ作る: 人向けの <code>○○.html</code> (サイドバーと「AI に聞く」つき) と、AI 向けの <code>○○.md</code> (先頭に出典の URL を 1 行付ける)。</li>
+          <li><code>llms.txt</code> (AI 向けの目次。AI へのお願い・ページの一覧・話題の束の一覧) と <code>llms-full.txt</code> (全ページをつなげたもの) を作る。</li>
+          <li>話題ごとに同じタグのページをつなげて <code>tags/&lt;話題&gt;.md</code> (話題の束) を作り、一覧を <code>tags/index.json</code> に書く。1 つの束は 200 KB まで (<code>--bundle-max</code> で変えられる) で、超えたらページの切れ目で <code>-1</code>・<code>-2</code> に分ける。tags.json に無い話題を書くと止まる。</li>
+          <li><code>assets/</code> と <code>app/</code> を写し、<code>.nojekyll</code> を置く (Pages が .md を勝手に変換しないように)。</li>
+          <li><code>--base</code> で URL の頭を決める。手元では <code>http://localhost:8090/</code>、Actions では Pages の URL を渡す。</li>
+        </ul>
+      </article>
+      <article class="card">
+        <header><code>.github/workflows/pages.yml</code><span class="tag">GitHub が読む</span></header>
+        <p class="one">GitHub Actions への指示書。main に push するたびに自動で動く。</p>
+        <ul>
+          <li>手順: リポジトリを取り出す → Node を用意 → Pages の URL を調べる → <code>build.mjs --base &lt;Pages の URL&gt;</code> → <code>public/</code> を Pages に置く。</li>
+          <li>続けて gen-big.mjs で 10 倍版の原稿を作り、/big/ (束 200 KB)・/big-100k/・/big-50k/ (束の上限だけ違う) を同じ build.mjs で作る。</li>
+          <li>人が手でサイトを作ったりアップロードしたりする作業はない。</li>
+        </ul>
+      </article>
+      <article class="card">
+        <header><code>gen-big.mjs</code><span class="tag">それ自体は載らない</span></header>
+        <p class="one">ガイドが大きくなっても AI が読めるかを試すため、本番 (約 235 KB) の 10 倍、約 2.35 MB の原稿を <code>content-big/</code> に作る。</p>
+        <ul>
+          <li>content/ の 7 ページに、架空の「部品リファレンス」215 ページを足す。乱数の種を固定してあり、毎回同じ中身になる。</li>
+          <li>全文の 10%・50%・95% の位置に決め手を 1 つずつ埋める (ref-022 月光・ref-109 自動再生・ref-206 訪問者カウンター)。</li>
+          <li>各ページに話題を付ける。決め手のページは中身に合う話題、ほかはページ番号で順に回す。<code>content-big/</code> は git に入れない。</li>
+        </ul>
+      </article>
+    </div>
+
+    <h3 class="gh">手元で使う (Pages には載らない)</h3>
+    <div class="cards">
+      <article class="card">
+        <header><code>serve.mjs</code><span class="tag">手元だけ</span></header>
+        <p class="one">push する前に、<code>public/</code> を自分の PC で見るための小さなサーバー。外部のパッケージは使わない。</p>
+        <ul>
+          <li>先に <code>node build.mjs</code> で <code>public/</code> を作ってから、<code>node serve.mjs</code> で <code>http://localhost:8090</code> に配る。</li>
+          <li>.md は Markdown として返し、キャッシュさせない (直してすぐ確かめられるように)。</li>
+          <li>ただし localhost は AI からは見えないので、AI に読ませる確認は公開後に行う。</li>
+        </ul>
+      </article>
+      <article class="card">
+        <header><code>questions.md</code><span class="tag">手元だけ</span></header>
+        <p class="one">検証の計画。AI が本当にガイドを読んで答えたかを測る質問集。</p>
+        <ul>
+          <li>目的ごとに 1 問、全 5 問: ガイドを読むか・条件まで正確か・渡していないページをたどれるか・作り話をしないか・ガイドのページからの流れ。</li>
+          <li>各問に「決め手」(ガイドを読まないと当たらない答え) と、答えが載っているページを書いてある。</li>
+          <li>結果は別の記録ページ (Artifact「AI に聞く 検証記録」) に付けた。10 倍版の質問 (b1〜b3 と、続けての質問 b13) は記録ページの中に持っている。再テストは前の結果を上書きせず、新しい回として残す。</li>
+        </ul>
+      </article>
+    </div>
+
+    <h3 class="gh">git に入れない</h3>
+    <div class="cards">
+      <article class="card mut">
+        <header><code>playground/</code><span class="tag">リポジトリにも入れない</span></header>
+        <p class="one">この試作の前に、MCP と WebMCP の仕組みを体験したときのファイル。今の仕組みでは使っていない。</p>
+        <ul>
+          <li>MCP: 手書きの MCP サーバー (<code>mcp-server.js</code>) と、その中のやりとりを見るためのクライアント (<code>mcp-client.js</code>・<code>mcp-play-ai.js</code>)。</li>
+          <li>WebMCP: ページに AI 用の道具を持たせる試み (<code>webmcp-shim.js</code>・<code>guide.js</code>) と、検証ページ・結果 (<code>lab.html</code>・<code>lab-results.csv</code> など)。</li>
+          <li>公開リポジトリに出さないため <code>.gitignore</code> で外してある。今後 MCP サーバーを作る段階 (段階 C) で参考にする。</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-pts">
+    <h2 id="h-pts">押さえどころ</h2>
+    <div class="points">
+      <div class="pt"><h3>直すのは情報源だけ</h3><p>人向けのページも AI 向けのファイルも同じ原稿から作るので、両者の内容がずれない。ほかのアプリにも、原稿を用意すれば広げられる。</p></div>
+      <div class="pt"><h3>AI はこちらで動かさない</h3><p>AI の利用料や答えの責任をこちらで抱えない。こちらの役目は、正しいガイドを AI が読める形で置いておくこと。</p></div>
+      <div class="pt"><h3>送るのは決まった文と URL だけ</h3><p>作品名やメールアドレスは質問文に入れない。利用者の質問は、利用者が選んだ AI に直接渡り、開発側には届かない。</p></div>
+      <div class="pt"><h3>AI がネットに出られることが前提</h3><p>AI が URL を読みに行けないと答えられない。アプリに組み込まれたブラウザでは ChatGPT がつながらなかったが、ふだんのブラウザでは動いた。</p></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-res">
+    <h2 id="h-res">検証の結果</h2>
+    <p class="lead">最新は 7 回目: 10 倍の大きさのガイド (約 2.35 MB) で、話題の束と 2 段の質問文を使った版。どの問いも 1 回ずつしか試していないので、本番の前に繰り返して確かめる。</p>
+    <div class="result">
+      <div class="pt"><h3>Claude (7 回目)</h3><div class="score">4 <small>/ 4 正解</small></div><p>選んだ話題に無い答えも、下の段の束を開いて見つけた。開いていないものは「開いていない」と正直に書いた。</p></div>
+      <div class="pt"><h3>ChatGPT (7 回目・ログイン)</h3><div class="score">4 <small>/ 4 正解</small></div><p>「書かれていない」と言う前に下の段を開くよう書いたら、選んでいない話題の答え (b3) にも届いた。</p></div>
+      <div class="pt"><h3>1〜7 回目の全部</h3><div class="score">0 <small>件の作り話</small></div><p>答えに届かないときも推測はせず「書かれていない」と答えた。ただし ChatGPT は、開いていない束を「確認した」と言うことがあった。</p></div>
+    </div>
+
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>回</th><th>ガイド</th><th>質問文の形</th><th>ChatGPT</th><th>Claude</th><th>分かったこと</th></tr></thead>
+        <tbody>
+          <tr><td class="side">1</td><td>本番の大きさ</td><td>この画面のページ・つまずき・目次</td><td>4 / 5</td><td>5 / 5</td><td>ChatGPT は目次 (llms.txt) の中のリンクをたどれない</td></tr>
+          <tr><td class="side">2</td><td>本番の大きさ</td><td>近い順の段 + 全文の URL</td><td>4 / 4</td><td>—</td><td>URL を質問文に直接書けば ChatGPT も読む。全文は必要なときだけ読まれた</td></tr>
+          <tr><td class="side">3</td><td>10 倍・全文 2.3 MB</td><td>2 回目と同じ</td><td>2 / 3</td><td>1 / 3</td><td>全文は大きすぎて途中で切れる (Claude は約 285 KB で切れた)</td></tr>
+          <tr><td class="side">4</td><td>10 倍・束 200 KB</td><td>話題の束 (上の段) + 残りの束 (下の段)</td><td>2 / 4 <span class="side">ログインなし</span></td><td>4 / 4</td><td>Claude は話題の束で全部届いた。ChatGPT は選んでいない話題に届かない</td></tr>
+          <tr><td class="side">5</td><td>10 倍・束 50 KB</td><td>4 回目と同じ</td><td>2 / 4 <span class="side">ログインなし</span></td><td>—</td><td>束を小さくしても変わらない。原因は大きさではない</td></tr>
+          <tr><td class="side">6</td><td>10 倍・束 200 KB</td><td>4 回目と同じ</td><td>3 / 4 <span class="side">ログイン</span></td><td>—</td><td>ログインすると束の終わり (97%) まで読める。新しい会話の 1 問目では下の段を開かない</td></tr>
+          <tr><td class="side">7</td><td>10 倍・束 200 KB</td><td>下の段を「実際に開いてから答える」に直した版</td><td>4 / 4 <span class="side">ログイン</span></td><td>4 / 4</td><td>書き方ひとつで ChatGPT も下の段まで探すようになった</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="points">
+      <div class="pt"><h3>全文ではなく話題の束で渡す</h3><p>全文は大きすぎて途中で切れる。話題ごとの束 (1 つ 200 KB まで) なら、Claude もログインした ChatGPT も束の終わりまで読めた。束を 50 KB まで細かくしても良くはならず、URL が増えるだけだった。</p></div>
+      <div class="pt"><h3>ChatGPT は上の段で答えを決めがち</h3><p>新しい会話の 1 問目では、選んだ話題で見つからないと、下の段を開かずに「書かれていない」と答えた。「開いてから答える」「開いていないものを確認済みと書かない」と書くと直った。</p></div>
+      <div class="pt"><h3>ChatGPT はログインの有無で動きが違う</h3><p>ログインなしでは質問文がそのまま送られ、束の終わりを読めなかった。ログインすると質問文は入力欄に入るだけで、利用者が送信を押す。束は終わりまで読めた。</p></div>
+      <div class="pt"><h3>話題の中身の書き方が効く</h3><p>下の段の束には〔公開範囲、公開パス、…、公開後の表示〕のように中身を添えた。今回は答えの見出しと同じ言葉が入っていたので、本番ではページの見出しから作るなど、当たりやすい書き方を考える。</p></div>
+    </div>
+  </section>
+</div>
