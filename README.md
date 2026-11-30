@@ -9,6 +9,7 @@
 | 場所 | 中身 |
 | --- | --- |
 | `content/` | **情報源**。架空のアプリ「ハコニワ Studio」のガイド (Markdown)。ここだけを書き換える |
+| `content/tags.json` | タグ (話題) の一覧。各ページの前置きに `tags: media, look` のように書くと、`build.mjs` がタグごとの束 `tags/<タグ>.md` (1 つ 200 KB まで。超えたら `-1`・`-2` に分ける) と `tags/index.json` を作る |
 | `build.mjs` | `content/` から公開用の `public/` を作る |
 | `assets/ask-ai.js` | 「AI に聞く」の共通部品 (ガイドサイトとアプリの両方が使う) |
 | `assets/site.css` | 見た目 |

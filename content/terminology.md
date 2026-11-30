@@ -1,6 +1,7 @@
 ---
 title: 用語集
 description: このガイドで使う言葉の意味
+tags: start, rooms, media, look, publish, trouble
 ---
 
 # 用語集

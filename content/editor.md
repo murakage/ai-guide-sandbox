@@ -1,6 +1,7 @@
 ---
 title: 編集画面
 description: 壁と床への写真・動画の配置、アップロード、プレビュー
+tags: media, look
 ---
 
 # 編集画面

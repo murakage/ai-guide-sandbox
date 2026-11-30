@@ -1,6 +1,7 @@
 ---
 title: ハコニワ Studio 利用者ガイド
 description: ガイド全体の目次と、画面構成の全体像
+tags: start
 ---
 
 # ハコニワ Studio 利用者ガイド

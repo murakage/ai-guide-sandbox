@@ -1,6 +1,7 @@
 ---
 title: よくあるつまずき
 description: 動画が再生されない、公開できない、作れない などの対処
+tags: trouble, rooms, media, publish
 ---
 
 # よくあるつまずき

@@ -1,6 +1,7 @@
 ---
 title: 公開設定
 description: 公開範囲、公開パス、共有リンク
+tags: publish
 ---
 
 # 公開設定

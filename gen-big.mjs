@@ -16,25 +16,28 @@ const PAGE_BYTES = 9_500;
 
 // 決め手。at は全文の中の位置 (割合)
 const NEEDLES = [
-  { at: 0.10, topic: '床と照明', text: [
+  { at: 0.10, topic: '床と照明', tag: 'look', text: [
     '## 照明プリセット「月光」',
     '',
     '照明プリセット「月光」は、床の色を **「黒檀」** にした展示ルームでだけ選べます。ほかの床の色では、照明の一覧に出てきません。',
     '床の色を「黒檀」から変えると、照明は自動で「標準」に戻ります。',
   ] },
-  { at: 0.50, topic: '動画の再生', text: [
+  { at: 0.50, topic: '動画の再生', tag: 'media', text: [
     '## 動画の自動再生の本数',
     '',
     '1 つの展示ルームで自動再生できる動画は **3 本まで** です。4 本目からは「自動再生」を選んでいても、見る人が再生ボタンを押したときだけ再生されます。',
     'どの 3 本が自動再生になるかは、壁に置いた順番で決まります。',
   ] },
-  { at: 0.95, topic: '公開後の表示', text: [
+  { at: 0.95, topic: '公開後の表示', tag: 'publish', text: [
     '## 訪問者カウンター',
     '',
     '訪問者カウンターは、展示ルームを公開してから **48 時間** たつと表示されます。それまでは「集計中」と出ます。',
     '公開範囲を「非公開」に戻すと、カウンターは 0 に戻ります。',
   ] },
 ];
+
+// 決め手の無いページのタグ。ページ番号で順に回す (乱数を使うと、決め手の置き場所が前と変わってしまうため)
+const TAG_CYCLE = ['look', 'media', 'publish', 'rooms', 'start', 'trouble'];
 
 // 架空の部品と、その設定の言葉。決め手の言葉 (月光・黒檀・自動再生・訪問者) は使わない
 const PARTS = ['額縁', '台座', '壁紙', 'キャプション', '案内板', '展示順', '天井', '入口の扉', '窓', '手すり', '観葉植物', '展示ケース',
@@ -83,6 +86,7 @@ fs.mkdirSync(OUT, { recursive: true });
 
 // まず元の 7 ページ
 const baseOrder = ['index', 'getting-started', 'works-list', 'editor', 'publish', 'troubleshooting', 'terminology'];
+fs.copyFileSync(path.join(SRC, 'tags.json'), path.join(OUT, 'tags.json'));
 let total = 0;
 for (const slug of baseOrder) {
   const md = fs.readFileSync(path.join(SRC, `${slug}.md`), 'utf8');
@@ -104,7 +108,9 @@ while (total < TARGET) {
   }
   const slug = `ref-${String(no).padStart(3, '0')}`;
   const md = lines.join('\n') + '\n';
-  fs.writeFileSync(path.join(OUT, `${slug}.md`), md);
+  // タグの行は書くときに足す。大きさの計算には入れない (決め手のページ番号を前と同じにするため)
+  const tag = needle ? needle.tag : TAG_CYCLE[no % TAG_CYCLE.length];
+  fs.writeFileSync(path.join(OUT, `${slug}.md`), md.replace(/^(description: .*)$/m, `$1\ntags: ${tag}`));
   order.push(slug);
   total += bytes(md);
   no++;

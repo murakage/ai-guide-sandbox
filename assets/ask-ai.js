@@ -18,35 +18,63 @@ export function guideRoot() {
 }
 export const guideUrl = (file) => new URL(file, guideRoot()).href;
 
-// ① ガイドのページから: そのページを読ませて、質問を待ってもらう
-export function pagePrompt(mdUrl) {
+// タグ (話題) の一覧。build.mjs が作る tags/index.json を読む。
+// { tags: [{ id, label, hint, files: [{ path, bytes, pages }] }] }。読めなければ空 (束なしの質問文になる)
+let tagsCache;
+export function loadTags() {
+  tagsCache ??= fetch(guideUrl('tags/index.json'))
+    .then((r) => (r.ok ? r.json() : { tags: [] }))
+    .then((j) => j.tags)
+    .catch(() => []);
+  return tagsCache;
+}
+
+// 1 つのタグの束を「名前: URL」の行にする。分かれているときは (1/2) のように番号を付ける
+function bundleLines(t, wrap = (name) => name) {
+  const n = t.files.length;
+  return t.files.map((f, i) => `- ${wrap(t.label)}${n > 1 ? ` (${i + 1}/${n})` : ''}: ${guideUrl(f.path)}`);
+}
+
+// 続けて聞かれたときの備え。ChatGPT は目次 (llms.txt) の中のリンクをたどれないので、
+// 全部のタグの束の URL を質問文に直接書いておく。全文 (llms-full.txt) は大きすぎて途中で切れるので渡さない
+function followUpLines(allTags, chosenIds) {
+  const rest = allTags.filter((t) => !chosenIds.includes(t.id));
+  if (!rest.length) return [];
+  return [
+    '',
+    '続けて質問されたときも、前の答えや記憶に頼らず、毎回このガイドで調べ直してください。',
+    `上で見つからないときや、話題が変わったときは、次の話題ごとのまとめから合うものを開いてください。どこにも無ければ「ガイドには書かれていない」と答えてください。`,
+    ...rest.flatMap((t) => bundleLines(t)),
+  ];
+}
+
+// ① ガイドのページから: そのページと、そのページのタグの束を読ませて、質問を待ってもらう
+export function pagePrompt(mdUrl, { allTags = [], pageTags = [] } = {}) {
+  const chosen = allTags.filter((t) => pageTags.includes(t.id));
   return [
     `${mdUrl} を読んで、「ハコニワ Studio」の使い方について質問に答えられるようにしてください。`,
-    ...fallbackLines(),
+    ...(chosen.length ? ['このページと同じ話題のまとめ:', ...chosen.flatMap((t) => bundleLines(t))] : []),
+    `ガイド全体の目次: ${guideUrl('llms.txt')}`,
+    ...followUpLines(allTags, pageTags),
     RULES,
   ].join('\n');
 }
 
-// 見つからなかったときの段。AI によっては目次 (llms.txt) の中のリンクを開けないので、
-// 全文 (llms-full.txt) の URL も質問文に直接書いておく
-function fallbackLines() {
-  return [
-    `ほかのページが必要なら、ガイド全体の目次 ${guideUrl('llms.txt')} から探してください。`,
-    `目次からページを開けないときや、それでも見つからないときは、全文 ${guideUrl('llms-full.txt')} を読んでください。`,
-  ];
-}
-
-// ② アプリから: 今いる画面と困りごとを添えて、答えてもらう。
-// 近いものから順に URL を渡す: この画面のページ → 関係するページ → 目次 → 全文
-export function appPrompt({ screen, trouble, pageFile, related = [] }) {
+// ② アプリから: 今いる画面・選んだ話題・困りごとを添えて、答えてもらう。
+// 近いものから順に URL を渡す: この画面のページ → 選んだ話題のまとめ → 目次。そのあとに残りの話題のまとめ
+// chosenIds が空なら「わからない」(話題は AI に選んでもらう)
+export function appPrompt({ screen, trouble, pageFile, allTags = [], chosenIds = [] }) {
+  const chosen = allTags.filter((t) => chosenIds.includes(t.id));
   return [
     `「ハコニワ Studio」を使っています。今は「${screen}」です。`,
     `困っていること: ${trouble || '(ここに困っていることを書いてください)'}`,
     '',
     'Web 検索より先に、次の使い方ガイドを上から順に読んで答えてください。',
     `- この画面のガイド: ${guideUrl(pageFile)}`,
-    ...related.map((f) => `- 関係するページ: ${guideUrl(f)}`),
-    ...fallbackLines(),
+    ...chosen.flatMap((t) => bundleLines(t, (name) => `話題のまとめ「${name}」`)),
+    ...(chosen.length || !allTags.length ? [] : ['- 話題は下の「話題ごとのまとめ」から、困りごとに合うものを選んで開いてください。']),
+    `- ガイド全体の目次: ${guideUrl('llms.txt')}`,
+    ...followUpLines(allTags, chosenIds),
     RULES,
   ].join('\n');
 }
@@ -85,10 +113,14 @@ export function mountPageMenu(host) {
   const setOpen = (open) => { list.hidden = !open; btn.setAttribute('aria-expanded', String(open)); };
   btn.addEventListener('click', (e) => { e.stopPropagation(); setOpen(list.hidden); });
   document.addEventListener('click', () => setOpen(false));
+  // タグは先に読んでおく (押してから待つと、ブラウザが新しいタブを開かせないことがある)
+  const pageTags = (host.dataset.askTags ?? '').split(' ').filter(Boolean);
+  let allTags = [];
+  loadTags().then((t) => { allTags = t; });
   list.addEventListener('click', (e) => {
     const item = e.target.closest('[data-ai]');
     if (!item) return;
     setOpen(false);
-    openInAi(item.dataset.ai, pagePrompt(mdUrl));
+    openInAi(item.dataset.ai, pagePrompt(mdUrl, { allTags, pageTags }));
   });
 }

@@ -7,7 +7,8 @@
 //   public/<ページ>.html   人が読むページ (右上に「AI に聞く」メニュー)
 //   public/<ページ>.md     AI が読む Markdown 版 (「AI に聞く」はこちらを AI に渡す)
 //   public/llms.txt        AI 向けの目次
-//   public/llms-full.txt   全ページをつなげたもの (1 回で全部読ませたいとき用)
+//   public/llms-full.txt   全ページをつなげたもの (1 回で全部読ませたいとき用。「AI に聞く」の質問文には入れない)
+//   public/tags/           タグ (話題) ごとの束。原稿の前置きの tags: と content/tags.json から作る
 //   public/app/            ダミーのアプリ (app/ をそのまま写す)
 //   public/assets/         共通の CSS と「AI に聞く」の部品
 import fs from 'node:fs';
@@ -35,9 +36,18 @@ function readPage(slug) {
   const m = raw.match(/^---\n([\s\S]*?)\n---\n/);
   const meta = {};
   if (m) for (const line of m[1].split('\n')) { const i = line.indexOf(':'); if (i > 0) meta[line.slice(0, i).trim()] = line.slice(i + 1).trim(); }
-  return { slug, title: meta.title ?? slug, description: meta.description ?? '', body: m ? raw.slice(m[0].length) : raw };
+  const tags = (meta.tags ?? '').split(/[\s,、]+/).filter(Boolean);
+  return { slug, title: meta.title ?? slug, description: meta.description ?? '', tags, body: m ? raw.slice(m[0].length) : raw };
 }
 const pages = ORDER.map(readPage);
+
+// タグ (話題) の定義。label は利用者の言葉で書く (「AI に聞く」のチップにそのまま出る)
+const TAGS = JSON.parse(fs.readFileSync(path.join(CONTENT, 'tags.json'), 'utf8'));
+for (const p of pages) {
+  const unknown = p.tags.filter((t) => !TAGS.some((x) => x.id === t));
+  if (unknown.length) throw new Error(`${p.slug}.md: tags.json に無いタグ ${unknown.join(', ')}`);
+  if (!p.tags.length) console.warn(`注意: ${p.slug}.md にタグがありません (どの束にも入りません)`);
+}
 
 // ---------- 小さな Markdown 変換 (このガイドで使う書き方だけ) ----------
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -116,7 +126,7 @@ function pageHtml(p) {
   <main>
     <div class="pagebar">
       <a class="mdlink" href="${p.slug}.md">Markdown 版</a>
-      <div class="askmenu" data-ask-page="${p.slug}.md"></div>
+      <div class="askmenu" data-ask-page="${p.slug}.md" data-ask-tags="${esc(p.tags.join(' '))}"></div>
     </div>
     <article>${toHtml(p.body)}</article>
   </main>
@@ -139,6 +149,48 @@ for (const p of pages) {
   fs.writeFileSync(path.join(OUT, `${p.slug}.md`), `<!-- 出典: ${BASE}${p.slug}.html -->\n${p.body}`);
 }
 
+// ---------- タグの束 (tags/<タグ>.md) ----------
+// 同じタグのページを 1 つにつなげる。AI が 1 回で読み切れるよう、1 つ BUNDLE_MAX バイトまで。
+// 超えるときはページの切れ目で分けて tags/<タグ>-1.md, -2.md … にする。
+// 「AI に聞く」は tags/index.json を読んで、チップと質問文の URL を作る。
+const BUNDLE_MAX = 200_000;
+const bytes = (s) => Buffer.byteLength(s, 'utf8');
+function pageBlock(p) { return `<!-- 出典: ${BASE}${p.slug}.html -->\n${p.body.trim()}\n`; }
+
+fs.mkdirSync(path.join(OUT, 'tags'));
+const tagIndex = [];
+for (const t of TAGS) {
+  const chunks = [[]];
+  let size = 0;
+  for (const p of pages.filter((x) => x.tags.includes(t.id))) {
+    const b = bytes(pageBlock(p));
+    if (chunks.at(-1).length && size + b > BUNDLE_MAX) { chunks.push([]); size = 0; }
+    chunks.at(-1).push(p);
+    size += b;
+  }
+  const n = chunks.length;
+  const names = chunks.map((_, i) => `tags/${t.id}${n > 1 ? `-${i + 1}` : ''}.md`);
+  const files = chunks.map((ps, i) => {
+    const others = names.filter((_, j) => j !== i).map((f) => `${BASE}${f}`);
+    const text = [
+      `# 話題「${t.label}」のまとめ${n > 1 ? ` (${i + 1}/${n})` : ''}`,
+      '',
+      `> ${SITE.name} の使い方ガイドから、「${t.label}」(${t.hint}) に関係するページを集めたものです。`,
+      ...(n > 1 ? [`> この話題は ${n} つに分かれています。ここに無ければ、残りも読んでください: ${others.join(' ')}`] : []),
+      '',
+      `入っているページ (${ps.length}): ${ps.map((p) => p.title).join(' / ')}`,
+      '',
+      '---',
+      '',
+      ps.map(pageBlock).join('\n---\n\n'),
+    ].join('\n');
+    fs.writeFileSync(path.join(OUT, names[i]), text);
+    return { path: names[i], bytes: bytes(text), pages: ps.map((p) => p.slug) };
+  });
+  tagIndex.push({ id: t.id, label: t.label, hint: t.hint, files });
+}
+fs.writeFileSync(path.join(OUT, 'tags', 'index.json'), JSON.stringify({ tags: tagIndex }, null, 1));
+
 const llms = [
   `# ${SITE.name}`,
   '',
@@ -150,18 +202,25 @@ const llms = [
   '',
   ...pages.map((p) => `- [${p.title}](${BASE}${p.slug}.md): ${p.description}`),
   '',
+  '## 話題ごとのまとめ',
+  '',
+  '同じ話題のページを 1 つにつなげたもの。どのページか分からないときは、合う話題のまとめを読んでください。',
+  '',
+  ...tagIndex.flatMap((t) => t.files.map((f, i) =>
+    `- [${t.label}${t.files.length > 1 ? ` (${i + 1}/${t.files.length})` : ''}](${BASE}${f.path}): ${t.hint}`)),
+  '',
   '## Optional',
   '',
   `- [全文](${BASE}llms-full.txt): 全ページを 1 つにつなげたもの`,
   '',
 ].join('\n');
 fs.writeFileSync(path.join(OUT, 'llms.txt'), llms);
-fs.writeFileSync(
-  path.join(OUT, 'llms-full.txt'),
-  pages.map((p) => `<!-- 出典: ${BASE}${p.slug}.html -->\n${p.body.trim()}\n`).join('\n---\n\n'),
-);
+fs.writeFileSync(path.join(OUT, 'llms-full.txt'), pages.map(pageBlock).join('\n---\n\n'));
 
 fs.cpSync(path.join(ROOT, 'assets'), path.join(OUT, 'assets'), { recursive: true });
 fs.cpSync(path.join(ROOT, 'app'), path.join(OUT, 'app'), { recursive: true });
 fs.writeFileSync(path.join(OUT, '.nojekyll'), ''); // GitHub Pages に .md を変換させず、そのまま配らせる
 console.log(`public/ を作りました (${pages.length} ページ, BASE=${BASE})`);
+for (const t of tagIndex) {
+  console.log(`  ${t.id} (${t.label}): ${t.files.map((f) => `${f.path} ${(f.bytes / 1000).toFixed(0)} KB・${f.pages.length} ページ`).join(' / ')}`);
+}

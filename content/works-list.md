@@ -1,6 +1,7 @@
 ---
 title: 作品一覧画面
 description: 展示ルームの作成・複製・削除・ゴミ箱
+tags: rooms
 ---
 
 # 作品一覧画面
