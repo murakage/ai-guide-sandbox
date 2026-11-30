@@ -10,7 +10,7 @@ export const AIS = [
   { id: 'claude', name: 'Claude', url: (q) => `https://claude.ai/new?q=${encodeURIComponent(q)}` },
 ];
 
-const RULES = 'ガイドに書いていないことは推測せず、「ガイドには書かれていない」と伝えてください。回答には根拠にしたページの URL を添えてください。';
+const RULES = 'ガイドに書いていないことは推測せず、「ガイドには書かれていない」と伝えてください。回答には根拠にしたページの URL を添え、最後に、実際に開いたガイドの URL をすべて挙げてください。';
 
 // ガイドのいちばん上の場所。アプリは /app/ の下にあるので 1 つ上がガイド。
 export function guideRoot() {
@@ -29,22 +29,26 @@ export function loadTags() {
   return tagsCache;
 }
 
-// 1 つのタグの束を「名前: URL」の行にする。分かれているときは (1/2) のように番号を付ける
-function bundleLines(t, wrap = (name) => name) {
+// 1 つのタグの束を「名前: URL」の行にする。分かれているときは (1/2) のように番号を付ける。
+// withHint なら 1 つ目に話題の中身 (hint) を添える。AI が困りごとに合う話題を選べるように
+function bundleLines(t, wrap = (name) => name, withHint = false) {
   const n = t.files.length;
-  return t.files.map((f, i) => `- ${wrap(t.label)}${n > 1 ? ` (${i + 1}/${n})` : ''}: ${guideUrl(f.path)}`);
+  return t.files.map((f, i) =>
+    `- ${wrap(t.label)}${n > 1 ? ` (${i + 1}/${n})` : ''}${withHint && i === 0 ? ` 〔${t.hint}〕` : ''}: ${guideUrl(f.path)}`);
 }
 
-// 続けて聞かれたときの備え。ChatGPT は目次 (llms.txt) の中のリンクをたどれないので、
-// 全部のタグの束の URL を質問文に直接書いておく。全文 (llms-full.txt) は大きすぎて途中で切れるので渡さない
+// 上の段で見つからないときと、続けて聞かれたときの備え。ChatGPT は目次 (llms.txt) の中のリンクをたどれないので、
+// 全部のタグの束の URL を質問文に直接書いておく。全文 (llms-full.txt) は大きすぎて途中で切れるので渡さない。
+// ChatGPT は新しい会話の 1 問目で、下の束を開かずに「確認した」「書かれていない」と答えた (6 回目) ので、
+// 「書かれていない」と言う前に実際に開くこと・開いていないものを確認済みと書かないことを明記する
 function followUpLines(allTags, chosenIds) {
   const rest = allTags.filter((t) => !chosenIds.includes(t.id));
   if (!rest.length) return [];
   return [
     '',
+    '上のガイドに答えが無いときは、「ガイドには書かれていない」と答える前に、次の話題ごとのまとめから、〔 〕の中身が困りごとに近いものを実際に開いて、最後まで読んでください。分かれているまとめは、続きも開いてください。開いていないまとめを「確認した」と書かないでください。',
     '続けて質問されたときも、前の答えや記憶に頼らず、毎回このガイドで調べ直してください。',
-    `上で見つからないときや、話題が変わったときは、次の話題ごとのまとめから合うものを開いてください。どこにも無ければ「ガイドには書かれていない」と答えてください。`,
-    ...rest.flatMap((t) => bundleLines(t)),
+    ...rest.flatMap((t) => bundleLines(t, undefined, true)),
   ];
 }
 
