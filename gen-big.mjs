@@ -1,6 +1,7 @@
 // 10 倍版の原稿を content-big/ に作る。依存なし。毎回同じ中身になる (乱数の種を固定)。
 //   node gen-big.mjs            … 全文 約 2.35 MB (本番のガイド 約 235 KB の 10 倍)
 //   node gen-big.mjs 1000000    … 全文の大きさ (バイト) を指定する
+//   node gen-big.mjs --extra    … 検証用の決め手 (EXTRA) も足した版を content-big2/ に作る (/big2/ 用)
 //
 // 中身: content/ の 7 ページ + 架空の「部品リファレンス」ページを大量に。
 // 全文 (llms-full.txt) の 10%・50%・95% あたりのページに、決め手を 1 つずつ埋める。
@@ -10,8 +11,10 @@ import path from 'node:path';
 
 const ROOT = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
 const SRC = path.join(ROOT, 'content');
-const OUT = path.join(ROOT, 'content-big');
-const TARGET = Number(process.argv[2]) || 2_350_000;
+const ARGS = process.argv.slice(2);
+const WITH_EXTRA = ARGS.includes('--extra');
+const OUT = path.join(ROOT, WITH_EXTRA ? 'content-big2' : 'content-big');
+const TARGET = Number(ARGS.find((a) => /^\d+$/.test(a))) || 2_350_000;
 const PAGE_BYTES = 9_500;
 
 // 決め手。at は全文の中の位置 (割合)
@@ -35,6 +38,47 @@ const NEEDLES = [
     '公開範囲を「非公開」に戻すと、カウンターは 0 に戻ります。',
   ] },
 ];
+
+// --extra のときだけ足す決め手 (2026-12-01、質問を増やすため)。上の NEEDLES と違い、できたページにあとから書き足す。
+// 大きさの計算に入れないので、上の 3 つの決め手のページ番号と、ほかのページの中身は /big/ と同じになる。
+// 書き足したページは題名とタグを決め手に合わせて変える。q は記録ページの質問 ID
+const EXTRA = [
+  // n4: よく似た数字の取り違え (写真 30 MB・床 5 MB・壁紙 20 MB)。床が先に出てくるように前に置く
+  { q: 'n4', at: 0.15, topic: '床の画像', tag: 'look', text: [
+    '## 床に使う画像',
+    '',
+    '床に自分の画像を使うときは、**PNG** だけが使えます。1 枚 **5 MB** までです。',
+  ] },
+  // n3: 2 つのページを合わせて答える (発行する側・受け取る側)
+  { q: 'n3', at: 0.30, topic: '招待コード', tag: 'start', text: [
+    '## 共同編集者の招待コード',
+    '',
+    'ほかの人と一緒に展示ルームを編集するには、アカウント設定の「招待コード」で **8 桁** のコードを発行し、相手に伝えます。',
+  ] },
+  // n2: 利用者の言葉 (コピー) とガイドの用語 (複製) が違う
+  { q: 'n2', at: 0.35, topic: '複製の回数', tag: 'rooms', text: [
+    '## 複製できる回数',
+    '',
+    '展示ルームの複製は、1 つのアカウントで **1 日 10 回まで** です。11 回目からは「複製」が灰色になります。回数は毎日午前 0 時に戻ります。',
+  ] },
+  { q: 'n4', at: 0.40, topic: '壁紙の画像', tag: 'media', text: [
+    '## 壁紙に使う画像',
+    '',
+    '壁紙に自分の画像を使うときは、**JPEG と PNG** が使えます (WebP は使えません)。1 枚 **20 MB** までです。',
+  ] },
+  // n5: 「うまくいかない」の話題 (今までの決め手は look・media・publish だけだった)
+  { q: 'n5', at: 0.60, topic: '編集画面の読み込み', tag: 'trouble', text: [
+    '## 編集画面が真っ白のまま',
+    '',
+    '編集画面が真っ白のまま何も出ないときは、ブラウザの **広告ブロック** などの拡張機能が読み込みを止めていることがあります。拡張機能を切るか、hakoniwa.example を除外してください。',
+  ] },
+  { q: 'n3', at: 0.75, topic: '共同編集への参加', tag: 'rooms', text: [
+    '## 招待コードで参加する',
+    '',
+    '招待コードを受け取った人は、作品一覧画面の「コードで参加」に入力します。招待コードの有効期限は、発行から **7 日** です。',
+  ] },
+];
+// n1 (「BGM を流せる?」→ ガイドには書かれていない) の決め手は無い。BGM・音楽という言葉は、どのページにも出さない
 
 // 決め手の無いページのタグ。ページ番号で順に回す (乱数を使うと、決め手の置き場所が前と変わってしまうため)
 const TAG_CYCLE = ['look', 'media', 'publish', 'rooms', 'start', 'trouble'];
@@ -97,6 +141,7 @@ for (const slug of baseOrder) {
 // 部品リファレンスを、全文が TARGET に届くまで足す。決め手は位置に来たページに埋める
 const order = [...baseOrder];
 const placed = [];
+const startAt = {}; // ページの書き出し位置 (全文の中の割合)。EXTRA の置き場所を決めるのに使う
 let no = 1;
 let next = 0;
 while (total < TARGET) {
@@ -112,9 +157,29 @@ while (total < TARGET) {
   const tag = needle ? needle.tag : TAG_CYCLE[no % TAG_CYCLE.length];
   fs.writeFileSync(path.join(OUT, `${slug}.md`), md.replace(/^(description: .*)$/m, `$1\ntags: ${tag}`));
   order.push(slug);
+  startAt[slug] = { at: total / TARGET, needle: !!needle };
   total += bytes(md);
   no++;
 }
+// EXTRA を、位置に来た部品リファレンスのページに書き足す (上の 3 つの決め手のページは避ける)
+if (WITH_EXTRA) {
+  const refs = Object.entries(startAt);
+  for (const x of EXTRA) {
+    const [slug] = refs.find(([, v]) => v.at >= x.at && !v.needle);
+    const file = path.join(OUT, `${slug}.md`);
+    const lines = fs.readFileSync(file, 'utf8')
+      .replace(/^(title: 部品リファレンス \d{3}: ).*$/m, `$1${x.topic}`)
+      .replace(/^(# 部品リファレンス \d{3}: ).*$/m, `$1${x.topic}`)
+      .replace(/^description: .*$/m, `description: ${x.topic}の設定項目と初期値の一覧`)
+      .replace(/^tags: .*$/m, `tags: ${x.tag}`)
+      .replace(/「[^」]*」の設定を、編集画面/, `「${x.topic}」の設定を、編集画面`)
+      .split('\n');
+    lines.splice(Math.floor(lines.length / 2), 0, '', ...x.text, '');
+    fs.writeFileSync(file, lines.join('\n'));
+    startAt[slug].needle = true;
+    placed.push({ page: slug, at: x.at, actual: startAt[slug].at, q: x.q });
+  }
+}
 fs.writeFileSync(path.join(OUT, 'order.json'), JSON.stringify(order));
-console.log(`content-big/ を作りました: ${order.length} ページ、原稿の合計 ${(total / 1e6).toFixed(2)} MB`);
-for (const p of placed) console.log(`  決め手 ${Math.round(p.at * 100)}% → ${p.page} (全文の ${(p.actual * 100).toFixed(1)}% から)`);
+console.log(`${path.basename(OUT)}/ を作りました: ${order.length} ページ、原稿の合計 ${(total / 1e6).toFixed(2)} MB`);
+for (const p of placed) console.log(`  決め手${p.q ? ` ${p.q}` : ''} ${Math.round(p.at * 100)}% → ${p.page} (全文の ${(p.actual * 100).toFixed(1)}% から)`);

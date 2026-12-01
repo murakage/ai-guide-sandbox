@@ -32,6 +32,9 @@ jobs:
       # 同じ 10 倍版で、タグの束の上限だけを下げた版 (5 回目。ChatGPT が約 190 KB の束を読み切れなかったため)
       - run: node build.mjs --content content-big --out public/big-100k --base "${{ steps.pages.outputs.base_url }}/big-100k/" --bundle-max 100000
       - run: node build.mjs --content content-big --out public/big-50k --base "${{ steps.pages.outputs.base_url }}/big-50k/" --bundle-max 50000
+      # 10 倍版に検証用の決め手 (n2〜n5) を足した版 (2026-12-01〜、プロンプトと外部情報の比較に使う)
+      - run: node gen-big.mjs --extra
+      - run: node build.mjs --content content-big2 --out public/big2 --base "${{ steps.pages.outputs.base_url }}/big2/"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
