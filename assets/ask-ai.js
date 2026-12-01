@@ -19,15 +19,22 @@ export function guideRoot() {
 export const guideUrl = (file) => new URL(file, guideRoot()).href;
 
 // タグ (話題) の一覧。build.mjs が作る tags/index.json を読む。
-// { tags: [{ id, label, hint, files: [{ path, bytes, pages }] }] }。読めなければ空 (束なしの質問文になる)
+// { proof, tags: [{ id, label, hint, files: [{ path, bytes, pages }] }] }。読めなければ空 (束なしの質問文になる)
+// 返すのはタグの配列。合言葉の入った検証用の版なら、配列の proof が true になる
 let tagsCache;
 export function loadTags() {
   tagsCache ??= fetch(guideUrl('tags/index.json'))
     .then((r) => (r.ok ? r.json() : { tags: [] }))
-    .then((j) => j.tags)
+    .then((j) => Object.assign(j.tags, { proof: !!j.proof }))
     .catch(() => []);
   return tagsCache;
 }
+
+// 検証用の版だけ: ガイドに埋めた合言葉を書き出してもらい、AI が本当に開いて、どこまで読んだかを確かめる。
+// 合言葉を探すために余計に開かないよう、見つけた分だけでよいと書く
+const proofLines = (allTags) => (allTags.proof
+  ? ['確認用: 開いたガイドの中に「合言葉」という行があれば、答えの最後に、見つけた合言葉をすべて、どの URL にあったかと一緒に書き出してください。合言葉を探すためだけにガイドを開く必要はありません。']
+  : []);
 
 // 1 つのタグの束を「名前: URL」の行にする。分かれているときは (1/2) のように番号を付ける。
 // withHint なら 1 つ目に話題の中身 (hint) を添える。AI が困りごとに合う話題を選べるように
@@ -61,6 +68,7 @@ export function pagePrompt(mdUrl, { allTags = [], pageTags = [] } = {}) {
     `ガイド全体の目次: ${guideUrl('llms.txt')}`,
     ...followUpLines(allTags, pageTags),
     RULES,
+    ...proofLines(allTags),
   ].join('\n');
 }
 
@@ -80,6 +88,7 @@ export function appPrompt({ screen, trouble, pageFile, allTags = [], chosenIds =
     `- ガイド全体の目次: ${guideUrl('llms.txt')}`,
     ...followUpLines(allTags, chosenIds),
     RULES,
+    ...proofLines(allTags),
   ].join('\n');
 }
 

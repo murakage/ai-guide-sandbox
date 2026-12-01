@@ -3,6 +3,7 @@
 //   node build.mjs --base https://<ユーザー>.github.io/<リポジトリ>/   … 公開用
 //   node build.mjs --content content-big --out public/big --base <公開の URL>/big/   … 10 倍版 (原稿は gen-big.mjs が作る)
 //   --bundle-max 50000   … タグの束 1 つの上限 (バイト)。既定は 200000
+//   --proof-salt <文字列> [--proof-map <ファイル>]   … 検証用の合言葉を入れる。答え合わせの一覧は --proof-map に書く
 //
 // 作るもの:
 //   public/<ページ>.html   人が読むページ (右上に「AI に聞く」メニュー)
@@ -14,12 +15,30 @@
 //   public/assets/         共通の CSS と「AI に聞く」の部品
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 
 const ROOT = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
 const arg = (name, def) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : def; };
 const CONTENT = path.join(ROOT, arg('--content', 'content'));
 const OUT = path.join(ROOT, arg('--out', 'public'));
 const BASE = arg('--base', 'http://localhost:8090/').replace(/\/?$/, '/');
+
+// 読んだ確認用の合言葉 (検証用。--proof-salt を渡したときだけ)。
+// AI が URL を本当に開いて、どこまで読んだかを確かめるため、各ページの終わりと、束の前・中・後に入れる。
+// 合言葉は salt とファイル名から決まる (salt を変えれば全部変わる)。答え合わせ用の一覧は --proof-map に書く (公開しない)
+const PROOF_SALT = arg('--proof-salt', '');
+const PROOF_MAP = arg('--proof-map', '');
+const proofMap = {};
+const PROOF_WORDS = ['すずらん', 'かもめ', 'こはく', 'つばき', 'やまびこ', 'ささぶね', 'ほたる', 'みずうみ', 'こだま', 'はやぶさ',
+  'あさがお', 'いちょう', 'うぐいす', 'かざぐるま', 'きりん', 'くるみ', 'けやき', 'さくらんぼ', 'しらかば', 'たんぽぽ',
+  'ちどり', 'つくし', 'とんぼ', 'なでしこ', 'ひばり', 'ふくろう', 'へちま', 'まつぼっくり', 'もみじ', 'わたげ'];
+function proof(file, pos) {
+  if (!PROOF_SALT) return [];
+  const h = createHash('sha256').update(`${PROOF_SALT}:${file}:${pos}`).digest();
+  const word = `${PROOF_WORDS[h[0] % PROOF_WORDS.length]}-${String(h.readUInt16BE(1) % 1000).padStart(3, '0')}`;
+  (proofMap[file] ??= {})[pos] = word;
+  return ['', `合言葉 (読んだ確認用): ${word}`, ''];
+}
 
 const SITE = {
   name: 'ハコニワ Studio',
@@ -147,7 +166,7 @@ fs.mkdirSync(OUT, { recursive: true });
 for (const p of pages) {
   fs.writeFileSync(path.join(OUT, `${p.slug}.html`), pageHtml(p));
   // AI 向けの Markdown 版。前置き (front matter) は外し、出典の URL を先頭に付ける
-  fs.writeFileSync(path.join(OUT, `${p.slug}.md`), `<!-- 出典: ${BASE}${p.slug}.html -->\n${p.body}`);
+  fs.writeFileSync(path.join(OUT, `${p.slug}.md`), [`<!-- 出典: ${BASE}${p.slug}.html -->\n${p.body.trimEnd()}`, ...proof(`${p.slug}.md`, '後')].join('\n') + '\n');
 }
 
 // ---------- タグの束 (tags/<タグ>.md) ----------
@@ -173,6 +192,12 @@ for (const t of TAGS) {
   const names = chunks.map((_, i) => `tags/${t.id}${n > 1 ? `-${i + 1}` : ''}.md`);
   const files = chunks.map((ps, i) => {
     const others = names.filter((_, j) => j !== i).map((f) => `${BASE}${f}`);
+    // 合言葉 (検証用): 前はページの一覧の直後、中はまん中のページの切れ目、後は最後
+    const blocks = ps.map(pageBlock);
+    if (PROOF_SALT && blocks.length > 1) {
+      const mid = Math.floor(blocks.length / 2);
+      blocks[mid] = [...proof(names[i], '中'), '---', '', blocks[mid]].join('\n');
+    }
     const text = [
       `# 話題「${t.label}」のまとめ${n > 1 ? ` (${i + 1}/${n})` : ''}`,
       '',
@@ -181,16 +206,19 @@ for (const t of TAGS) {
       '',
       `入っているページ (${ps.length}): ${ps.map((p) => p.title).join(' / ')}`,
       '',
+      ...proof(names[i], '前'),
       '---',
       '',
-      ps.map(pageBlock).join('\n---\n\n'),
+      blocks.join('\n---\n\n'),
+      ...proof(names[i], '後'),
     ].join('\n');
     fs.writeFileSync(path.join(OUT, names[i]), text);
     return { path: names[i], bytes: bytes(text), pages: ps.map((p) => p.slug) };
   });
   tagIndex.push({ id: t.id, label: t.label, hint: t.hint, files });
 }
-fs.writeFileSync(path.join(OUT, 'tags', 'index.json'), JSON.stringify({ tags: tagIndex }, null, 1));
+// proof: 合言葉が入っている版か (「AI に聞く」が質問文に、合言葉を書き出すお願いを足す)
+fs.writeFileSync(path.join(OUT, 'tags', 'index.json'), JSON.stringify({ proof: !!PROOF_SALT, tags: tagIndex }, null, 1));
 
 const llms = [
   `# ${SITE.name}`,
@@ -213,6 +241,7 @@ const llms = [
   '## Optional',
   '',
   `- [全文](${BASE}llms-full.txt): 全ページを 1 つにつなげたもの`,
+  ...proof('llms.txt', '後'),
   '',
 ].join('\n');
 fs.writeFileSync(path.join(OUT, 'llms.txt'), llms);
@@ -221,6 +250,7 @@ fs.writeFileSync(path.join(OUT, 'llms-full.txt'), pages.map(pageBlock).join('\n-
 fs.cpSync(path.join(ROOT, 'assets'), path.join(OUT, 'assets'), { recursive: true });
 fs.cpSync(path.join(ROOT, 'app'), path.join(OUT, 'app'), { recursive: true });
 fs.writeFileSync(path.join(OUT, '.nojekyll'), ''); // GitHub Pages に .md を変換させず、そのまま配らせる
+if (PROOF_MAP) fs.writeFileSync(path.resolve(PROOF_MAP), JSON.stringify(proofMap, null, 1)); // 答え合わせ用。公開先には置かない
 console.log(`public/ を作りました (${pages.length} ページ, BASE=${BASE})`);
 for (const t of tagIndex) {
   console.log(`  ${t.id} (${t.label}): ${t.files.map((f) => `${f.path} ${(f.bytes / 1000).toFixed(0)} KB・${f.pages.length} ページ`).join(' / ')}`);
