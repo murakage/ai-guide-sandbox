@@ -40,9 +40,9 @@ jobs:
       - run: node build.mjs --content content-big2 --out public/big2-50k --base "${{ steps.pages.outputs.base_url }}/big2-50k/" --proof-salt big2-a --bundle-max 50000 --bundles
       # 同じ原稿で、束の先頭に見出しの一覧を置いた版 (②外部情報の質の比較用)
       - run: node build.mjs --content content-big2 --out public/big2-toc --base "${{ steps.pages.outputs.base_url }}/big2-toc/" --proof-salt big2-a --bundle-toc --bundles
-      # 30 ページ・ページ単位の版 (1 ページ約 15・30・45 KB)。まとめ (束) を使わず、ページの URL を直接渡す検証用
-      - run: for s in 15000 30000 45000; do node gen-pages.mjs $s; done
-      - run: for s in 15 30 45; do node build.mjs --content content-p$s --out public/p$s --base "${{ steps.pages.outputs.base_url }}/p$s/" --proof-salt pages-a; done
+      # 30 ページ・ページ単位の版 (1 ページ約 15・30・45・100・200 KB)。まとめ (束) を使わず、ページの URL を直接渡す検証用
+      - run: for s in 15000 30000 45000 100000 200000; do node gen-pages.mjs $s; done
+      - run: for s in 15 30 45 100 200; do node build.mjs --content content-p$s --out public/p$s --base "${{ steps.pages.outputs.base_url }}/p$s/" --proof-salt pages-a; done
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
