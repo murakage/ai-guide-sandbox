@@ -36,6 +36,8 @@ jobs:
       - run: node gen-big.mjs --extra
       # 合言葉 (AI が本当に開いて最後まで読んだかの確認用) を入れる。salt を変えると合言葉が全部変わる
       - run: node build.mjs --content content-big2 --out public/big2 --base "${{ steps.pages.outputs.base_url }}/big2/" --proof-salt big2-a
+      # 同じ原稿で、束の上限だけを 50 KB に下げた版 (②外部情報の量の比較用)
+      - run: node build.mjs --content content-big2 --out public/big2-50k --base "${{ steps.pages.outputs.base_url }}/big2-50k/" --proof-salt big2-a --bundle-max 50000
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
