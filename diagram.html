@@ -133,7 +133,7 @@
         <text class="grp-t" x="52" y="167">原稿 (Pages 用に変換される)</text>
         <rect class="box key" x="52" y="176" width="300" height="48" rx="7"/>
         <text class="f-t" x="64" y="196">content/*.md</text>
-        <text class="b-s" x="64" y="214">情報源。ガイド 7 ページ + tags.json (話題の一覧)</text>
+        <text class="b-s" x="64" y="214">情報源。ガイド 7 ページ + tags.json (カテゴリの一覧)</text>
 
         <!-- B 公開されるコード -->
         <rect class="grp" x="40" y="244" width="324" height="170" rx="8"/>
@@ -153,7 +153,7 @@
         <text class="grp-t" x="52" y="441">組み立てと公開の仕組み</text>
         <rect class="box" x="52" y="450" width="300" height="40" rx="7"/>
         <text class="f-t" x="64" y="467">build.mjs</text>
-        <text class="b-s" x="64" y="483">原稿 → HTML ・ .md ・ llms.txt ・ 話題の束を作る</text>
+        <text class="b-s" x="64" y="483">原稿 → HTML ・ .md ・ llms.txt ・ ページの一覧を作る</text>
         <rect class="box" x="52" y="498" width="300" height="40" rx="7"/>
         <text class="f-t" x="64" y="515">.github/workflows/pages.yml</text>
         <text class="b-s" x="64" y="531">push のたびに組み立てて公開する手順</text>
@@ -206,7 +206,7 @@
         <rect class="box key" x="465" y="514" width="280" height="64" rx="8"/>
         <text class="b-t" x="477" y="534">AI 向けファイル (原稿から作る)</text>
         <text class="b-s" x="477" y="552">index.md など 7 ページ ・ llms.txt (目次)</text>
-        <text class="b-s" x="477" y="568">tags/*.md (話題の束) ・ llms-full.txt (全文)</text>
+        <text class="b-s" x="477" y="568">pages.json (ページの一覧) ・ categories.json</text>
 
         <path class="ln" d="M465 260 H450 V546 H463" marker-end="url(#a)"/>
         <path class="ln" d="M450 358 H463" marker-end="url(#a)"/>
@@ -265,7 +265,7 @@
 
         <circle class="numc" cx="132" cy="92" r="9"/><text class="num" x="132" y="96" text-anchor="middle">1</text>
         <path class="ln" d="M120 104 H378" marker-end="url(#b)"/>
-        <text class="lbl" x="250" y="96" text-anchor="middle">「?」で困りごとを書き、話題を選ぶ</text>
+        <text class="lbl" x="250" y="96" text-anchor="middle">「?」で困りごとを書き、カテゴリを選ぶ</text>
 
         <circle class="numc" cx="392" cy="140" r="9"/><text class="num" x="392" y="144" text-anchor="middle">2</text>
         <path class="ln" d="M380 152 H638" marker-end="url(#b)"/>
@@ -273,7 +273,7 @@
 
         <circle class="numc hot" cx="652" cy="188" r="9"/><text class="num" x="652" y="192" text-anchor="middle">3</text>
         <path class="ln hot" d="M640 200 H878" marker-end="url(#bh)"/>
-        <text class="lbl hot" x="760" y="192" text-anchor="middle">editor.md ・ 話題の束などを読む</text>
+        <text class="lbl hot" x="760" y="192" text-anchor="middle">editor.md など、ページを読む</text>
 
         <circle class="numc hot" cx="868" cy="236" r="9"/><text class="num" x="868" y="240" text-anchor="middle">4</text>
         <path class="ln hot ret" d="M880 248 H642" marker-end="url(#bh)"/>
@@ -283,7 +283,7 @@
         <path class="ln ret" d="M640 296 H122" marker-end="url(#b)"/>
         <text class="lbl" x="380" y="288" text-anchor="middle">ガイドに基づく答え (根拠の URL つき)</text>
       </svg>
-      <figcaption>2 で渡すのは質問文と URL だけで、ガイドの中身は 3〜4 で AI が自分で取りに行く。質問文は 2 段: 上の段 (この画面のページ → 選んだ話題の束 → 目次) を先に読み、答えが無ければ下の段 (残りの話題の束) から合うものを実際に開く。開発側には AI もサーバーもないので、利用者の質問は開発側に届かない。ガイドのページの「AI に聞く」も同じ流れで、1 が「読んでいるページの AI に聞く」に変わり、2 で渡す URL がそのページになる。</figcaption>
+      <figcaption>2 で渡すのは質問文と URL だけで、ガイドの中身は 3〜4 で AI が自分で取りに行く。質問文は 2 段: 上の段 (この画面のページ → 選んだカテゴリのページ → 目次) を先に読み、答えが無ければ下の段 (残りのページ) から題名が合うものを実際に開く。開発側には AI もサーバーもないので、利用者の質問は開発側に届かない。ガイドのページの「AI に聞く」も同じ流れで、1 が「読んでいるページの AI に聞く」に変わり、2 で渡す URL がそのページになる。</figcaption>
     </figure>
   </section>
 
@@ -299,7 +299,7 @@
         <ul>
           <li>7 ページ: index (はじめに)・getting-started・works-list (作品一覧)・editor (編集画面)・publish (公開設定)・troubleshooting (つまずき)・terminology (用語集)。</li>
           <li>各ファイルの先頭に <code>title</code> と <code>description</code> を書く。description は llms.txt の目次の説明文になる。</li>
-          <li>先頭の <code>tags:</code> に、そのページの話題を書く (例 <code>tags: media, look</code>。1 ページが複数の話題に入ってよい)。話題の一覧は <code>content/tags.json</code> にあり、名前は利用者の言葉で 6 つ (はじめる・アカウント／展示ルームの作成・削除／写真・動画／見た目・部品の設定／公開・共有／うまくいかない)。</li>
+          <li>先頭の <code>tags:</code> に、そのページのカテゴリを書く (例 <code>tags: media, look</code>。1 ページが複数のカテゴリに入ってよい)。カテゴリの一覧は <code>content/tags.json</code> にあり、名前は利用者の言葉で 6 つ (はじめる・アカウント／展示ルームの作成・削除／写真・動画／見た目・部品の設定／公開・共有／うまくいかない)。</li>
           <li>AI がガイドを読んだかを確かめるため、架空の「決め手」を入れてある (例: 動画の変換は最大 20 分、無料プランは 30 個でゴミ箱も数える、公開パスは 6 桁)。</li>
         </ul>
       </article>
@@ -313,8 +313,8 @@
         <ul>
           <li>画面は 4 つ: 作品一覧・編集・公開設定・アカウント。URL の # で切り替える (例 <code>#/works/a1/editor</code>)。作品は画面に直書きした見本。</li>
           <li>ヘッダーの「?」で開くダイアログに、この画面のガイドへのリンク・困りごとの入力欄・AI のボタン・送る質問文のプレビューがある。</li>
-          <li>どの画面がどのガイドのページに当たるか、どの話題を最初から選んでおくかを対応表 (<code>SCREENS</code>) で持つ (例: 編集画面は写真・動画と見た目・部品の設定)。</li>
-          <li>ダイアログの話題のチップで、利用者が話題を足したり外したりできる (複数可・「わからない」あり)。話題の名前と束の URL は、ガイド側の <code>tags/index.json</code> から読む。</li>
+          <li>どの画面がどのガイドのページに当たるか、どのカテゴリを最初から選んでおくかを対応表 (<code>SCREENS</code>) で持つ (例: 編集画面は写真・動画と見た目・部品の設定)。</li>
+          <li>ダイアログのカテゴリのチップで、利用者がカテゴリを足したり外したりできる (複数可・「わからない」あり)。カテゴリの名前とページの一覧は、ガイド側の <code>categories.json</code> と <code>pages.json</code> から読む。</li>
         </ul>
       </article>
       <article class="card">
@@ -322,9 +322,9 @@
         <p class="one">「AI に聞く」の共通部品。ガイドサイトとアプリの両方が読み込むので、動きがそろう。</p>
         <ul>
           <li><code>AIS</code>: 対応する AI と開き方。ChatGPT は <code>chatgpt.com/?q=…</code>、Claude は <code>claude.ai/new?q=…</code> に質問文を入れて開く。AI を増やすときはここに 1 行足す。</li>
-          <li><code>pagePrompt</code> (ガイドのページ用) と <code>appPrompt</code> (アプリ用) が質問文を作る。上の段に「この画面のページ → 選んだ話題の束 → 目次」、下の段に残りの話題の束を〔話題の中身〕つきで並べる。全文 llms-full.txt は大きすぎて途中で切れるので入れない。</li>
-          <li>お願いは 4 つ: ガイドにないことは推測しない・根拠の URL を添える・「書かれていない」と言う前に下の段の束を実際に開く (開いていないものを「確認した」と書かない)・最後に開いた URL を全部挙げる。続けて聞かれても毎回調べ直す。</li>
-          <li><code>loadTags</code>: <code>tags/index.json</code> を読む。押してから待つと新しいタブを開かせてもらえないことがあるので、先に読んでおく。</li>
+          <li><code>pagePrompt</code> (ガイドのページ用) と <code>appPrompt</code> (アプリ用) が質問文を作る。上の段に「この画面のページ → 選んだカテゴリのページ (題名・説明つき) → 目次」、下の段に残りのページを題名つきで並べる。ページをまとめたファイルや全文は作らず、ページの URL を直接渡す (2026-12-02 から)。</li>
+          <li>お願いは 4 つ: ガイドにないことは推測しない・根拠の URL を添える・「書かれていない」と言う前に下の段のページを実際に開く (開いていないものを「確認した」と書かない)・最後に開いた URL を全部挙げる。続けて聞かれても毎回調べ直す。</li>
+          <li><code>loadCategories</code>・<code>loadPages</code>: <code>categories.json</code> と <code>pages.json</code> を読む。押してから待つと新しいタブを開かせてもらえないことがあるので、先に読んでおく。</li>
           <li><code>openInAi</code>: 質問文をクリップボードにも写してから、新しいタブで AI を開く (質問文が入らなかったときに貼れるように)。</li>
           <li><code>mountPageMenu</code>: ガイドの各ページ右上の「AI に聞く ▾」メニューを作る。「MCP で登録」は準備中で押せない。</li>
         </ul>
@@ -347,8 +347,8 @@
         <ul>
           <li>原稿を決まった順に読み、先頭の title・description と本文に分ける。</li>
           <li>ページごとに 2 つ作る: 人向けの <code>○○.html</code> (サイドバーと「AI に聞く」つき) と、AI 向けの <code>○○.md</code> (先頭に出典の URL を 1 行付ける)。</li>
-          <li><code>llms.txt</code> (AI 向けの目次。AI へのお願い・ページの一覧・話題の束の一覧) と <code>llms-full.txt</code> (全ページをつなげたもの) を作る。</li>
-          <li>話題ごとに同じタグのページをつなげて <code>tags/&lt;話題&gt;.md</code> (話題の束) を作り、一覧を <code>tags/index.json</code> に書く。1 つの束は 200 KB まで (<code>--bundle-max</code> で変えられる) で、超えたらページの切れ目で <code>-1</code>・<code>-2</code> に分ける。tags.json に無い話題を書くと止まる。</li>
+          <li><code>llms.txt</code> (AI 向けの目次。AI へのお願いと、ページの一覧をカテゴリつきで) と、<code>pages.json</code> (ページの一覧)・<code>categories.json</code> (カテゴリの一覧) を作る。</li>
+          <li>カテゴリは tags.json に無いものを書くと止まる。検証用の版だけは <code>--bundles</code> で、カテゴリごとのまとめ (<code>tags/</code>) と全文 (<code>llms-full.txt</code>) も作る (3〜11 回目の記録の再現用)。</li>
           <li><code>assets/</code> と <code>app/</code> を写し、<code>.nojekyll</code> を置く (Pages が .md を勝手に変換しないように)。</li>
           <li><code>--base</code> で URL の頭を決める。手元では <code>http://localhost:8090/</code>、Actions では Pages の URL を渡す。</li>
         </ul>
@@ -358,7 +358,7 @@
         <p class="one">GitHub Actions への指示書。main に push するたびに自動で動く。</p>
         <ul>
           <li>手順: リポジトリを取り出す → Node を用意 → Pages の URL を調べる → <code>build.mjs --base &lt;Pages の URL&gt;</code> → <code>public/</code> を Pages に置く。</li>
-          <li>続けて gen-big.mjs で 10 倍版の原稿を作り、/big/ (束 200 KB)・/big-100k/・/big-50k/ (束の上限だけ違う) を同じ build.mjs で作る。</li>
+          <li>続けて gen-big.mjs で 10 倍版の原稿を作り、検証用の版 (/big/ など、まとめ入り) を同じ build.mjs で作る。</li>
           <li>人が手でサイトを作ったりアップロードしたりする作業はない。</li>
         </ul>
       </article>
@@ -368,7 +368,7 @@
         <ul>
           <li>content/ の 7 ページに、架空の「部品リファレンス」215 ページを足す。乱数の種を固定してあり、毎回同じ中身になる。</li>
           <li>全文の 10%・50%・95% の位置に決め手を 1 つずつ埋める (ref-022 月光・ref-109 自動再生・ref-206 訪問者カウンター)。</li>
-          <li>各ページに話題を付ける。決め手のページは中身に合う話題、ほかはページ番号で順に回す。<code>content-big/</code> は git に入れない。</li>
+          <li>各ページにカテゴリを付ける。決め手のページは中身に合うカテゴリ、ほかはページ番号で順に回す。<code>content-big/</code> は git に入れない。</li>
         </ul>
       </article>
     </div>
@@ -421,10 +421,10 @@
 
   <section aria-labelledby="h-res">
     <h2 id="h-res">検証の結果</h2>
-    <p class="lead">最新は 7 回目: 10 倍の大きさのガイド (約 2.35 MB) で、話題の束と 2 段の質問文を使った版。どの問いも 1 回ずつしか試していないので、本番の前に繰り返して確かめる。</p>
+    <p class="lead">最新は 7 回目: 10 倍の大きさのガイド (約 2.35 MB) で、カテゴリの束と 2 段の質問文を使った版。どの問いも 1 回ずつしか試していないので、本番の前に繰り返して確かめる。</p>
     <div class="result">
-      <div class="pt"><h3>Claude (7 回目)</h3><div class="score">4 <small>/ 4 正解</small></div><p>選んだ話題に無い答えも、下の段の束を開いて見つけた。開いていないものは「開いていない」と正直に書いた。</p></div>
-      <div class="pt"><h3>ChatGPT (7 回目・ログイン)</h3><div class="score">4 <small>/ 4 正解</small></div><p>「書かれていない」と言う前に下の段を開くよう書いたら、選んでいない話題の答え (b3) にも届いた。</p></div>
+      <div class="pt"><h3>Claude (7 回目)</h3><div class="score">4 <small>/ 4 正解</small></div><p>選んだカテゴリに無い答えも、下の段の束を開いて見つけた。開いていないものは「開いていない」と正直に書いた。</p></div>
+      <div class="pt"><h3>ChatGPT (7 回目・ログイン)</h3><div class="score">4 <small>/ 4 正解</small></div><p>「書かれていない」と言う前に下の段を開くよう書いたら、選んでいないカテゴリの答え (b3) にも届いた。</p></div>
       <div class="pt"><h3>1〜7 回目の全部</h3><div class="score">0 <small>件の作り話</small></div><p>答えに届かないときも推測はせず「書かれていない」と答えた。ただし ChatGPT は、開いていない束を「確認した」と言うことがあった。</p></div>
     </div>
 
@@ -435,7 +435,7 @@
           <tr><td class="side">1</td><td>本番の大きさ</td><td>この画面のページ・つまずき・目次</td><td>4 / 5</td><td>5 / 5</td><td>ChatGPT は目次 (llms.txt) の中のリンクをたどれない</td></tr>
           <tr><td class="side">2</td><td>本番の大きさ</td><td>近い順の段 + 全文の URL</td><td>4 / 4</td><td>—</td><td>URL を質問文に直接書けば ChatGPT も読む。全文は必要なときだけ読まれた</td></tr>
           <tr><td class="side">3</td><td>10 倍・全文 2.3 MB</td><td>2 回目と同じ</td><td>2 / 3</td><td>1 / 3</td><td>全文は大きすぎて途中で切れる (Claude は約 285 KB で切れた)</td></tr>
-          <tr><td class="side">4</td><td>10 倍・束 200 KB</td><td>話題の束 (上の段) + 残りの束 (下の段)</td><td>2 / 4 <span class="side">ログインなし</span></td><td>4 / 4</td><td>Claude は話題の束で全部届いた。ChatGPT は選んでいない話題に届かない</td></tr>
+          <tr><td class="side">4</td><td>10 倍・束 200 KB</td><td>カテゴリの束 (上の段) + 残りの束 (下の段)</td><td>2 / 4 <span class="side">ログインなし</span></td><td>4 / 4</td><td>Claude はカテゴリの束で全部届いた。ChatGPT は選んでいないカテゴリに届かない</td></tr>
           <tr><td class="side">5</td><td>10 倍・束 50 KB</td><td>4 回目と同じ</td><td>2 / 4 <span class="side">ログインなし</span></td><td>—</td><td>束を小さくしても変わらない。原因は大きさではない</td></tr>
           <tr><td class="side">6</td><td>10 倍・束 200 KB</td><td>4 回目と同じ</td><td>3 / 4 <span class="side">ログイン</span></td><td>—</td><td>ログインすると束の終わり (97%) まで読める。新しい会話の 1 問目では下の段を開かない</td></tr>
           <tr><td class="side">7</td><td>10 倍・束 200 KB</td><td>下の段を「実際に開いてから答える」に直した版</td><td>4 / 4 <span class="side">ログイン</span></td><td>4 / 4</td><td>書き方ひとつで ChatGPT も下の段まで探すようになった</td></tr>
@@ -444,10 +444,10 @@
     </div>
 
     <div class="points">
-      <div class="pt"><h3>全文ではなく話題の束で渡す</h3><p>全文は大きすぎて途中で切れる。話題ごとの束 (1 つ 200 KB まで) なら、Claude もログインした ChatGPT も束の終わりまで読めた。束を 50 KB まで細かくしても良くはならず、URL が増えるだけだった。</p></div>
-      <div class="pt"><h3>ChatGPT は上の段で答えを決めがち</h3><p>新しい会話の 1 問目では、選んだ話題で見つからないと、下の段を開かずに「書かれていない」と答えた。「開いてから答える」「開いていないものを確認済みと書かない」と書くと直った。</p></div>
+      <div class="pt"><h3>全文ではなくカテゴリの束で渡す</h3><p>全文は大きすぎて途中で切れる。カテゴリごとの束 (1 つ 200 KB まで) なら、Claude もログインした ChatGPT も束の終わりまで読めた。束を 50 KB まで細かくしても良くはならず、URL が増えるだけだった。</p></div>
+      <div class="pt"><h3>ChatGPT は上の段で答えを決めがち</h3><p>新しい会話の 1 問目では、選んだカテゴリで見つからないと、下の段を開かずに「書かれていない」と答えた。「開いてから答える」「開いていないものを確認済みと書かない」と書くと直った。</p></div>
       <div class="pt"><h3>ChatGPT はログインの有無で動きが違う</h3><p>ログインなしでは質問文がそのまま送られ、束の終わりを読めなかった。ログインすると質問文は入力欄に入るだけで、利用者が送信を押す。束は終わりまで読めた。</p></div>
-      <div class="pt"><h3>話題の中身の書き方が効く</h3><p>下の段の束には〔公開範囲、公開パス、…、公開後の表示〕のように中身を添えた。今回は答えの見出しと同じ言葉が入っていたので、本番ではページの見出しから作るなど、当たりやすい書き方を考える。</p></div>
+      <div class="pt"><h3>カテゴリの中身の書き方が効く</h3><p>下の段の束には〔公開範囲、公開パス、…、公開後の表示〕のように中身を添えた。今回は答えの見出しと同じ言葉が入っていたので、本番ではページの見出しから作るなど、当たりやすい書き方を考える。</p></div>
     </div>
   </section>
 </div>

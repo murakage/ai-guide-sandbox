@@ -90,8 +90,8 @@
       <h3>✨ AI に聞く</h3>
       <textarea id="trouble" rows="3" placeholder="困っていることを書いてください (例: アップロードした動画がプレビューに出ない)"></textarea>
       <div id="topic-box">
-        <p class="help" style="margin:8px 0 0">どの話題ですか? (いくつでも。わからなければ「わからない」)</p>
-        <div class="chips" id="chips" role="group" aria-label="話題"></div>
+        <p class="help" style="margin:8px 0 0">どのカテゴリですか? (いくつでも。わからなければ「わからない」)</p>
+        <div class="chips" id="chips" role="group" aria-label="カテゴリ"></div>
       </div>
       <div class="ais" id="ais"></div>
       <p class="help">選んだ AI が新しいタブで開き、下の文が入った状態になります。送られるのは <b>画面の名前・ガイドの URL・あなたが書いた文だけ</b> で、作品名などは自動では入りません。</p>
@@ -101,7 +101,7 @@
 </dialog>
 
 <script type="module">
-import { AIS, appPrompt, openInAi, guideUrl, loadTags } from '../assets/ask-ai.js';
+import { AIS, appPrompt, openInAi, guideUrl, loadCategories, loadPages } from '../assets/ask-ai.js';
 
 // ダミーのデータ
 const WORKS = [
@@ -109,17 +109,18 @@ const WORKS = [
   { id: 'w2', name: '新作の映像ギャラリー', shape: '横長', vis: 'パス限定' },
   { id: 'w3', name: '下書きの部屋', shape: 'L 字', vis: '非公開' },
 ];
-// 画面 → その画面のガイドと、最初から選んでおく話題 (タグ)。アプリ側が持つ対応表はこれだけ。
-// 話題の名前と束の URL は、ガイド側の tags/index.json から読む (アプリには持たない)
+// 画面 → その画面のガイドと、最初から選んでおくカテゴリ。アプリ側が持つ対応表はこれだけ。
+// カテゴリの名前とページの一覧は、ガイド側の categories.json と pages.json から読む (アプリには持たない)
 const SCREENS = {
   works:   { name: '作品一覧画面',  page: 'works-list',      tags: ['rooms'],           tours: ['展示ルームを作りたい', '展示ルームを削除したい', 'ゴミ箱から戻したい'] },
   editor:  { name: '編集画面',      page: 'editor',          tags: ['media', 'look'],   tours: ['写真や動画を飾りたい', 'プレビューで確かめたい'] },
   publish: { name: '公開設定画面',  page: 'publish',         tags: ['publish'],         tours: ['パス限定で共有したい', '全体公開したい'] },
   account: { name: 'アカウント画面', page: 'getting-started', tags: ['start'],           tours: ['表示名を決めたい'] },
 };
-let allTags = [];
-let chosen = [];   // 選んでいる話題の id。空なら「わからない」
-loadTags().then((t) => { allTags = t; renderChips(); updatePreview(); });
+let categories = [];
+let allPages = [];
+let chosen = [];   // 選んでいるカテゴリの id。空なら「わからない」
+Promise.all([loadCategories(), loadPages()]).then(([c, p]) => { categories = c; allPages = p; renderChips(); updatePreview(); });
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -218,7 +219,7 @@ function openHelp() {
   link.href = guideUrl(`${s.page}.html`);
   link.textContent = `${s.name}のガイドを開く ↗`;
   $('tours').innerHTML = s.tours.map((t) => `<span>${esc(t)} (ダミー)</span>`).join('');
-  chosen = [...s.tags];   // 開くたびに、この画面に合う話題を選び直す
+  chosen = [...s.tags];   // 開くたびに、この画面に合うカテゴリを選び直す
   renderChips();
   updatePreview();
   $('dlg').showModal();
@@ -226,12 +227,12 @@ function openHelp() {
 }
 function promptNow() {
   const s = SCREENS[current];
-  return appPrompt({ screen: s.name, trouble: $('trouble').value.trim(), pageFile: `${s.page}.md`, allTags, chosenIds: chosen });
+  return appPrompt({ screen: s.name, trouble: $('trouble').value.trim(), pageFile: `${s.page}.md`, allPages, chosenIds: chosen });
 }
-// 話題のチップ。話題を選ぶと「わからない」が外れ、「わからない」を選ぶと話題が全部外れる
+// カテゴリのチップ。カテゴリを選ぶと「わからない」が外れ、「わからない」を選ぶとカテゴリが全部外れる
 function renderChips() {
-  $('topic-box').hidden = !allTags.length;
-  $('chips').innerHTML = allTags.map((t) =>
+  $('topic-box').hidden = !categories.length;
+  $('chips').innerHTML = categories.map((t) =>
     `<button class="chip" data-tag="${t.id}" aria-pressed="${chosen.includes(t.id)}" title="${esc(t.hint)}">${esc(t.label)}</button>`).join('')
     + `<button class="chip unsure" data-tag="" aria-pressed="${!chosen.length}">わからない</button>`;
 }

@@ -2,15 +2,17 @@
 //   node build.mjs                       … ローカル確認用 (llms.txt の URL が http://localhost:8090/ になる)
 //   node build.mjs --base https://<ユーザー>.github.io/<リポジトリ>/   … 公開用
 //   node build.mjs --content content-big --out public/big --base <公開の URL>/big/   … 10 倍版 (原稿は gen-big.mjs が作る)
-//   --bundle-max 50000   … タグの束 1 つの上限 (バイト)。既定は 200000
+//   --bundles            … 検証用: カテゴリごとのまとめ (tags/) と全文 (llms-full.txt) も作る。標準のガイドでは作らない
+//   --bundle-max 50000   … まとめ 1 つの上限 (バイト)。既定は 200000 (--bundles のときだけ)
 //   --proof-salt <文字列> [--proof-map <ファイル>]   … 検証用の合言葉を入れる。答え合わせの一覧は --proof-map に書く
 //
 // 作るもの:
 //   public/<ページ>.html   人が読むページ (右上に「AI に聞く」メニュー)
 //   public/<ページ>.md     AI が読む Markdown 版 (「AI に聞く」はこちらを AI に渡す)
 //   public/llms.txt        AI 向けの目次
-//   public/llms-full.txt   全ページをつなげたもの (1 回で全部読ませたいとき用。「AI に聞く」の質問文には入れない)
-//   public/tags/           タグ (話題) ごとの束。原稿の前置きの tags: と content/tags.json から作る
+//   public/pages.json      ページの一覧 (題名・説明・カテゴリ)。「AI に聞く」が質問文にページの URL を並べるのに使う
+//   public/categories.json カテゴリの一覧 (content/tags.json の写し)。「AI に聞く」のカテゴリの選択肢になる
+//   (--bundles のときだけ) public/tags/ カテゴリごとのまとめ、public/llms-full.txt 全文
 //   public/app/            ダミーのアプリ (app/ をそのまま写す)
 //   public/assets/         共通の CSS と「AI に聞く」の部品
 import fs from 'node:fs';
@@ -183,7 +185,12 @@ for (const p of pages) {
 fs.writeFileSync(path.join(OUT, 'pages.json'), JSON.stringify({ proof: !!PROOF_SALT,
   pages: pages.map((p) => ({ slug: p.slug, title: p.title, description: p.description, tags: p.tags, bytes: Buffer.byteLength(p.body) })) }, null, 1));
 
-// ---------- タグの束 (tags/<タグ>.md) ----------
+// ---------- カテゴリ ----------
+// ページの前置きの tags: がカテゴリ。名前 (label) と説明 (hint) は content/tags.json にある
+fs.writeFileSync(path.join(OUT, 'categories.json'), JSON.stringify({ categories: TAGS }, null, 1));
+
+// ---------- まとめ (tags/<タグ>.md)。--bundles のときだけ (8〜11 回目の検証用。標準のガイドでは作らない) ----------
+// 2026-12-02: 本番の想定 (30 ページほど) ではページの URL を直接渡す形にしたので、標準ではまとめと全文を作らない。
 // 同じタグのページを 1 つにつなげる。AI が 1 回で読み切れるよう、1 つ BUNDLE_MAX バイトまで。
 // 超えるときはページの切れ目で分けて tags/<タグ>-1.md, -2.md … にする。
 // 「AI に聞く」は tags/index.json を読んで、チップと質問文の URL を作る。
@@ -192,9 +199,10 @@ const bytes = (s) => Buffer.byteLength(s, 'utf8');
 const BUNDLE_TOC = process.argv.includes('--bundle-toc');
 function pageBlock(p) { return `<!-- 出典: ${BASE}${p.slug}.html -->\n${p.body.trim()}\n`; }
 
-fs.mkdirSync(path.join(OUT, 'tags'));
+const BUNDLES = process.argv.includes('--bundles');
 const tagIndex = [];
-for (const t of TAGS) {
+if (BUNDLES) fs.mkdirSync(path.join(OUT, 'tags'));
+for (const t of BUNDLES ? TAGS : []) {
   const chunks = [[]];
   let size = 0;
   for (const p of pages.filter((x) => x.tags.includes(t.id))) {
@@ -237,7 +245,8 @@ for (const t of TAGS) {
   tagIndex.push({ id: t.id, label: t.label, hint: t.hint, files });
 }
 // proof: 合言葉が入っている版か (「AI に聞く」が質問文に、合言葉を書き出すお願いを足す)
-fs.writeFileSync(path.join(OUT, 'tags', 'index.json'), JSON.stringify({ proof: !!PROOF_SALT, tags: tagIndex }, null, 1));
+if (BUNDLES) fs.writeFileSync(path.join(OUT, 'tags', 'index.json'), JSON.stringify({ proof: !!PROOF_SALT, tags: tagIndex }, null, 1));
+const catLabel = (id) => TAGS.find((t) => t.id === id)?.label ?? id;
 
 const llms = [
   `# ${SITE.name}`,
@@ -248,9 +257,10 @@ const llms = [
   '',
   '## ガイド',
   '',
-  ...pages.map((p) => `- [${p.title}](${BASE}${p.slug}.md): ${p.description}`),
+  // 標準では、各ページのカテゴリも添える (どのページを開くか決める手がかり)
+  ...pages.map((p) => `- [${p.title}](${BASE}${p.slug}.md): ${p.description}${BUNDLES ? '' : ` 〔カテゴリ: ${p.tags.map(catLabel).join('、')}〕`}`),
   '',
-  '## 話題ごとのまとめ',
+  ...(!BUNDLES ? [] : ['## 話題ごとのまとめ',
   '',
   '同じ話題のページを 1 つにつなげたもの。どのページか分からないときは、合う話題のまとめを読んでください。',
   '',
@@ -259,12 +269,12 @@ const llms = [
   '',
   '## Optional',
   '',
-  `- [全文](${BASE}llms-full.txt): 全ページを 1 つにつなげたもの`,
+  `- [全文](${BASE}llms-full.txt): 全ページを 1 つにつなげたもの`]),
   ...proof('llms.txt', '後'),
   '',
 ].join('\n');
 fs.writeFileSync(path.join(OUT, 'llms.txt'), llms);
-fs.writeFileSync(path.join(OUT, 'llms-full.txt'), pages.map(pageBlock).join('\n---\n\n'));
+if (BUNDLES) fs.writeFileSync(path.join(OUT, 'llms-full.txt'), pages.map(pageBlock).join('\n---\n\n'));
 
 fs.cpSync(path.join(ROOT, 'assets'), path.join(OUT, 'assets'), { recursive: true });
 fs.cpSync(path.join(ROOT, 'app'), path.join(OUT, 'app'), { recursive: true });
