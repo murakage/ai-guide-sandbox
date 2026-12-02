@@ -30,6 +30,13 @@ export function loadTags() {
   return tagsCache;
 }
 
+// ①プロンプトの比較用の言い足し (variant で選ぶ。既定は無し)。
+// toc: 束の先頭の「このまとめの見出し一覧」を使って、該当する見出しの本文を読ませる (10 回目の版 /big2-toc/ 向け)
+const VARIANT_LINES = {
+  toc: ['大きいまとめは、一度に全部を読めないことがあります。各まとめの先頭にある「このまとめの見出し一覧」で、困りごとに近い見出しを探し、その見出しの本文を必ず読んでください。困りごとと言い方が違っても、意味が近い見出しは確かめてください。'],
+};
+const variantLines = (variant) => VARIANT_LINES[variant] ?? [];
+
 // 検証用の版だけ: ガイドに埋めた合言葉を書き出してもらい、AI が本当に開いて、どこまで読んだかを確かめる。
 // 合言葉を探すために余計に開かないよう、見つけた分だけでよいと書く
 const proofLines = (allTags) => (allTags.proof
@@ -75,7 +82,7 @@ export function pagePrompt(mdUrl, { allTags = [], pageTags = [] } = {}) {
 // ② アプリから: 今いる画面・選んだ話題・困りごとを添えて、答えてもらう。
 // 近いものから順に URL を渡す: この画面のページ → 選んだ話題のまとめ → 目次。そのあとに残りの話題のまとめ
 // chosenIds が空なら「わからない」(話題は AI に選んでもらう)
-export function appPrompt({ screen, trouble, pageFile, allTags = [], chosenIds = [] }) {
+export function appPrompt({ screen, trouble, pageFile, allTags = [], chosenIds = [], variant }) {
   const chosen = allTags.filter((t) => chosenIds.includes(t.id));
   return [
     `「ハコニワ Studio」を使っています。今は「${screen}」です。`,
@@ -87,6 +94,7 @@ export function appPrompt({ screen, trouble, pageFile, allTags = [], chosenIds =
     ...(chosen.length || !allTags.length ? [] : ['- 話題は下の「話題ごとのまとめ」から、困りごとに合うものを選んで開いてください。']),
     `- ガイド全体の目次: ${guideUrl('llms.txt')}`,
     ...followUpLines(allTags, chosenIds),
+    ...variantLines(variant),
     RULES,
     ...proofLines(allTags),
   ].join('\n');
