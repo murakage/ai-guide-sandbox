@@ -166,8 +166,22 @@ fs.mkdirSync(OUT, { recursive: true });
 for (const p of pages) {
   fs.writeFileSync(path.join(OUT, `${p.slug}.html`), pageHtml(p));
   // AI 向けの Markdown 版。前置き (front matter) は外し、出典の URL を先頭に付ける
-  fs.writeFileSync(path.join(OUT, `${p.slug}.md`), [`<!-- 出典: ${BASE}${p.slug}.html -->\n${p.body.trimEnd()}`, ...proof(`${p.slug}.md`, '後')].join('\n') + '\n');
+  // 合言葉 (検証用) は、ページの終わり (後) と、大きいページ (8 KB 以上) では先頭 (前) とまん中の節の切れ目 (中) にも入れる
+  let body = p.body.trimEnd();
+  if (PROOF_SALT && Buffer.byteLength(body) >= 8000) {
+    const lines = body.split('\n');
+    const h1 = lines.findIndex((l) => l.startsWith('# '));
+    let half = 0, acc = 0, total = Buffer.byteLength(body);
+    for (let i = 0; i < lines.length; i++) { if (acc >= total / 2 && lines[i].startsWith('## ')) { half = i; break; } acc += Buffer.byteLength(lines[i]) + 1; }
+    if (half) lines.splice(half, 0, ...proof(`${p.slug}.md`, '中'));
+    lines.splice(h1 + 1, 0, ...proof(`${p.slug}.md`, '前'));
+    body = lines.join('\n');
+  }
+  fs.writeFileSync(path.join(OUT, `${p.slug}.md`), [`<!-- 出典: ${BASE}${p.slug}.html -->\n${body}`, ...proof(`${p.slug}.md`, '後')].join('\n') + '\n');
 }
+// ページの一覧 (「AI に聞く」がページ単位で URL を渡すときに使う)
+fs.writeFileSync(path.join(OUT, 'pages.json'), JSON.stringify({ proof: !!PROOF_SALT,
+  pages: pages.map((p) => ({ slug: p.slug, title: p.title, description: p.description, tags: p.tags, bytes: Buffer.byteLength(p.body) })) }, null, 1));
 
 // ---------- タグの束 (tags/<タグ>.md) ----------
 // 同じタグのページを 1 つにつなげる。AI が 1 回で読み切れるよう、1 つ BUNDLE_MAX バイトまで。

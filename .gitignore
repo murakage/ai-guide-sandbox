@@ -8,3 +8,4 @@ playground/
 .claude/
 # 検証の記録ページ (claude.ai の Artifact として公開する。GitHub Pages には載せない)
 record.html
+content-p*/

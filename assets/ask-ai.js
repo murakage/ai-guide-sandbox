@@ -100,6 +100,42 @@ export function appPrompt({ screen, trouble, pageFile, allTags = [], chosenIds =
   ].join('\n');
 }
 
+// ---------- ページ単位で URL を渡す形 (2026-12-02〜、30 ページ・1 ページ 10 KB 超の想定の検証用) ----------
+// 話題のまとめ (束) を作らず、タグが一致するページの URL を題名と説明つきで並べる。
+// build.mjs が作る pages.json を読む: { proof, pages: [{ slug, title, description, tags, bytes }] }
+let pagesCache;
+export function loadPages() {
+  pagesCache ??= fetch(guideUrl('pages.json'))
+    .then((r) => (r.ok ? r.json() : { pages: [] }))
+    .then((j) => Object.assign(j.pages, { proof: !!j.proof }))
+    .catch(() => []);
+  return pagesCache;
+}
+
+// 上の段: この画面のページ → 選んだ話題のページ (題名・説明・URL) → 目次。
+// 下の段: 残りのページを全部 (題名と URL)。ChatGPT は目次の中のリンクをたどれないので、全部ここに書く
+export function appPromptPages({ screen, trouble, pageFile, allPages = [], chosenIds = [] }) {
+  const here = pageFile.replace(/\.md$/, '');
+  const chosen = allPages.filter((p) => p.slug !== here && p.tags.some((t) => chosenIds.includes(t)));
+  const rest = allPages.filter((p) => p.slug !== here && !chosen.includes(p));
+  return [
+    `「ハコニワ Studio」を使っています。今は「${screen}」です。`,
+    `困っていること: ${trouble || '(ここに困っていることを書いてください)'}`,
+    '',
+    'Web 検索より先に、次の使い方ガイドを上から順に読んで答えてください。',
+    `- この画面のガイド: ${guideUrl(pageFile)}`,
+    ...chosen.map((p) => `- ${p.title}〔${p.description}〕: ${guideUrl(`${p.slug}.md`)}`),
+    ...(chosen.length ? [] : ['- 下の「ほかのページ」から、困りごとに合うものを選んで開いてください。']),
+    `- ガイド全体の目次: ${guideUrl('llms.txt')}`,
+    '',
+    '上のガイドに答えが無いときは、「ガイドには書かれていない」と答える前に、次のほかのページから、題名が困りごとに近いものを実際に開いて、最後まで読んでください。開いていないページを「確認した」と書かないでください。',
+    '続けて質問されたときも、前の答えや記憶に頼らず、毎回このガイドで調べ直してください。',
+    ...rest.map((p) => `- ${p.title}: ${guideUrl(`${p.slug}.md`)}`),
+    RULES,
+    ...proofLines(allPages),
+  ].join('\n');
+}
+
 // 質問文をコピーしてから AI を開く (URL で質問を受け取れなかったときも、貼り付ければ済むように)
 export async function openInAi(aiId, text) {
   let copied = false;
