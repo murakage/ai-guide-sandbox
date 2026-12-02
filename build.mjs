@@ -175,6 +175,7 @@ for (const p of pages) {
 // 「AI に聞く」は tags/index.json を読んで、チップと質問文の URL を作る。
 const BUNDLE_MAX = Number(arg('--bundle-max', 200_000)); // ChatGPT は約 190 KB の束の終わりを読めなかった (4 回目)
 const bytes = (s) => Buffer.byteLength(s, 'utf8');
+const BUNDLE_TOC = process.argv.includes('--bundle-toc');
 function pageBlock(p) { return `<!-- 出典: ${BASE}${p.slug}.html -->\n${p.body.trim()}\n`; }
 
 fs.mkdirSync(path.join(OUT, 'tags'));
@@ -206,6 +207,10 @@ for (const t of TAGS) {
       '',
       `入っているページ (${ps.length}): ${ps.map((p) => p.title).join(' / ')}`,
       '',
+      // --bundle-toc: 束の先頭に、中のページの見出し (## の行) の一覧を置く (②外部情報の質の比較用)。
+      // ChatGPT は束の中を全部は読まず一部だけを拾うので、どこに何があるかを先頭で見せる。見出しは原稿のものを集めるだけ
+      ...(BUNDLE_TOC ? ['## このまとめの見出し一覧', '',
+        ...ps.map((p) => `- ${p.title}: ${(p.body.match(/^## .+$/gm) ?? []).map((h) => h.slice(3)).join(' / ')}`), ''] : []),
       ...proof(names[i], '前'),
       '---',
       '',
