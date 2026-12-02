@@ -18,10 +18,11 @@ export function guideRoot() {
 }
 export const guideUrl = (file) => new URL(file, guideRoot()).href;
 
-// ---------- 標準: ページの URL を直接渡す (2026-12-02〜) ----------
-// 本番の想定 (30 ページほど・1 ページ 10 KB 超) では、ページをまとめたファイルを作らず、ページの URL を題名つきで並べる。
-// ページの分類が「カテゴリ」(原稿の前置きの tags:)。利用者が選んだカテゴリのページを上の段に、残りのページを下の段に置く。
-// 全文 (llms-full.txt) は渡さない (大きいと途中で切れる。3 回目の検証)。
+// ---------- 標準: この画面のページ + HTML の目次 (2026-12-02〜) ----------
+// 質問文には URL を 2 つだけ書く: この画面のページ (.md) と、ガイドの目次 (toc.html)。
+// ChatGPT はテキスト (llms.txt) の中の URL は開けない (取得エラー) が、HTML の目次の <a> のリンクならたどれた (15 回目の検証)。
+// 目次の HTML には各ページの題名・説明・カテゴリが並ぶので、AI は困りごとに近いページを選んで開ける。
+// 全ページの URL を質問文に並べる形 (12 回目) は、ChatGPT が上から全部開いてしまい読む量が増えるのでやめた。
 
 // カテゴリの一覧 (利用者が選ぶ選択肢)。build.mjs が作る categories.json を読む: { categories: [{ id, label, hint }] }
 // 古い検証用の版には categories.json が無いので、tags/index.json から名前と説明だけ取る
@@ -51,50 +52,36 @@ const proofLines = (list) => (list.proof
   ? ['確認用: 開いたガイドの中に「合言葉」という行があれば、答えの最後に、見つけた合言葉をすべて、どの URL にあったかと一緒に書き出してください。合言葉を探すためだけにガイドを開く必要はありません。']
   : []);
 
-// 下の段の前置き。ChatGPT は新しい会話の 1 問目で、下の段を開かずに「確認した」「書かれていない」と答えた (6 回目) ので、
-// 「書かれていない」と言う前に実際に開くこと・開いていないものを確認済みと書かないことを明記する
-const REST_LEAD = [
-  '上のガイドに答えが無いときは、「ガイドには書かれていない」と答える前に、次のほかのページから、題名が困りごとに近いものを実際に開いて、最後まで読んでください。開いていないページを「確認した」と書かないでください。',
+// 目次からたどるときの決まり。ChatGPT は開かずに「確認した」「書かれていない」と答えたことがある (6 回目) ので明記する
+const TOC_LEAD = [
+  'この画面のガイドに答えが無いときは、目次の中から題名が困りごとに近いページのリンクを開いて、最後まで読んでください。「ガイドには書かれていない」と答える前に、近いページを実際に開いてください。開いていないページを「確認した」と書かないでください。',
   '続けて質問されたときも、前の答えや記憶に頼らず、毎回このガイドで調べ直してください。',
 ];
 
 // ② アプリから: 今いる画面・選んだカテゴリ・困りごとを添えて、答えてもらう。
-// 上の段: この画面のページ → 選んだカテゴリのページ (題名・説明・URL) → 目次。
-// 下の段: 残りのページを全部 (題名と URL)。ChatGPT は目次の中のリンクをたどれないので、全部ここに書く。
-// chosenIds が空なら「その他」(どのページを開くかは AI に選んでもらう)
-export function appPrompt({ screen, trouble, pageFile, allPages = [], chosenIds = [] }) {
-  const here = pageFile.replace(/\.md$/, '');
-  const chosen = allPages.filter((p) => p.slug !== here && p.tags.some((t) => chosenIds.includes(t)));
-  const rest = allPages.filter((p) => p.slug !== here && !chosen.includes(p));
+// categories: カテゴリの一覧 (名前を出すため)。chosenIds が空なら「その他」(カテゴリの行を書かない)
+export function appPrompt({ screen, trouble, pageFile, categories = [], chosenIds = [], allPages = [] }) {
+  const labels = chosenIds.map((id) => categories.find((c) => c.id === id)?.label ?? id);
   return [
     `「ハコニワ Studio」を使っています。今は「${screen}」です。`,
+    ...(labels.length ? [`困りごとのカテゴリ: ${labels.join('、')}`] : []),
     `困っていること: ${trouble || '(ここに困っていることを書いてください)'}`,
     '',
-    'Web 検索より先に、次の使い方ガイドを上から順に読んで答えてください。',
+    'Web 検索より先に、次の使い方ガイドを読んで答えてください。',
     `- この画面のガイド: ${guideUrl(pageFile)}`,
-    ...chosen.map((p) => `- ${p.title}〔${p.description}〕: ${guideUrl(`${p.slug}.md`)}`),
-    ...(chosen.length ? [] : ['- 下の「ほかのページ」から、困りごとに合うものを選んで開いてください。']),
-    `- ガイド全体の目次: ${guideUrl('llms.txt')}`,
-    '',
-    ...REST_LEAD,
-    ...rest.map((p) => `- ${p.title}: ${guideUrl(`${p.slug}.md`)}`),
+    `- ガイドの目次: ${guideUrl('toc.html')}`,
+    ...TOC_LEAD,
     RULES,
     ...proofLines(allPages),
   ].join('\n');
 }
 
-export const appPromptPages = appPrompt; // 12 回目の検証で使った名前
-
-// ① ガイドのページから: そのページと、同じカテゴリのページを読ませて、質問を待ってもらう
-export function pagePrompt(mdUrl, { allPages = [], pageTags = [] } = {}) {
-  const here = mdUrl.split('/').pop().replace(/\.md$/, '');
-  const same = allPages.filter((p) => p.slug !== here && p.tags.some((t) => pageTags.includes(t)));
-  const rest = allPages.filter((p) => p.slug !== here && !same.includes(p));
+// ① ガイドのページから: そのページと目次を読ませて、質問を待ってもらう
+export function pagePrompt(mdUrl, { allPages = [] } = {}) {
   return [
     `${mdUrl} を読んで、「ハコニワ Studio」の使い方について質問に答えられるようにしてください。`,
-    ...(same.length ? ['このページと同じカテゴリのページ:', ...same.map((p) => `- ${p.title}〔${p.description}〕: ${guideUrl(`${p.slug}.md`)}`)] : []),
-    `ガイド全体の目次: ${guideUrl('llms.txt')}`,
-    ...(rest.length ? ['', ...REST_LEAD, ...rest.map((p) => `- ${p.title}: ${guideUrl(`${p.slug}.md`)}`)] : []),
+    `ガイドの目次: ${guideUrl('toc.html')}`,
+    '質問に答えるときは、このページに答えが無ければ、目次の中から題名が困りごとに近いページのリンクを開いて、最後まで読んでください。開いていないページを「確認した」と書かないでください。続けて質問されたときも、毎回このガイドで調べ直してください。',
     RULES,
     ...proofLines(allPages),
   ].join('\n');
@@ -135,15 +122,41 @@ export function mountPageMenu(host) {
   btn.addEventListener('click', (e) => { e.stopPropagation(); setOpen(list.hidden); });
   document.addEventListener('click', () => setOpen(false));
   // ページの一覧は先に読んでおく (押してから待つと、ブラウザが新しいタブを開かせないことがある)
-  const pageTags = (host.dataset.askTags ?? '').split(' ').filter(Boolean);
   let allPages = [];
   loadPages().then((p) => { allPages = p; });
   list.addEventListener('click', (e) => {
     const item = e.target.closest('[data-ai]');
     if (!item) return;
     setOpen(false);
-    openInAi(item.dataset.ai, pagePrompt(mdUrl, { allPages, pageTags }));
+    openInAi(item.dataset.ai, pagePrompt(mdUrl, { allPages }));
   });
+}
+
+// ---------- 検証用: ページの URL を全部並べる形 (12〜15 回目の A) ----------
+// 標準では使わない。上の段: この画面のページ → 選んだカテゴリのページ (題名・説明・URL) → 目次。下の段: 残りのページ (題名と URL)
+const REST_LEAD = [
+  '上のガイドに答えが無いときは、「ガイドには書かれていない」と答える前に、次のほかのページから、題名が困りごとに近いものを実際に開いて、最後まで読んでください。開いていないページを「確認した」と書かないでください。',
+  '続けて質問されたときも、前の答えや記憶に頼らず、毎回このガイドで調べ直してください。',
+];
+export function appPromptPages({ screen, trouble, pageFile, allPages = [], chosenIds = [] }) {
+  const here = pageFile.replace(/\.md$/, '');
+  const chosen = allPages.filter((p) => p.slug !== here && p.tags.some((t) => chosenIds.includes(t)));
+  const rest = allPages.filter((p) => p.slug !== here && !chosen.includes(p));
+  return [
+    `「ハコニワ Studio」を使っています。今は「${screen}」です。`,
+    `困っていること: ${trouble || '(ここに困っていることを書いてください)'}`,
+    '',
+    'Web 検索より先に、次の使い方ガイドを上から順に読んで答えてください。',
+    `- この画面のガイド: ${guideUrl(pageFile)}`,
+    ...chosen.map((p) => `- ${p.title}〔${p.description}〕: ${guideUrl(`${p.slug}.md`)}`),
+    ...(chosen.length ? [] : ['- 下の「ほかのページ」から、困りごとに合うものを選んで開いてください。']),
+    `- ガイド全体の目次: ${guideUrl('llms.txt')}`,
+    '',
+    ...REST_LEAD,
+    ...rest.map((p) => `- ${p.title}: ${guideUrl(`${p.slug}.md`)}`),
+    RULES,
+    ...proofLines(allPages),
+  ].join('\n');
 }
 
 // ---------- 検証用: まとめ (束) の形 (4〜11 回目) ----------

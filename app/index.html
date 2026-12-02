@@ -227,7 +227,7 @@ function openHelp() {
 }
 function promptNow() {
   const s = SCREENS[current];
-  return appPrompt({ screen: s.name, trouble: $('trouble').value.trim(), pageFile: `${s.page}.md`, allPages, chosenIds: chosen });
+  return appPrompt({ screen: s.name, trouble: $('trouble').value.trim(), pageFile: `${s.page}.md`, categories, allPages, chosenIds: chosen });
 }
 // カテゴリのチップ。カテゴリを選ぶと「その他」が外れ、「その他」を選ぶとカテゴリが全部外れる
 function renderChips() {
