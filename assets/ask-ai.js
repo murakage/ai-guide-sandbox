@@ -61,7 +61,7 @@ const REST_LEAD = [
 // ② アプリから: 今いる画面・選んだカテゴリ・困りごとを添えて、答えてもらう。
 // 上の段: この画面のページ → 選んだカテゴリのページ (題名・説明・URL) → 目次。
 // 下の段: 残りのページを全部 (題名と URL)。ChatGPT は目次の中のリンクをたどれないので、全部ここに書く。
-// chosenIds が空なら「わからない」(どのページを開くかは AI に選んでもらう)
+// chosenIds が空なら「その他」(どのページを開くかは AI に選んでもらう)
 export function appPrompt({ screen, trouble, pageFile, allPages = [], chosenIds = [] }) {
   const here = pageFile.replace(/\.md$/, '');
   const chosen = allPages.filter((p) => p.slug !== here && p.tags.some((t) => chosenIds.includes(t)));

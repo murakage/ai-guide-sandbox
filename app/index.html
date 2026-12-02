@@ -90,7 +90,7 @@
       <h3>✨ AI に聞く</h3>
       <textarea id="trouble" rows="3" placeholder="困っていることを書いてください (例: アップロードした動画がプレビューに出ない)"></textarea>
       <div id="topic-box">
-        <p class="help" style="margin:8px 0 0">どのカテゴリですか? (いくつでも。わからなければ「わからない」)</p>
+        <p class="help" style="margin:8px 0 0">どのカテゴリですか?</p>
         <div class="chips" id="chips" role="group" aria-label="カテゴリ"></div>
       </div>
       <div class="ais" id="ais"></div>
@@ -119,7 +119,7 @@ const SCREENS = {
 };
 let categories = [];
 let allPages = [];
-let chosen = [];   // 選んでいるカテゴリの id。空なら「わからない」
+let chosen = [];   // 選んでいるカテゴリの id。空なら「その他」
 Promise.all([loadCategories(), loadPages()]).then(([c, p]) => { categories = c; allPages = p; renderChips(); updatePreview(); });
 
 const $ = (id) => document.getElementById(id);
@@ -229,12 +229,12 @@ function promptNow() {
   const s = SCREENS[current];
   return appPrompt({ screen: s.name, trouble: $('trouble').value.trim(), pageFile: `${s.page}.md`, allPages, chosenIds: chosen });
 }
-// カテゴリのチップ。カテゴリを選ぶと「わからない」が外れ、「わからない」を選ぶとカテゴリが全部外れる
+// カテゴリのチップ。カテゴリを選ぶと「その他」が外れ、「その他」を選ぶとカテゴリが全部外れる
 function renderChips() {
   $('topic-box').hidden = !categories.length;
   $('chips').innerHTML = categories.map((t) =>
     `<button class="chip" data-tag="${t.id}" aria-pressed="${chosen.includes(t.id)}" title="${esc(t.hint)}">${esc(t.label)}</button>`).join('')
-    + `<button class="chip unsure" data-tag="" aria-pressed="${!chosen.length}">わからない</button>`;
+    + `<button class="chip unsure" data-tag="" aria-pressed="${!chosen.length}">その他</button>`;
 }
 $('chips').addEventListener('click', (e) => {
   const b = e.target.closest('[data-tag]');
