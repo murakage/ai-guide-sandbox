@@ -295,6 +295,17 @@ ${proof('toc.html', '後').filter(Boolean).map((l) => `<p>${esc(l)}</p>`).join('
 </html>
 `;
 fs.writeFileSync(path.join(OUT, 'toc.html'), tocHtml);
+
+// 検証用: 目次に各ページの見出し (## の行) も載せた版。題名と説明だけでは、AI が答えのページを選べないことがあった
+// (16 回目の n3: 「共同編集」の答えが「アカウントとプラン」のページにあり、題名から選べなかった)。
+// 検証用の版の埋め草の見出し (「12. 額縁の設定」のように番号で始まるもの) は載せない
+const headingsOf = (p) => [...p.body.matchAll(/^##\s+(.+)$/gm)].map((m) => m[1].trim()).filter((h) => !/^\d+\.\s/.test(h));
+fs.writeFileSync(path.join(OUT, 'toc-h.html'), tocHtml
+  .replace(/<li><a href="([^"]+)">([^<]*)<\/a>: ([^<]*)<\/li>/g, (all, href) => {
+    const p = pages.find((x) => href.endsWith(`/${x.slug}.md`));
+    const hs = p ? headingsOf(p) : [];
+    return hs.length ? all.replace('</li>', ` 見出し: ${esc(hs.join(' / '))}</li>`) : all;
+  }));
 if (BUNDLES) fs.writeFileSync(path.join(OUT, 'llms-full.txt'), pages.map(pageBlock).join('\n---\n\n'));
 
 fs.cpSync(path.join(ROOT, 'assets'), path.join(OUT, 'assets'), { recursive: true });
