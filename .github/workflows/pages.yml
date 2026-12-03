@@ -51,6 +51,8 @@ jobs:
       # 2 ページにまたがる手順の書き方 (22 回目): 50 KB 版で、n3 の 2 つのページにそれぞれ相手側の要点も書き足した版 (/p50x/)
       - run: node gen-pages.mjs 50000 --cross
       - run: node build.mjs --content content-p50x --out public/p50x --base "${{ steps.pages.outputs.base_url }}/p50x/" --proof-salt pages-a
+      # 答えをページのどこに置くか (23 回目): 200 KB 版で、n2 の答えだけを p05 の 10%・50%・90% に動かした版 (/p200-n2at10/ など)
+      - run: for a in 10 50 90; do node gen-pages.mjs 200000 --at n2:0.$a; node build.mjs --content content-p200-n2at$a --out public/p200-n2at$a --base "${{ steps.pages.outputs.base_url }}/p200-n2at$a/" --proof-salt pages-a; done
       # ChatGPT の読み込みを試す小さなページ (サイトの一番上に置く)
       - run: cp test.html public/test.html
       - uses: actions/upload-pages-artifact@v3
