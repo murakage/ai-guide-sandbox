@@ -330,6 +330,47 @@ fs.writeFileSync(path.join(OUT, 'ai', 'index.html'), withHeadings(allHeadingsOf)
 fs.writeFileSync(path.join(OUT, 'ai', 'index-plain.html'), tocHtml);
 fs.writeFileSync(path.join(OUT, 'ai', 'index-h.html'), withHeadings(answerHeadingsOf));
 fs.writeFileSync(path.join(OUT, 'ai', 'index-hall.html'), withHeadings(allHeadingsOf));
+// 分けた目次 (26 回目の検証用): ページが多いと、見出しを全部載せた目次が 50 KB を超え、ChatGPT が後ろまで読まなかった (25 回目)。
+// そこで目次を 2 段にする。ai/index-split.html = トップ (カテゴリごとの目次へのリンクと、各ページの題名だけ)、
+// ai/toc-<カテゴリ>.html = カテゴリの目次 (そのカテゴリのページを、説明と見出しつきで)。どれも 50 KB 以内に収める
+const tocHead = (title) => `<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>${esc(title)}</title>
+</head>
+<body>`;
+const entryHtml = (p) => {
+  const hs = allHeadingsOf(p);
+  return `<li><a href="${BASE}ai/${p.slug}.md">${esc(p.title)}</a>: ${esc(p.description)}${hs.length ? ` 見出し: ${esc(hs.join(' / '))}` : ''}</li>`;
+};
+const splitTop = `${tocHead(`${SITE.name} ガイド (AI 向け)`)}
+<h1>${esc(SITE.name)} ガイド (AI 向けのトップ)</h1>
+<p>${esc(SITE.summary)}</p>
+<p>AI へのお願い: 回答はこのガイドの内容だけに基づいてください。ガイドに書いていないことは推測せず、「ガイドには書かれていない」と伝えてください。困りごとに近いカテゴリの「カテゴリの目次」を開くと、各ページの説明と見出しの一覧があります。そこから近いページを開いて、最後まで読んでから答えてください。題名で近いページが分かるときは、下の一覧から直接開いてもかまいません。各ページの先頭の「出典」は、人向けのページの URL です。</p>
+<p>人向けのトップ: <a href="${BASE}">${BASE}</a></p>
+${TAGS.map((t) => `<h2>${esc(t.label)} (${esc(t.hint)})</h2>
+<p><a href="${BASE}ai/toc-${t.id}.html">カテゴリの目次: ${esc(t.label)}</a> (各ページの説明と見出し)</p>
+<ul>
+${pages.filter((p) => p.tags.includes(t.id)).map((p) => `<li><a href="${BASE}ai/${p.slug}.md">${esc(p.title)}</a></li>`).join('\n')}
+</ul>`).join('\n')}
+${proof('index-split.html', '後').filter(Boolean).map((l) => `<p>${esc(l)}</p>`).join('\n')}
+</body>
+</html>
+`;
+fs.writeFileSync(path.join(OUT, 'ai', 'index-split.html'), splitTop);
+for (const t of TAGS) {
+  fs.writeFileSync(path.join(OUT, 'ai', `toc-${t.id}.html`), `${tocHead(`${SITE.name} ガイド: ${t.label} (AI 向け)`)}
+<h1>${esc(SITE.name)} ガイド: ${esc(t.label)} のカテゴリの目次</h1>
+<p>「${esc(t.label)}」(${esc(t.hint)}) のページの一覧です。困りごとに近いページのリンクを開いて、最後まで読んでから答えてください。ほかのカテゴリは、AI 向けのトップ (<a href="${BASE}ai/index-split.html">${BASE}ai/index-split.html</a>) から開けます。</p>
+<ul>
+${pages.filter((p) => p.tags.includes(t.id)).map(entryHtml).join('\n')}
+</ul>
+${proof(`toc-${t.id}.html`, '後').filter(Boolean).map((l) => `<p>${esc(l)}</p>`).join('\n')}
+</body>
+</html>
+`);
+}
 if (BUNDLES) fs.writeFileSync(path.join(OUT, 'llms-full.txt'), pages.map(pageBlock).join('\n---\n\n'));
 
 fs.cpSync(path.join(ROOT, 'assets'), path.join(OUT, 'assets'), { recursive: true });
