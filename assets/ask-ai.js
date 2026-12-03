@@ -24,17 +24,6 @@ export const guideUrl = (file) => new URL(file, guideRoot()).href;
 // 目次の HTML には各ページの題名・説明・カテゴリが並ぶので、AI は困りごとに近いページを選んで開ける。
 // 全ページの URL を質問文に並べる形 (12 回目) は、ChatGPT が上から全部開いてしまい読む量が増えるのでやめた。
 
-// カテゴリの一覧 (利用者が選ぶ選択肢)。build.mjs が作る categories.json を読む: { categories: [{ id, label, hint }] }
-// 古い検証用の版には categories.json が無いので、tags/index.json から名前と説明だけ取る
-let categoriesCache;
-export function loadCategories() {
-  categoriesCache ??= fetch(guideUrl('categories.json'))
-    .then((r) => (r.ok ? r.json() : fetch(guideUrl('tags/index.json')).then((r2) => (r2.ok ? r2.json() : {}))))
-    .then((j) => (j.categories ?? j.tags ?? []).map(({ id, label, hint }) => ({ id, label, hint })))
-    .catch(() => []);
-  return categoriesCache;
-}
-
 // ページの一覧。build.mjs が作る pages.json を読む: { proof, pages: [{ slug, title, description, tags, bytes }] }
 // 合言葉の入った検証用の版なら、配列の proof が true になる
 let pagesCache;
@@ -58,13 +47,12 @@ const TOC_LEAD = [
   '続けて質問されたときも、前の答えや記憶に頼らず、毎回このガイドで調べ直してください。',
 ];
 
-// ② アプリから: 今いる画面・選んだカテゴリ・困りごとを添えて、答えてもらう。
-// categories: カテゴリの一覧 (名前を出すため)。chosenIds が空なら「その他」(カテゴリの行を書かない)
-export function appPrompt({ screen, trouble, pageFile, categories = [], chosenIds = [], allPages = [] }) {
-  const labels = chosenIds.map((id) => categories.find((c) => c.id === id)?.label ?? id);
+// ② アプリから: 今いる画面と困りごとを添えて、答えてもらう。
+// 利用者にカテゴリは選ばせない (2026-12-03〜)。目次にカテゴリつきで全ページが並ぶので、どのページを開くかは AI が選ぶ。
+// カテゴリなしでも、ありと同じ成績だった (16 回目、ChatGPT・50 KB 版でどちらも 8 問中 7 問、外れは同じ n3)
+export function appPrompt({ screen, trouble, pageFile, allPages = [] }) {
   return [
     `「ハコニワ Studio」を使っています。今は「${screen}」です。`,
-    ...(labels.length ? [`困りごとのカテゴリ: ${labels.join('、')}`] : []),
     `困っていること: ${trouble || '(ここに困っていることを書いてください)'}`,
     '',
     'Web 検索より先に、次の使い方ガイドを読んで答えてください。',

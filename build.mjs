@@ -11,7 +11,6 @@
 //   public/<ページ>.md     AI が読む Markdown 版 (「AI に聞く」はこちらを AI に渡す)
 //   public/llms.txt        AI 向けの目次
 //   public/pages.json      ページの一覧 (題名・説明・カテゴリ)。「AI に聞く」が質問文にページの URL を並べるのに使う
-//   public/categories.json カテゴリの一覧 (content/tags.json の写し)。「AI に聞く」のカテゴリの選択肢になる
 //   (--bundles のときだけ) public/tags/ カテゴリごとのまとめ、public/llms-full.txt 全文
 //   public/app/            ダミーのアプリ (app/ をそのまま写す)
 //   public/assets/         共通の CSS と「AI に聞く」の部品
@@ -187,7 +186,6 @@ fs.writeFileSync(path.join(OUT, 'pages.json'), JSON.stringify({ proof: !!PROOF_S
 
 // ---------- カテゴリ ----------
 // ページの前置きの tags: がカテゴリ。名前 (label) と説明 (hint) は content/tags.json にある
-fs.writeFileSync(path.join(OUT, 'categories.json'), JSON.stringify({ categories: TAGS }, null, 1));
 
 // ---------- まとめ (tags/<タグ>.md)。--bundles のときだけ (8〜11 回目の検証用。標準のガイドでは作らない) ----------
 // 2026-12-02: 本番の想定 (30 ページほど) ではページの URL を直接渡す形にしたので、標準ではまとめと全文を作らない。

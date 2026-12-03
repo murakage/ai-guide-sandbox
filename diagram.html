@@ -206,7 +206,7 @@
         <rect class="box key" x="465" y="514" width="280" height="64" rx="8"/>
         <text class="b-t" x="477" y="534">AI 向けファイル (原稿から作る)</text>
         <text class="b-s" x="477" y="552">index.md など 7 ページ ・ llms.txt (目次)</text>
-        <text class="b-s" x="477" y="568">pages.json (ページの一覧) ・ categories.json</text>
+        <text class="b-s" x="477" y="568">pages.json (ページの一覧)</text>
 
         <path class="ln" d="M465 260 H450 V546 H463" marker-end="url(#a)"/>
         <path class="ln" d="M450 358 H463" marker-end="url(#a)"/>
@@ -265,7 +265,7 @@
 
         <circle class="numc" cx="132" cy="92" r="9"/><text class="num" x="132" y="96" text-anchor="middle">1</text>
         <path class="ln" d="M120 104 H378" marker-end="url(#b)"/>
-        <text class="lbl" x="250" y="96" text-anchor="middle">「?」で困りごとを書き、カテゴリを選ぶ</text>
+        <text class="lbl" x="250" y="96" text-anchor="middle">「?」で困りごとを書く</text>
 
         <circle class="numc" cx="392" cy="140" r="9"/><text class="num" x="392" y="144" text-anchor="middle">2</text>
         <path class="ln" d="M380 152 H638" marker-end="url(#b)"/>
@@ -313,8 +313,8 @@
         <ul>
           <li>画面は 4 つ: 作品一覧・編集・公開設定・アカウント。URL の # で切り替える (例 <code>#/works/a1/editor</code>)。作品は画面に直書きした見本。</li>
           <li>ヘッダーの「?」で開くダイアログに、この画面のガイドへのリンク・困りごとの入力欄・AI のボタン・送る質問文のプレビューがある。</li>
-          <li>どの画面がどのガイドのページに当たるか、どのカテゴリを最初から選んでおくかを対応表 (<code>SCREENS</code>) で持つ (例: 編集画面は写真・動画と見た目・部品の設定)。</li>
-          <li>ダイアログのカテゴリのチップで、利用者がカテゴリを足したり外したりできる (複数可・「その他」あり)。カテゴリの名前とページの一覧は、ガイド側の <code>categories.json</code> と <code>pages.json</code> から読む。</li>
+          <li>どの画面がどのガイドのページに当たるかを対応表 (<code>SCREENS</code>) で持つ (例: 編集画面は editor)。</li>
+          <li>ダイアログの入力は困りごとだけ。カテゴリは選ばせない (2026-12-03 から。カテゴリなしでも、ありと同じ成績だった)。どのページを開くかは、AI が目次 (題名・説明・カテゴリ) を見て選ぶ。</li>
         </ul>
       </article>
       <article class="card">
@@ -322,9 +322,9 @@
         <p class="one">「AI に聞く」の共通部品。ガイドサイトとアプリの両方が読み込むので、動きがそろう。</p>
         <ul>
           <li><code>AIS</code>: 対応する AI と開き方。ChatGPT は <code>chatgpt.com/?q=…</code>、Claude は <code>claude.ai/new?q=…</code> に質問文を入れて開く。AI を増やすときはここに 1 行足す。</li>
-          <li><code>pagePrompt</code> (ガイドのページ用) と <code>appPrompt</code> (アプリ用) が質問文を作る。書く URL は「この画面のページ」と「HTML の目次 toc.html」の 2 つだけ。選んだカテゴリは名前だけ書く (2026-12-03 から)。ChatGPT はテキストの目次 (llms.txt) の中の URL は開けないが、HTML のリンクならたどれるため (15 回目)。全ページの URL を並べる形は検証用の appPromptPages に残した。</li>
+          <li><code>pagePrompt</code> (ガイドのページ用) と <code>appPrompt</code> (アプリ用) が質問文を作る。書く URL は「この画面のページ」と「HTML の目次 toc.html」の 2 つだけ。利用者にカテゴリは選ばせない (2026-12-03 から)。ChatGPT はテキストの目次 (llms.txt) の中の URL は開けないが、HTML のリンクならたどれるため (15 回目)。全ページの URL を並べる形は検証用の appPromptPages に残した。</li>
           <li>お願いは 4 つ: ガイドにないことは推測しない・根拠の URL を添える・「書かれていない」と言う前に目次から近いページを実際に開いて最後まで読む (開いていないものを「確認した」と書かない)・最後に開いた URL を全部挙げる。続けて聞かれても毎回調べ直す。</li>
-          <li><code>loadCategories</code>・<code>loadPages</code>: <code>categories.json</code> と <code>pages.json</code> を読む。押してから待つと新しいタブを開かせてもらえないことがあるので、先に読んでおく。</li>
+          <li><code>loadPages</code>: <code>pages.json</code> を読む (検証用の版かどうかの判定に使う)。押してから待つと新しいタブを開かせてもらえないことがあるので、先に読んでおく。</li>
           <li><code>openInAi</code>: 質問文をクリップボードにも写してから、新しいタブで AI を開く (質問文が入らなかったときに貼れるように)。</li>
           <li><code>mountPageMenu</code>: ガイドの各ページ右上の「AI に聞く ▾」メニューを作る。「MCP で登録」は準備中で押せない。</li>
         </ul>
@@ -347,7 +347,7 @@
         <ul>
           <li>原稿を決まった順に読み、先頭の title・description と本文に分ける。</li>
           <li>ページごとに 2 つ作る: 人向けの <code>○○.html</code> (サイドバーと「AI に聞く」つき) と、AI 向けの <code>○○.md</code> (先頭に出典の URL を 1 行付ける)。</li>
-          <li><code>toc.html</code> (AI 向けの HTML の目次。各ページの .md へのリンクを題名・説明・カテゴリつきで)、<code>llms.txt</code> (同じ目次のテキスト版。ほかの AI 向け)、<code>pages.json</code> (ページの一覧)・<code>categories.json</code> (カテゴリの一覧) を作る。</li>
+          <li><code>toc.html</code> (AI 向けの HTML の目次。各ページの .md へのリンクを題名・説明・カテゴリつきで)、<code>llms.txt</code> (同じ目次のテキスト版。ほかの AI 向け)、<code>pages.json</code> (ページの一覧) を作る。</li>
           <li>カテゴリは tags.json に無いものを書くと止まる。検証用の版だけは <code>--bundles</code> で、カテゴリごとのまとめ (<code>tags/</code>) と全文 (<code>llms-full.txt</code>) も作る (3〜11 回目の記録の再現用)。</li>
           <li><code>assets/</code> と <code>app/</code> を写し、<code>.nojekyll</code> を置く (Pages が .md を勝手に変換しないように)。</li>
           <li><code>--base</code> で URL の頭を決める。手元では <code>http://localhost:8090/</code>、Actions では Pages の URL を渡す。</li>

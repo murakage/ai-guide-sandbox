@@ -53,11 +53,6 @@
   .tours { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
   .tours span { padding: 6px 10px; border: 1px dashed var(--line); border-radius: 6px; color: var(--muted); }
   .ais { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
-  .chip { font: inherit; font-size: 13px; padding: 4px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
-  .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); font-weight: 700; }
-  .chip[aria-pressed="true"]::before { content: "✓ "; }
-  .chip.unsure { border-style: dashed; }
   details summary { cursor: pointer; font-size: 13px; color: var(--muted); }
   details pre { white-space: pre-wrap; word-break: break-all; font-size: 12px; margin: 6px 0 0; }
   @media (max-width: 760px) { .editor { grid-template-columns: 1fr; } }
@@ -89,10 +84,6 @@
     <section class="sec">
       <h3>✨ AI に聞く</h3>
       <textarea id="trouble" rows="3" placeholder="困っていることを書いてください (例: アップロードした動画がプレビューに出ない)"></textarea>
-      <div id="topic-box">
-        <p class="help" style="margin:8px 0 0">どのカテゴリですか?</p>
-        <div class="chips" id="chips" role="group" aria-label="カテゴリ"></div>
-      </div>
       <div class="ais" id="ais"></div>
       <p class="help">選んだ AI が新しいタブで開き、下の文が入った状態になります。送られるのは <b>画面の名前・ガイドの URL・あなたが書いた文だけ</b> で、作品名などは自動では入りません。</p>
       <details><summary>AI に送る文を見る</summary><pre id="preview"></pre></details>
@@ -101,7 +92,7 @@
 </dialog>
 
 <script type="module">
-import { AIS, appPrompt, openInAi, guideUrl, loadCategories, loadPages } from '../assets/ask-ai.js';
+import { AIS, appPrompt, openInAi, guideUrl, loadPages } from '../assets/ask-ai.js';
 
 // ダミーのデータ
 const WORKS = [
@@ -109,18 +100,17 @@ const WORKS = [
   { id: 'w2', name: '新作の映像ギャラリー', shape: '横長', vis: 'パス限定' },
   { id: 'w3', name: '下書きの部屋', shape: 'L 字', vis: '非公開' },
 ];
-// 画面 → その画面のガイドと、最初から選んでおくカテゴリ。アプリ側が持つ対応表はこれだけ。
-// カテゴリの名前とページの一覧は、ガイド側の categories.json と pages.json から読む (アプリには持たない)
+// 画面 → その画面のガイド。アプリ側が持つ対応表はこれだけ。
+// 利用者にカテゴリは選ばせない (2026-12-03〜)。質問文には「この画面のページ」と「ガイドの目次」だけを書き、
+// どのページを開くかは AI が目次 (各ページの題名・説明・カテゴリ) を見て選ぶ。カテゴリなしでも、ありと同じ成績だった (16 回目)
 const SCREENS = {
-  works:   { name: '作品一覧画面',  page: 'works-list',      tags: ['rooms'],           tours: ['展示ルームを作りたい', '展示ルームを削除したい', 'ゴミ箱から戻したい'] },
-  editor:  { name: '編集画面',      page: 'editor',          tags: ['media', 'look'],   tours: ['写真や動画を飾りたい', 'プレビューで確かめたい'] },
-  publish: { name: '公開設定画面',  page: 'publish',         tags: ['publish'],         tours: ['パス限定で共有したい', '全体公開したい'] },
-  account: { name: 'アカウント画面', page: 'getting-started', tags: ['start'],           tours: ['表示名を決めたい'] },
+  works:   { name: '作品一覧画面',  page: 'works-list',      tours: ['展示ルームを作りたい', '展示ルームを削除したい', 'ゴミ箱から戻したい'] },
+  editor:  { name: '編集画面',      page: 'editor',          tours: ['写真や動画を飾りたい', 'プレビューで確かめたい'] },
+  publish: { name: '公開設定画面',  page: 'publish',         tours: ['パス限定で共有したい', '全体公開したい'] },
+  account: { name: 'アカウント画面', page: 'getting-started', tours: ['表示名を決めたい'] },
 };
-let categories = [];
-let allPages = [];
-let chosen = [];   // 選んでいるカテゴリの id。空なら「その他」
-Promise.all([loadCategories(), loadPages()]).then(([c, p]) => { categories = c; allPages = p; renderChips(); updatePreview(); });
+let allPages = [];   // 検証用の版で合言葉のお願いを足すかの判定にだけ使う
+loadPages().then((p) => { allPages = p; updatePreview(); });
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -219,31 +209,14 @@ function openHelp() {
   link.href = guideUrl(`${s.page}.html`);
   link.textContent = `${s.name}のガイドを開く ↗`;
   $('tours').innerHTML = s.tours.map((t) => `<span>${esc(t)} (ダミー)</span>`).join('');
-  chosen = [...s.tags];   // 開くたびに、この画面に合うカテゴリを選び直す
-  renderChips();
   updatePreview();
   $('dlg').showModal();
   $('trouble').focus();
 }
 function promptNow() {
   const s = SCREENS[current];
-  return appPrompt({ screen: s.name, trouble: $('trouble').value.trim(), pageFile: `${s.page}.md`, categories, allPages, chosenIds: chosen });
+  return appPrompt({ screen: s.name, trouble: $('trouble').value.trim(), pageFile: `${s.page}.md`, allPages });
 }
-// カテゴリのチップ。カテゴリを選ぶと「その他」が外れ、「その他」を選ぶとカテゴリが全部外れる
-function renderChips() {
-  $('topic-box').hidden = !categories.length;
-  $('chips').innerHTML = categories.map((t) =>
-    `<button class="chip" data-tag="${t.id}" aria-pressed="${chosen.includes(t.id)}" title="${esc(t.hint)}">${esc(t.label)}</button>`).join('')
-    + `<button class="chip unsure" data-tag="" aria-pressed="${!chosen.length}">その他</button>`;
-}
-$('chips').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-tag]');
-  if (!b) return;
-  const id = b.dataset.tag;
-  chosen = !id ? [] : chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id];
-  renderChips();
-  updatePreview();
-});
 function updatePreview() { $('preview').textContent = promptNow(); }
 
 $('ais').innerHTML = AIS.map((a) => `<button class="btn primary" data-ai="${a.id}">${a.name} で聞く</button>`).join('')

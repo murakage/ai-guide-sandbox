@@ -9,8 +9,8 @@
 | 場所 | 中身 |
 | --- | --- |
 | `content/` | **情報源**。架空のアプリ「ハコニワ Studio」のガイド (Markdown)。ここだけを書き換える |
-| `content/tags.json` | カテゴリの一覧 (名前と説明)。各ページの前置きに `tags: media, look` のように書くと、そのページのカテゴリになる。目次 (toc.html) に題名・説明と一緒に並び、利用者が選んだカテゴリは質問文に名前だけ書く |
-| `build.mjs` | `content/` から公開用の `public/` を作る (人向けの HTML、AI 向けの .md・HTML の目次 toc.html・llms.txt・pages.json・categories.json)。「AI に聞く」の質問文に書く URL は「この画面のページ」と「toc.html」の 2 つだけ (ChatGPT はテキストの llms.txt の中の URL は開けないが、HTML のリンクならたどれる)。検証用の版だけ `--bundles` でカテゴリごとのまとめと全文も作る |
+| `content/tags.json` | カテゴリの一覧 (名前と説明)。各ページの前置きに `tags: media, look` のように書くと、そのページのカテゴリになる。目次 (toc.html) に題名・説明と一緒に並び、AI がページを選ぶ手がかりになる。利用者にはカテゴリを選ばせない (カテゴリなしでも成績は同じだった) |
+| `build.mjs` | `content/` から公開用の `public/` を作る (人向けの HTML、AI 向けの .md・HTML の目次 toc.html・llms.txt・pages.json)。「AI に聞く」の質問文に書く URL は「この画面のページ」と「toc.html」の 2 つだけ (ChatGPT はテキストの llms.txt の中の URL は開けないが、HTML のリンクならたどれる)。検証用の版だけ `--bundles` でカテゴリごとのまとめと全文も作る |
 | `assets/ask-ai.js` | 「AI に聞く」の共通部品 (ガイドサイトとアプリの両方が使う) |
 | `assets/site.css` | 見た目 |
 | `app/` | ダミーのアプリ。ヘッダーの「?」から「AI に聞く」を使う |
