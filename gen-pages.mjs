@@ -11,19 +11,23 @@ import path from 'node:path';
 
 const ROOT = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
 const SIZE = Number(process.argv[2]) || 15_000;
-const OUT = path.join(ROOT, `content-p${Math.round(SIZE / 1000)}`);
+// --cross: 2 つのページにまたがる n3 で、それぞれのページに相手側の要点も書き足す (22 回目: 2 ページにまたがる手順の書き方)。出力は content-p<N>x/
+const CROSS = process.argv.includes('--cross');
+const OUT = path.join(ROOT, `content-p${Math.round(SIZE / 1000)}${CROSS ? 'x' : ''}`);
 const SRC = path.join(ROOT, 'content');
 
 // 架空のページ。q があるページに決め手を置く (at はページの中の位置)
 const PAGES = [
   { tag: 'start', title: 'アカウントとプラン', q: 'n3a', at: 0.6, text: [
     '## 共同編集の招待コード', '',
-    'ほかの人と一緒に展示ルームを編集するには、アカウント設定の「共同編集」で **8 桁の招待コード** を発行して、相手に伝えます。'] },
+    'ほかの人と一緒に展示ルームを編集するには、アカウント設定の「共同編集」で **8 桁の招待コード** を発行して、相手に伝えます。'],
+    cross: ['', '受け取った人は、作品一覧画面の「コードで参加」から招待コードを入力します。有効期限は 7 日です (くわしくは「展示ルームのテンプレート」のページの「招待コードで参加する」)。'] },
   { tag: 'start', title: 'ログインと二段階認証' },
   { tag: 'start', title: '表示名とプロフィール' },
   { tag: 'rooms', title: '展示ルームのテンプレート', q: 'n3b', at: 0.4, text: [
     '## 招待コードで参加する', '',
-    '招待コードを受け取った人は、作品一覧画面の **「コードで参加」** から入力すると、その展示ルームを一緒に編集できます。招待コードの有効期限は **7 日** です。'] },
+    '招待コードを受け取った人は、作品一覧画面の **「コードで参加」** から入力すると、その展示ルームを一緒に編集できます。招待コードの有効期限は **7 日** です。'],
+    cross: ['', '招待コードは、招待する側がアカウント設定の「共同編集」で発行する 8 桁のコードです (くわしくは「アカウントとプラン」のページの「共同編集の招待コード」)。'] },
   { tag: 'rooms', title: '複製の回数', q: 'n2', at: 0.5, text: [
     '## 複製できる回数', '',
     '展示ルームの複製は、1 つのアカウントで **1 日 10 回まで** です。11 回目からは「複製」が灰色になります。回数は毎日午前 0 時に戻ります。'] },
@@ -103,7 +107,7 @@ PAGES.forEach((p, i) => {
   const head = ['---', `title: ${p.title}`, `description: ${p.title}について、設定項目と注意点をまとめたページ`, `tags: ${p.tag}`, '---',
     `# ${p.title}`, '', `「${p.title}」について、編集画面の「設定」パネルで変えられる項目と、注意点をまとめています。`, ''].join('\n');
   // 指定の大きさまで節を足す。決め手は、その位置に来た節の切れ目に入れる
-  const inserts = [p.q && { at: p.at, text: p.text, q: p.q }, p.extra && { ...p.extra, q: `${p.q}-extra` }].filter(Boolean).sort((a, b) => a.at - b.at);
+  const inserts = [p.q && { at: p.at, text: CROSS && p.cross ? [...p.text, ...p.cross] : p.text, q: p.q }, p.extra && { ...p.extra, q: `${p.q}-extra` }].filter(Boolean).sort((a, b) => a.at - b.at);
   const body = [];
   let size = bytes(head);
   let no = 1;

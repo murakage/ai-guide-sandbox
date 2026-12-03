@@ -48,6 +48,9 @@ jobs:
       # 1 ページを何で区切るか (21 回目): 5 KB 版 (/p5/、1 用件 1 ページ・30 ページ) の中身を、画面ごとにまとめた 7 ページの版 (/s5/)
       - run: node gen-merge.mjs 5
       - run: node build.mjs --content content-s5 --out public/s5 --base "${{ steps.pages.outputs.base_url }}/s5/" --proof-salt pages-a
+      # 2 ページにまたがる手順の書き方 (22 回目): 50 KB 版で、n3 の 2 つのページにそれぞれ相手側の要点も書き足した版 (/p50x/)
+      - run: node gen-pages.mjs 50000 --cross
+      - run: node build.mjs --content content-p50x --out public/p50x --base "${{ steps.pages.outputs.base_url }}/p50x/" --proof-salt pages-a
       # ChatGPT の読み込みを試す小さなページ (サイトの一番上に置く)
       - run: cp test.html public/test.html
       - uses: actions/upload-pages-artifact@v3
