@@ -41,10 +41,13 @@ jobs:
       # 同じ原稿で、束の先頭に見出しの一覧を置いた版 (②外部情報の質の比較用)
       - run: node build.mjs --content content-big2 --out public/big2-toc --base "${{ steps.pages.outputs.base_url }}/big2-toc/" --proof-salt big2-a --bundle-toc --bundles
       # 30 ページ・ページ単位の版 (1 ページ約 10・20・30・50・100・200 KB。15・45 KB は 12 回目の記録用)。まとめ (束) を使わず、ページの URL を直接渡す検証用
-      - run: for s in 10000 15000 20000 30000 45000 50000 100000 200000; do node gen-pages.mjs $s; done
-      - run: for s in 10 15 20 30 45 50 100 200; do node build.mjs --content content-p$s --out public/p$s --base "${{ steps.pages.outputs.base_url }}/p$s/" --proof-salt pages-a; done
+      - run: for s in 5000 10000 15000 20000 30000 45000 50000 100000 200000; do node gen-pages.mjs $s; done
+      - run: for s in 5 10 15 20 30 45 50 100 200; do node build.mjs --content content-p$s --out public/p$s --base "${{ steps.pages.outputs.base_url }}/p$s/" --proof-salt pages-a; done
       # 50 KB 版で、ページの説明だけを「問題を知らない人が書いた説明」(desc/p50-blind.json) に差し替えた版 (20 回目: 説明の書き方の比較)
       - run: node build.mjs --content content-p50 --out public/p50d --base "${{ steps.pages.outputs.base_url }}/p50d/" --proof-salt pages-a --desc desc/p50-blind.json
+      # 1 ページを何で区切るか (21 回目): 5 KB 版 (/p5/、1 用件 1 ページ・30 ページ) の中身を、画面ごとにまとめた 7 ページの版 (/s5/)
+      - run: node gen-merge.mjs 5
+      - run: node build.mjs --content content-s5 --out public/s5 --base "${{ steps.pages.outputs.base_url }}/s5/" --proof-salt pages-a
       # ChatGPT の読み込みを試す小さなページ (サイトの一番上に置く)
       - run: cp test.html public/test.html
       - uses: actions/upload-pages-artifact@v3

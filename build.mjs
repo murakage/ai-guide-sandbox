@@ -311,26 +311,25 @@ ${proof('toc.html', '後').filter(Boolean).map((l) => `<p>${esc(l)}</p>`).join('
 </body>
 </html>
 `;
-fs.writeFileSync(path.join(OUT, 'ai', 'index.html'), tocHtml);
-
-// 検証用: 目次に各ページの見出し (## の行) も載せた版。題名と説明だけでは、AI が答えのページを選べないことがあった
-// (16 回目の n3: 「共同編集」の答えが「アカウントとプラン」のページにあり、題名から選べなかった)。
-// 検証用の版の埋め草の見出し (「12. 額縁の設定」のように番号で始まるもの) は載せない
-const headingsOf = (p) => [...p.body.matchAll(/^##\s+(.+)$/gm)].map((m) => m[1].trim()).filter((h) => !/^\d+\.\s/.test(h));
-fs.writeFileSync(path.join(OUT, 'ai', 'index-h.html'), tocHtml
-  .replace(/<li><a href="([^"]+)">([^<]*)<\/a>: ([^<]*)<\/li>/g, (all, href) => {
-    const p = pages.find((x) => href.endsWith(`/${x.slug}.md`));
-    const hs = p ? headingsOf(p) : [];
-    return hs.length ? all.replace('</li>', ` 見出し: ${esc(hs.join(' / '))}</li>`) : all;
-  }));
-// 検証用: 見出しを全部 (埋め草の番号つきの見出しも) 載せた版。本物のページのように見出しが多い目次で、ページを選べるか (20 回目)
-const allHeadingsOf = (p) => [...p.body.matchAll(/^##\s+(.+)$/gm)].map((m) => m[1].trim().replace(/^\d+\.\s*/, ''));
-fs.writeFileSync(path.join(OUT, 'ai', 'index-hall.html'), tocHtml
-  .replace(/<li><a href="([^"]+)">([^<]*)<\/a>: ([^<]*)<\/li>/g, (all, href) => {
-    const p = pages.find((x) => href.endsWith(`/${x.slug}.md`));
-    const hs = p ? allHeadingsOf(p) : [];
-    return hs.length ? all.replace('</li>', ` 見出し: ${esc(hs.join(' / '))}</li>`) : all;
-  }));
+// 目次の各ページに、ページの見出し (## の行) を「見出し: …」として添える。
+// 題名と説明だけでは、AI が答えのページを選べないことがあった (16〜18 回目の n3: 「共同編集」の答えが「アカウントとプラン」の中)。
+// 見出しを全部載せると、ChatGPT は見出しの多い目次 (約 30 KB) からでも正しいページを選べた (20 回目)。
+// 検証用の版の埋め草の見出し (「12. 額縁の設定」) は、番号だけ外して載せる
+// ### (1 段下の見出し) も載せる。画面ごとにまとめたページでは、用件の見出しが ### になるため (21 回目)
+const allHeadingsOf = (p) => [...p.body.matchAll(/^#{2,3}\s+(.+)$/gm)].map((m) => m[1].trim().replace(/^\d+\.\s*/, ''));
+const answerHeadingsOf = (p) => [...p.body.matchAll(/^##\s+(.+)$/gm)].map((m) => m[1].trim()).filter((h) => !/^\d+\.\s/.test(h));
+const withHeadings = (pick) => tocHtml.replace(/<li><a href="([^"]+)">([^<]*)<\/a>: ([^<]*)<\/li>/g, (all, href) => {
+  const p = pages.find((x) => href.endsWith(`/${x.slug}.md`));
+  const hs = p ? pick(p) : [];
+  return hs.length ? all.replace('</li>', ` 見出し: ${esc(hs.join(' / '))}</li>`) : all;
+});
+// 標準: 見出しを全部載せた目次 (2026-12-03〜)
+fs.writeFileSync(path.join(OUT, 'ai', 'index.html'), withHeadings(allHeadingsOf));
+// 検証の記録の再現用: index-plain.html = 見出しなし (15〜19 回目の形)、index-h.html = 答えの節の見出しだけ (16 回目)、
+// index-hall.html = 見出し全部 (20 回目。標準と同じ中身)
+fs.writeFileSync(path.join(OUT, 'ai', 'index-plain.html'), tocHtml);
+fs.writeFileSync(path.join(OUT, 'ai', 'index-h.html'), withHeadings(answerHeadingsOf));
+fs.writeFileSync(path.join(OUT, 'ai', 'index-hall.html'), withHeadings(allHeadingsOf));
 if (BUNDLES) fs.writeFileSync(path.join(OUT, 'llms-full.txt'), pages.map(pageBlock).join('\n---\n\n'));
 
 fs.cpSync(path.join(ROOT, 'assets'), path.join(OUT, 'assets'), { recursive: true });
