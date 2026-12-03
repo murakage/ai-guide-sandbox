@@ -15,7 +15,9 @@ const SIZE = Number(process.argv[2]) || 15_000;
 const CROSS = process.argv.includes('--cross');
 // --at <決め手>:<位置>: その決め手だけをページの別の位置に動かす (23 回目: 答えをページのどこに置くか)。例: --at n2:0.1 → content-p200-n2at10/
 const AT = (() => { const i = process.argv.indexOf('--at'); if (i < 0) return null; const [q, at] = process.argv[i + 1].split(':'); return { q, at: Number(at) }; })();
-const OUT = path.join(ROOT, `content-p${Math.round(SIZE / 1000)}${CROSS ? 'x' : ''}${AT ? `-${AT.q}at${Math.round(AT.at * 100)}` : ''}`);
+// --extra <数>: 決め手のない架空のページを足す (25 回目: ページが 100 以上のとき)。足したページは目次の前のほうに並べ、決め手のページ (p01〜p23) を目次の後ろに回す。例: --extra 97 → content-p10-e97/
+const EXTRA = (() => { const i = process.argv.indexOf('--extra'); return i < 0 ? 0 : Number(process.argv[i + 1]); })();
+const OUT = path.join(ROOT, `content-p${Math.round(SIZE / 1000)}${CROSS ? 'x' : ''}${AT ? `-${AT.q}at${Math.round(AT.at * 100)}` : ''}${EXTRA ? `-e${EXTRA}` : ''}`);
 const SRC = path.join(ROOT, 'content');
 
 // 架空のページ。q があるページに決め手を置く (at はページの中の位置)
@@ -102,6 +104,10 @@ fs.copyFileSync(path.join(SRC, 'tags.json'), path.join(OUT, 'tags.json'));
 const baseOrder = ['index', 'getting-started', 'works-list', 'editor', 'publish', 'troubleshooting', 'terminology'];
 for (const slug of baseOrder) fs.copyFileSync(path.join(SRC, `${slug}.md`), path.join(OUT, `${slug}.md`));
 
+// 足すページの題名: 部品 × 用件の組み合わせ (決め手の言葉は使わない)。p01〜p23 の後ろに足すので、p01〜p23 の中身は変わらない
+const TAGS = ['start', 'rooms', 'media', 'look', 'publish', 'trouble'];
+const KINDS = ['の置き方', 'の色を変える', 'の大きさを変える', 'を非表示にする', 'を並べ替える'];
+for (let i = 0; i < EXTRA; i++) PAGES.push({ tag: TAGS[i % TAGS.length], title: `${PARTS[i % PARTS.length]}${KINDS[Math.floor(i / PARTS.length) % KINDS.length]}` });
 const order = [...baseOrder];
 const placed = [];
 PAGES.forEach((p, i) => {
@@ -128,6 +134,8 @@ PAGES.forEach((p, i) => {
   fs.writeFileSync(path.join(OUT, `${slug}.md`), head + body.join('\n'));
   order.push(slug);
 });
+// 足したページがあるときは、目次で決め手のページ (p01〜p23) より前に並べる
+if (EXTRA) { const fixed = order.filter((x) => !/^p\d+$/.test(x) || Number(x.slice(1)) <= 23); const added = order.filter((x) => !fixed.includes(x)); order.length = 0; order.push(...baseOrder, ...added, ...fixed.filter((x) => !baseOrder.includes(x))); }
 fs.writeFileSync(path.join(OUT, 'order.json'), JSON.stringify(order));
 console.log(`${path.basename(OUT)}/ を作りました: ${order.length} ページ (架空のページは 1 つ約 ${SIZE} バイト)`);
 for (const p of placed) console.log(`  決め手 ${p.q} → ${p.page} (ページの ${(p.actual * 100).toFixed(0)}% の位置)`);
