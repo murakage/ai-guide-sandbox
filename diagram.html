@@ -283,7 +283,7 @@
         <path class="ln ret" d="M640 296 H122" marker-end="url(#b)"/>
         <text class="lbl" x="380" y="288" text-anchor="middle">ガイドに基づく答え (根拠の URL つき)</text>
       </svg>
-      <figcaption>2 で渡すのは質問文と URL だけで、ガイドの中身は 3〜4 で AI が自分で取りに行く。質問文は 2 段: 上の段 (この画面のページ → 選んだカテゴリのページ → 目次) を先に読み、答えが無ければ下の段 (残りのページ) から題名が合うものを実際に開く。開発側には AI もサーバーもないので、利用者の質問は開発側に届かない。ガイドのページの「AI に聞く」も同じ流れで、1 が「読んでいるページの AI に聞く」に変わり、2 で渡す URL がそのページになる。</figcaption>
+      <figcaption>2 で渡すのは質問文と URL だけで、ガイドの中身は 3〜4 で AI が自分で取りに行く。質問文に書く URL は 2 つ: この画面のページと、HTML の目次 (toc.html)。答えが無ければ、AI は目次のリンクから題名が合うページを開く (2026-12-03 から)。開発側には AI もサーバーもないので、利用者の質問は開発側に届かない。ガイドのページの「AI に聞く」も同じ流れで、1 が「読んでいるページの AI に聞く」に変わり、2 で渡す URL がそのページになる。</figcaption>
     </figure>
   </section>
 
@@ -322,8 +322,8 @@
         <p class="one">「AI に聞く」の共通部品。ガイドサイトとアプリの両方が読み込むので、動きがそろう。</p>
         <ul>
           <li><code>AIS</code>: 対応する AI と開き方。ChatGPT は <code>chatgpt.com/?q=…</code>、Claude は <code>claude.ai/new?q=…</code> に質問文を入れて開く。AI を増やすときはここに 1 行足す。</li>
-          <li><code>pagePrompt</code> (ガイドのページ用) と <code>appPrompt</code> (アプリ用) が質問文を作る。上の段に「この画面のページ → 選んだカテゴリのページ (題名・説明つき) → 目次」、下の段に残りのページを題名つきで並べる。ページをまとめたファイルや全文は作らず、ページの URL を直接渡す (2026-12-02 から)。</li>
-          <li>お願いは 4 つ: ガイドにないことは推測しない・根拠の URL を添える・「書かれていない」と言う前に下の段のページを実際に開く (開いていないものを「確認した」と書かない)・最後に開いた URL を全部挙げる。続けて聞かれても毎回調べ直す。</li>
+          <li><code>pagePrompt</code> (ガイドのページ用) と <code>appPrompt</code> (アプリ用) が質問文を作る。書く URL は「この画面のページ」と「HTML の目次 toc.html」の 2 つだけ。選んだカテゴリは名前だけ書く (2026-12-03 から)。ChatGPT はテキストの目次 (llms.txt) の中の URL は開けないが、HTML のリンクならたどれるため (15 回目)。全ページの URL を並べる形は検証用の appPromptPages に残した。</li>
+          <li>お願いは 4 つ: ガイドにないことは推測しない・根拠の URL を添える・「書かれていない」と言う前に目次から近いページを実際に開いて最後まで読む (開いていないものを「確認した」と書かない)・最後に開いた URL を全部挙げる。続けて聞かれても毎回調べ直す。</li>
           <li><code>loadCategories</code>・<code>loadPages</code>: <code>categories.json</code> と <code>pages.json</code> を読む。押してから待つと新しいタブを開かせてもらえないことがあるので、先に読んでおく。</li>
           <li><code>openInAi</code>: 質問文をクリップボードにも写してから、新しいタブで AI を開く (質問文が入らなかったときに貼れるように)。</li>
           <li><code>mountPageMenu</code>: ガイドの各ページ右上の「AI に聞く ▾」メニューを作る。「MCP で登録」は準備中で押せない。</li>
@@ -347,7 +347,7 @@
         <ul>
           <li>原稿を決まった順に読み、先頭の title・description と本文に分ける。</li>
           <li>ページごとに 2 つ作る: 人向けの <code>○○.html</code> (サイドバーと「AI に聞く」つき) と、AI 向けの <code>○○.md</code> (先頭に出典の URL を 1 行付ける)。</li>
-          <li><code>llms.txt</code> (AI 向けの目次。AI へのお願いと、ページの一覧をカテゴリつきで) と、<code>pages.json</code> (ページの一覧)・<code>categories.json</code> (カテゴリの一覧) を作る。</li>
+          <li><code>toc.html</code> (AI 向けの HTML の目次。各ページの .md へのリンクを題名・説明・カテゴリつきで)、<code>llms.txt</code> (同じ目次のテキスト版。ほかの AI 向け)、<code>pages.json</code> (ページの一覧)・<code>categories.json</code> (カテゴリの一覧) を作る。</li>
           <li>カテゴリは tags.json に無いものを書くと止まる。検証用の版だけは <code>--bundles</code> で、カテゴリごとのまとめ (<code>tags/</code>) と全文 (<code>llms-full.txt</code>) も作る (3〜11 回目の記録の再現用)。</li>
           <li><code>assets/</code> と <code>app/</code> を写し、<code>.nojekyll</code> を置く (Pages が .md を勝手に変換しないように)。</li>
           <li><code>--base</code> で URL の頭を決める。手元では <code>http://localhost:8090/</code>、Actions では Pages の URL を渡す。</li>
