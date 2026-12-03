@@ -10,16 +10,19 @@ export const AIS = [
   { id: 'claude', name: 'Claude', url: (q) => `https://claude.ai/new?q=${encodeURIComponent(q)}` },
 ];
 
-const RULES = 'ガイドに書いていないことは推測せず、「ガイドには書かれていない」と伝えてください。回答には根拠にしたページの URL を添え、最後に、実際に開いたガイドの URL をすべて挙げてください。';
+// 根拠には人向けのページの URL を添えてもらう (各ページの先頭の「出典」)。利用者が開いて読めるように
+const RULES = 'ガイドに書いていないことは推測せず、「ガイドには書かれていない」と伝えてください。回答には根拠にしたページの URL (各ページの先頭の「出典」にある、人向けのページの URL) を添え、最後に、実際に開いたガイドの URL をすべて挙げてください。';
 
 // ガイドのいちばん上の場所。アプリは /app/ の下にあるので 1 つ上がガイド。
 export function guideRoot() {
   return new URL(location.pathname.includes('/app/') ? '../' : './', location.href);
 }
 export const guideUrl = (file) => new URL(file, guideRoot()).href;
+const AI_TOP = 'ai/index.html'; // AI 向けのトップ (HTML の目次)
 
-// ---------- 標準: この画面のページ + HTML の目次 (2026-12-02〜) ----------
-// 質問文には URL を 2 つだけ書く: この画面のページ (.md) と、ガイドの目次 (toc.html)。
+// ---------- 標準: この画面のページ + AI 向けのトップ (2026-12-02〜) ----------
+// ガイドは原稿 1 つから、人向けのサイト (ルート) と AI 向けのサイト (ai/) を作る。AI には AI 向けのほうを渡す。
+// 質問文には URL を 2 つだけ書く: この画面のページ (ai/<ページ>.md) と、AI 向けのトップ (ai/index.html = HTML の目次)。
 // ChatGPT はテキスト (llms.txt) の中の URL は開けない (取得エラー) が、HTML の目次の <a> のリンクならたどれた (15 回目の検証)。
 // 目次の HTML には各ページの題名・説明・カテゴリが並ぶので、AI は困りごとに近いページを選んで開ける。
 // 全ページの URL を質問文に並べる形 (12 回目) は、ChatGPT が上から全部開いてしまい読む量が増えるのでやめた。
@@ -56,8 +59,8 @@ export function appPrompt({ screen, trouble, pageFile, allPages = [] }) {
     `困っていること: ${trouble || '(ここに困っていることを書いてください)'}`,
     '',
     'Web 検索より先に、次の使い方ガイドを読んで答えてください。',
-    `- この画面のガイド: ${guideUrl(pageFile)}`,
-    `- ガイドの目次: ${guideUrl('toc.html')}`,
+    `- この画面のガイド: ${guideUrl(`ai/${pageFile}`)}`,
+    `- ガイドの目次: ${guideUrl(AI_TOP)}`,
     ...TOC_LEAD,
     RULES,
     ...proofLines(allPages),
@@ -68,7 +71,7 @@ export function appPrompt({ screen, trouble, pageFile, allPages = [] }) {
 export function pagePrompt(mdUrl, { allPages = [] } = {}) {
   return [
     `${mdUrl} を読んで、「ハコニワ Studio」の使い方について質問に答えられるようにしてください。`,
-    `ガイドの目次: ${guideUrl('toc.html')}`,
+    `ガイドの目次: ${guideUrl(AI_TOP)}`,
     '質問に答えるときは、このページに答えが無ければ、目次の中から題名が困りごとに近いページのリンクを開いて、最後まで読んでください。開いていないページを「確認した」と書かないでください。続けて質問されたときも、毎回このガイドで調べ直してください。',
     RULES,
     ...proofLines(allPages),
@@ -135,13 +138,13 @@ export function appPromptPages({ screen, trouble, pageFile, allPages = [], chose
     `困っていること: ${trouble || '(ここに困っていることを書いてください)'}`,
     '',
     'Web 検索より先に、次の使い方ガイドを上から順に読んで答えてください。',
-    `- この画面のガイド: ${guideUrl(pageFile)}`,
-    ...chosen.map((p) => `- ${p.title}〔${p.description}〕: ${guideUrl(`${p.slug}.md`)}`),
+    `- この画面のガイド: ${guideUrl(`ai/${pageFile}`)}`,
+    ...chosen.map((p) => `- ${p.title}〔${p.description}〕: ${guideUrl(`ai/${p.slug}.md`)}`),
     ...(chosen.length ? [] : ['- 下の「ほかのページ」から、困りごとに合うものを選んで開いてください。']),
     `- ガイド全体の目次: ${guideUrl('llms.txt')}`,
     '',
     ...REST_LEAD,
-    ...rest.map((p) => `- ${p.title}: ${guideUrl(`${p.slug}.md`)}`),
+    ...rest.map((p) => `- ${p.title}: ${guideUrl(`ai/${p.slug}.md`)}`),
     RULES,
     ...proofLines(allPages),
   ].join('\n');
@@ -216,7 +219,7 @@ export function appPromptBundles({ screen, trouble, pageFile, allTags = [], chos
     `困っていること: ${trouble || '(ここに困っていることを書いてください)'}`,
     '',
     'Web 検索より先に、次の使い方ガイドを上から順に読んで答えてください。',
-    `- この画面のガイド: ${guideUrl(pageFile)}`,
+    `- この画面のガイド: ${guideUrl(`ai/${pageFile}`)}`,
     ...chosen.flatMap((t) => bundleLines(t, (name) => `話題のまとめ「${name}」`)),
     ...(chosen.length || !allTags.length ? [] : ['- 話題は下の「話題ごとのまとめ」から、困りごとに合うものを選んで開いてください。']),
     `- ガイド全体の目次: ${guideUrl('llms.txt')}`,

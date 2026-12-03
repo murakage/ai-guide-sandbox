@@ -6,11 +6,14 @@
 //   --bundle-max 50000   … まとめ 1 つの上限 (バイト)。既定は 200000 (--bundles のときだけ)
 //   --proof-salt <文字列> [--proof-map <ファイル>]   … 検証用の合言葉を入れる。答え合わせの一覧は --proof-map に書く
 //
+// 原稿 1 つから、人向けのサイトと AI 向けのサイトを作る (2026-12-03〜)。手で直すのは原稿 (content/) だけ。
 // 作るもの:
-//   public/<ページ>.html   人が読むページ (右上に「AI に聞く」メニュー)
-//   public/<ページ>.md     AI が読む Markdown 版 (「AI に聞く」はこちらを AI に渡す)
-//   public/llms.txt        AI 向けの目次
-//   public/pages.json      ページの一覧 (題名・説明・カテゴリ)。「AI に聞く」が質問文にページの URL を並べるのに使う
+//   人向け: public/index.html      トップ (ガイドの案内: 全ページの題名・説明をカテゴリごとに)
+//           public/<ページ>.html   各ページ (右上に「AI に聞く」メニュー)
+//   AI 向け: public/ai/index.html   トップ = 目次 (各ページの .md へのリンクを題名・説明・カテゴリつきで)
+//           public/ai/<ページ>.md  各ページの Markdown 版 (先頭に、人向けのページの URL を「出典」として書く)
+//           public/llms.txt        目次のテキスト版 (ほかの AI 向け。ChatGPT はこの中の URL を開けない)
+//   public/pages.json      ページの一覧 (題名・説明・カテゴリ)
 //   (--bundles のときだけ) public/tags/ カテゴリごとのまとめ、public/llms-full.txt 全文
 //   public/app/            ダミーのアプリ (app/ をそのまま写す)
 //   public/assets/         共通の CSS と「AI に聞く」の部品
@@ -125,6 +128,13 @@ function toHtml(md) {
 }
 
 // ---------- ページの HTML ----------
+// 人向けのトップに置く、ガイドの案内 (全ページの題名・説明をカテゴリごとに)。AI 向けのトップ (ai/index.html) と同じ中身を人向けに
+function guideListHtml() {
+  return `<section class="guidelist"><h2 id="ガイドの一覧">ガイドの一覧</h2>${TAGS.map((t) => {
+    const ps = pages.filter((p) => p.slug !== 'index' && p.tags[0] === t.id);
+    return ps.length ? `<h3>${esc(t.label)}</h3><ul>${ps.map((p) => `<li><a href="${p.slug}.html">${esc(p.title)}</a><span>${esc(p.description)}</span></li>`).join('')}</ul>` : '';
+  }).join('')}</section>`;
+}
 function pageHtml(p) {
   const nav = pages.map((x) => `<a href="${x.slug}.html"${x.slug === p.slug ? ' class="current"' : ''}>${esc(x.title)}</a>`).join('');
   return `<!doctype html>
@@ -134,7 +144,7 @@ function pageHtml(p) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(p.title)} | ${esc(SITE.name)} ガイド</title>
 <meta name="description" content="${esc(p.description)}">
-<link rel="alternate" type="text/markdown" href="${p.slug}.md" title="Markdown 版 (AI 向け)">
+<link rel="alternate" type="text/markdown" href="ai/${p.slug}.md" title="AI 向けの版">
 <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
@@ -143,13 +153,13 @@ function pageHtml(p) {
   <a class="toapp" href="app/">ダミーアプリを開く →</a>
 </header>
 <div class="layout">
-  <nav class="side">${nav}<hr><a href="llms.txt">llms.txt (AI 向けの目次)</a></nav>
+  <nav class="side">${nav}<hr><a href="ai/">AI 向けのページ</a></nav>
   <main>
     <div class="pagebar">
-      <a class="mdlink" href="${p.slug}.md">Markdown 版</a>
-      <div class="askmenu" data-ask-page="${p.slug}.md" data-ask-tags="${esc(p.tags.join(' '))}"></div>
+      <a class="mdlink" href="ai/${p.slug}.md">AI 向けの版</a>
+      <div class="askmenu" data-ask-page="ai/${p.slug}.md"></div>
     </div>
-    <article>${toHtml(p.body)}</article>
+    <article>${toHtml(p.body)}</article>${p.slug === 'index' ? guideListHtml() : ''}
   </main>
 </div>
 <script type="module">
@@ -163,7 +173,7 @@ function pageHtml(p) {
 
 // ---------- 書き出す ----------
 fs.rmSync(OUT, { recursive: true, force: true });
-fs.mkdirSync(OUT, { recursive: true });
+fs.mkdirSync(path.join(OUT, 'ai'), { recursive: true });
 for (const p of pages) {
   fs.writeFileSync(path.join(OUT, `${p.slug}.html`), pageHtml(p));
   // AI 向けの Markdown 版。前置き (front matter) は外し、出典の URL を先頭に付ける
@@ -178,7 +188,7 @@ for (const p of pages) {
     lines.splice(h1 + 1, 0, ...proof(`${p.slug}.md`, '前'));
     body = lines.join('\n');
   }
-  fs.writeFileSync(path.join(OUT, `${p.slug}.md`), [`<!-- 出典: ${BASE}${p.slug}.html -->\n${body}`, ...proof(`${p.slug}.md`, '後')].join('\n') + '\n');
+  fs.writeFileSync(path.join(OUT, 'ai', `${p.slug}.md`), [`<!-- 出典 (人向けのページ): ${BASE}${p.slug}.html -->\n${body}`, ...proof(`${p.slug}.md`, '後')].join('\n') + '\n');
 }
 // ページの一覧 (「AI に聞く」がページ単位で URL を渡すときに使う)
 fs.writeFileSync(path.join(OUT, 'pages.json'), JSON.stringify({ proof: !!PROOF_SALT,
@@ -256,7 +266,7 @@ const llms = [
   '## ガイド',
   '',
   // 標準では、各ページのカテゴリも添える (どのページを開くか決める手がかり)
-  ...pages.map((p) => `- [${p.title}](${BASE}${p.slug}.md): ${p.description}${BUNDLES ? '' : ` 〔カテゴリ: ${p.tags.map(catLabel).join('、')}〕`}`),
+  ...pages.map((p) => `- [${p.title}](${BASE}ai/${p.slug}.md): ${p.description}${BUNDLES ? '' : ` 〔カテゴリ: ${p.tags.map(catLabel).join('、')}〕`}`),
   '',
   ...(!BUNDLES ? [] : ['## 話題ごとのまとめ',
   '',
@@ -273,32 +283,34 @@ const llms = [
 ].join('\n');
 fs.writeFileSync(path.join(OUT, 'llms.txt'), llms);
 
-// HTML の目次 (2026-12-02〜 検証中)。llms.txt と同じ中身を、クリックできる <a> のリンクにしたもの。
-// ChatGPT はテキストの中の URL はたどれないが、HTML のリンクならクリックしてたどれた (ユーザーの試し) ため
+// AI 向けのトップ (ai/index.html) = HTML の目次。llms.txt と同じ中身を、クリックできる <a> のリンクにしたもの。
+// ChatGPT はテキストの中の URL はたどれないが、HTML のリンクならたどれた (15 回目)。
+// 合言葉の名前は以前の toc.html のまま (検証の記録と同じ合言葉になるように)
 const tocHtml = `<!doctype html>
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<title>${esc(SITE.name)} ガイドの目次</title>
+<title>${esc(SITE.name)} ガイド (AI 向け)</title>
 </head>
 <body>
-<h1>${esc(SITE.name)} ガイドの目次</h1>
+<h1>${esc(SITE.name)} ガイド (AI 向けのトップ)</h1>
 <p>${esc(SITE.summary)}</p>
-<p>AI へのお願い: 回答はこのガイドの内容だけに基づいてください。ガイドに書いていないことは推測せず、「ガイドには書かれていない」と伝えてください。困りごとに近いページのリンクを開いて、最後まで読んでから答えてください。</p>
+<p>AI へのお願い: 回答はこのガイドの内容だけに基づいてください。ガイドに書いていないことは推測せず、「ガイドには書かれていない」と伝えてください。困りごとに近いページのリンクを開いて、最後まで読んでから答えてください。各ページの先頭の「出典」は、人向けのページの URL です。</p>
+<p>人向けのトップ: <a href="${BASE}">${BASE}</a></p>
 <ul>
-${pages.map((p) => `<li><a href="${BASE}${p.slug}.md">${esc(p.title)}</a>: ${esc(p.description)} 〔カテゴリ: ${esc(p.tags.map(catLabel).join('、'))}〕</li>`).join('\n')}
+${pages.map((p) => `<li><a href="${BASE}ai/${p.slug}.md">${esc(p.title)}</a>: ${esc(p.description)} 〔カテゴリ: ${esc(p.tags.map(catLabel).join('、'))}〕</li>`).join('\n')}
 </ul>
 ${proof('toc.html', '後').filter(Boolean).map((l) => `<p>${esc(l)}</p>`).join('\n')}
 </body>
 </html>
 `;
-fs.writeFileSync(path.join(OUT, 'toc.html'), tocHtml);
+fs.writeFileSync(path.join(OUT, 'ai', 'index.html'), tocHtml);
 
 // 検証用: 目次に各ページの見出し (## の行) も載せた版。題名と説明だけでは、AI が答えのページを選べないことがあった
 // (16 回目の n3: 「共同編集」の答えが「アカウントとプラン」のページにあり、題名から選べなかった)。
 // 検証用の版の埋め草の見出し (「12. 額縁の設定」のように番号で始まるもの) は載せない
 const headingsOf = (p) => [...p.body.matchAll(/^##\s+(.+)$/gm)].map((m) => m[1].trim()).filter((h) => !/^\d+\.\s/.test(h));
-fs.writeFileSync(path.join(OUT, 'toc-h.html'), tocHtml
+fs.writeFileSync(path.join(OUT, 'ai', 'index-h.html'), tocHtml
   .replace(/<li><a href="([^"]+)">([^<]*)<\/a>: ([^<]*)<\/li>/g, (all, href) => {
     const p = pages.find((x) => href.endsWith(`/${x.slug}.md`));
     const hs = p ? headingsOf(p) : [];
