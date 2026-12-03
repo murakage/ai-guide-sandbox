@@ -64,6 +64,13 @@ function readPage(slug) {
   return { slug, title: meta.title ?? slug, description: meta.description ?? '', tags, body: m ? raw.slice(m[0].length) : raw };
 }
 const pages = ORDER.map(readPage);
+// 検証用: --desc <JSON> で、ページの説明 (description) を差し替える ({ "p01": "説明", ... })。
+// 説明の書き方の比較用 (20 回目: 問題を知らない人が書いた説明)
+const DESC_FILE = arg('--desc', '');
+if (DESC_FILE) {
+  const d = JSON.parse(fs.readFileSync(path.resolve(ROOT, DESC_FILE), 'utf8'));
+  for (const p of pages) if (d[p.slug]) p.description = d[p.slug];
+}
 
 // タグ (話題) の定義。label は利用者の言葉で書く (「AI に聞く」のチップにそのまま出る)
 const TAGS = JSON.parse(fs.readFileSync(path.join(CONTENT, 'tags.json'), 'utf8'));
@@ -314,6 +321,14 @@ fs.writeFileSync(path.join(OUT, 'ai', 'index-h.html'), tocHtml
   .replace(/<li><a href="([^"]+)">([^<]*)<\/a>: ([^<]*)<\/li>/g, (all, href) => {
     const p = pages.find((x) => href.endsWith(`/${x.slug}.md`));
     const hs = p ? headingsOf(p) : [];
+    return hs.length ? all.replace('</li>', ` 見出し: ${esc(hs.join(' / '))}</li>`) : all;
+  }));
+// 検証用: 見出しを全部 (埋め草の番号つきの見出しも) 載せた版。本物のページのように見出しが多い目次で、ページを選べるか (20 回目)
+const allHeadingsOf = (p) => [...p.body.matchAll(/^##\s+(.+)$/gm)].map((m) => m[1].trim().replace(/^\d+\.\s*/, ''));
+fs.writeFileSync(path.join(OUT, 'ai', 'index-hall.html'), tocHtml
+  .replace(/<li><a href="([^"]+)">([^<]*)<\/a>: ([^<]*)<\/li>/g, (all, href) => {
+    const p = pages.find((x) => href.endsWith(`/${x.slug}.md`));
+    const hs = p ? allHeadingsOf(p) : [];
     return hs.length ? all.replace('</li>', ` 見出し: ${esc(hs.join(' / '))}</li>`) : all;
   }));
 if (BUNDLES) fs.writeFileSync(path.join(OUT, 'llms-full.txt'), pages.map(pageBlock).join('\n---\n\n'));
