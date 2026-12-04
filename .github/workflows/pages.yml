@@ -58,6 +58,8 @@ jobs:
       # 最適解の上限ぎりぎりの見本 (/p50-e17/): 1 ページ約 50 KB × 47 ページ、目次 (見出し入り) 約 49 KB。合言葉なし (見て回る用)
       - run: node gen-pages.mjs 50000 --extra 17
       - run: node build.mjs --content content-p50-e17 --out public/p50-e17 --base "${{ steps.pages.outputs.base_url }}/p50-e17/"
+      # 同じ 47 ページの検証用 (合言葉あり、28 回目: 1 列の目次 ai/index.html と、カテゴリごとにまとめた目次 ai/index-group.html の比較)
+      - run: node build.mjs --content content-p50-e17 --out public/p50-e17v --base "${{ steps.pages.outputs.base_url }}/p50-e17v/" --proof-salt pages-a
       # ChatGPT の読み込みを試す小さなページ (サイトの一番上に置く)
       - run: cp test.html public/test.html
       - uses: actions/upload-pages-artifact@v3
