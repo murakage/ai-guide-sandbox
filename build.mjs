@@ -400,6 +400,23 @@ ${proof(proofKey, '後').filter(Boolean).map((l) => `<p>${esc(l)}</p>`).join('\n
 </html>
 `;
 fs.writeFileSync(path.join(OUT, 'ai', 'index.html'), groupToc('toc.html', true));
+// 入れ子の目次 (30 回目の検証用): 標準 (slim) と同じ中身で、各ページの見出しを 1 行にまとめず、ページの下に入れ子のリストで並べる。
+// 人にも読みやすい形が、AI にとっても良いかを比べる
+const nestEntry = (p) => {
+  const hs = allHeadingsOf(p);
+  return `<li><a href="${BASE}ai/${p.slug}.md">${esc(p.title)}</a>: ${esc(p.description)}${hs.length ? `\n<ul>\n${hs.map((h) => `<li>${esc(h)}</li>`).join('\n')}\n</ul>` : ''}</li>`;
+};
+fs.writeFileSync(path.join(OUT, 'ai', 'index-nest.html'), `${tocHead(`${SITE.name} ガイド (AI 向け)`)}
+<h1>${esc(SITE.name)} ガイド (AI 向けのトップ)</h1>
+<p>${esc(SITE.summary)}</p>
+${TAGS.map((t) => {
+  const ps = pages.filter((p) => p.slug !== 'index' && p.tags[0] === t.id);
+  return ps.length ? `<h2>${esc(t.label)} (${esc(t.hint)})</h2>\n<ul>\n${ps.map(nestEntry).join('\n')}\n</ul>` : '';
+}).filter(Boolean).join('\n')}
+${proof('index-nest.html', '後').filter(Boolean).map((l) => `<p>${esc(l)}</p>`).join('\n')}
+</body>
+</html>
+`);
 fs.writeFileSync(path.join(OUT, 'ai', 'index-group.html'), groupToc('index-group.html', false));
 for (const t of TAGS) {
   fs.writeFileSync(path.join(OUT, 'ai', `toc-${t.id}.html`), `${tocHead(`${SITE.name} ガイド: ${t.label} (AI 向け)`)}
