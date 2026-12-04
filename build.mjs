@@ -399,24 +399,33 @@ ${proof(proofKey, '後').filter(Boolean).map((l) => `<p>${esc(l)}</p>`).join('\n
 </body>
 </html>
 `;
-fs.writeFileSync(path.join(OUT, 'ai', 'index.html'), groupToc('toc.html', true));
-// 入れ子の目次 (30 回目の検証用): 標準 (slim) と同じ中身で、各ページの見出しを 1 行にまとめず、ページの下に入れ子のリストで並べる。
-// 人にも読みやすい形が、AI にとっても良いかを比べる
+// 見出しを 1 行にまとめた形 (29 回目〜30 回目 ① までの標準。記録の再現用)
+fs.writeFileSync(path.join(OUT, 'ai', 'index-line.html'), groupToc('toc.html', true));
+// 標準の目次 (2026-12-04〜): カテゴリごと・目次だけで、各ページの見出しを、ページの下に入れ子のリストで並べる。
+// 1 行にまとめた形より ChatGPT 8/8 対 7/8 (30 回目)。人にも読みやすい。代わりに目次が 2 割ほど大きくなる
 const nestEntry = (p) => {
   const hs = allHeadingsOf(p);
   return `<li><a href="${BASE}ai/${p.slug}.md">${esc(p.title)}</a>: ${esc(p.description)}${hs.length ? `\n<ul>\n${hs.map((h) => `<li>${esc(h)}</li>`).join('\n')}\n</ul>` : ''}</li>`;
 };
-fs.writeFileSync(path.join(OUT, 'ai', 'index-nest.html'), `${tocHead(`${SITE.name} ガイド (AI 向け)`)}
+const nestToc = (proofKey) => `${tocHead(`${SITE.name} ガイド (AI 向け)`)}
 <h1>${esc(SITE.name)} ガイド (AI 向けのトップ)</h1>
 <p>${esc(SITE.summary)}</p>
 ${TAGS.map((t) => {
   const ps = pages.filter((p) => p.slug !== 'index' && p.tags[0] === t.id);
   return ps.length ? `<h2>${esc(t.label)} (${esc(t.hint)})</h2>\n<ul>\n${ps.map(nestEntry).join('\n')}\n</ul>` : '';
 }).filter(Boolean).join('\n')}
-${proof('index-nest.html', '後').filter(Boolean).map((l) => `<p>${esc(l)}</p>`).join('\n')}
+${proof(proofKey, '後').filter(Boolean).map((l) => `<p>${esc(l)}</p>`).join('\n')}
 </body>
 </html>
-`);
+`;
+fs.writeFileSync(path.join(OUT, 'ai', 'index.html'), nestToc('toc.html'));
+// 30 回目 ② の記録の再現用 (標準と同じ中身。合言葉の名前だけ違う)
+fs.writeFileSync(path.join(OUT, 'ai', 'index-nest.html'), nestToc('index-nest.html'));
+// 目次の大きさを見張る。30 KB を超えたら知らせる (ChatGPT が最後まで読まなくなる。28 回目)
+{
+  const tocBytes = Buffer.byteLength(nestToc('toc.html'));
+  if (tocBytes > 30000) console.warn(`注意: AI 向けの目次 (ai/index.html) が ${(tocBytes / 1000).toFixed(1)} KB あります。目安の 30 KB を超えています`);
+}
 fs.writeFileSync(path.join(OUT, 'ai', 'index-group.html'), groupToc('index-group.html', false));
 for (const t of TAGS) {
   fs.writeFileSync(path.join(OUT, 'ai', `toc-${t.id}.html`), `${tocHead(`${SITE.name} ガイド: ${t.label} (AI 向け)`)}
