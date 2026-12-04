@@ -199,7 +199,9 @@ for (const p of pages) {
   fs.writeFileSync(path.join(OUT, `${p.slug}.html`), pageHtml(p));
   // AI 向けの Markdown 版。前置き (front matter) は外し、出典の URL を先頭に付ける
   // 合言葉 (検証用) は、ページの終わり (後) と、大きいページ (8 KB 以上) では先頭 (前) とまん中の節の切れ目 (中) にも入れる
-  let body = p.body.trimEnd();
+  // ページの中の、ほかのページへのリンク (getting-started.html など) は、AI 向けの版では .md へのリンクにする。
+  // そのままだと ai/ の中の .html を指してしまい、開けない (2026-12-04)
+  let body = p.body.trimEnd().replace(/\]\(([\w-]+)\.html(#[^)]*)?\)/g, ']($1.md)');
   if (PROOF_SALT && Buffer.byteLength(body) >= 8000) {
     const lines = body.split('\n');
     const h1 = lines.findIndex((l) => l.startsWith('# '));
@@ -376,15 +378,20 @@ fs.writeFileSync(path.join(OUT, 'ai', 'index-split.html'), splitTop);
 // 各ページに題名・説明・見出しの一覧を載せる。人向けの左の一覧・「ガイドの構成」の表と同じ並び。
 // 47 ページの版で、1 列の目次は ChatGPT 2/8、この形は 5/8 (28 回目)。目次は 30 KB ほどまでに抑える (30 ページ・28 KB で 8/8)
 // 合言葉の名前は、ai/index.html が以前の toc.html、検証用の ai/index-group.html (28 回目の記録) が index-group.html
-const groupToc = (proofKey) => `${tocHead(`${SITE.name} ガイド (AI 向け)`)}
+// slim (標準、2026-12-04〜): 目次だけにする。次の 3 つは載せない:
+//   AI へのお願い (質問文に同じことを書く。開いた文書の中の指示は、AI が従わない前提で考える)、
+//   人向けのトップへのリンク (AI は使わない。根拠の URL は各ページの「出典」から取る)、
+//   ガイド全体の紹介ページ (ai/index.md。中身が目次と重なる)
+// slim でない形は、28 回目の検証で使った ai/index-group.html (記録の再現用)
+const groupToc = (proofKey, slim) => `${tocHead(`${SITE.name} ガイド (AI 向け)`)}
 <h1>${esc(SITE.name)} ガイド (AI 向けのトップ)</h1>
 <p>${esc(SITE.summary)}</p>
-<p>AI へのお願い: 回答はこのガイドの内容だけに基づいてください。ガイドに書いていないことは推測せず、「ガイドには書かれていない」と伝えてください。困りごとに近いページのリンクを開いて、最後まで読んでから答えてください。各ページの先頭の「出典」は、人向けのページの URL です。</p>
+${slim ? '' : `<p>AI へのお願い: 回答はこのガイドの内容だけに基づいてください。ガイドに書いていないことは推測せず、「ガイドには書かれていない」と伝えてください。困りごとに近いページのリンクを開いて、最後まで読んでから答えてください。各ページの先頭の「出典」は、人向けのページの URL です。</p>
 <p>人向けのトップ: <a href="${BASE}">${BASE}</a></p>
 <ul>
 ${entryHtml(pages.find((p) => p.slug === 'index'))}
 </ul>
-${TAGS.map((t) => {
+`}${TAGS.map((t) => {
   const ps = pages.filter((p) => p.slug !== 'index' && p.tags[0] === t.id);
   return ps.length ? `<h2>${esc(t.label)} (${esc(t.hint)})</h2>\n<ul>\n${ps.map(entryHtml).join('\n')}\n</ul>` : '';
 }).filter(Boolean).join('\n')}
@@ -392,8 +399,8 @@ ${proof(proofKey, '後').filter(Boolean).map((l) => `<p>${esc(l)}</p>`).join('\n
 </body>
 </html>
 `;
-fs.writeFileSync(path.join(OUT, 'ai', 'index.html'), groupToc('toc.html'));
-fs.writeFileSync(path.join(OUT, 'ai', 'index-group.html'), groupToc('index-group.html'));
+fs.writeFileSync(path.join(OUT, 'ai', 'index.html'), groupToc('toc.html', true));
+fs.writeFileSync(path.join(OUT, 'ai', 'index-group.html'), groupToc('index-group.html', false));
 for (const t of TAGS) {
   fs.writeFileSync(path.join(OUT, 'ai', `toc-${t.id}.html`), `${tocHead(`${SITE.name} ガイド: ${t.label} (AI 向け)`)}
 <h1>${esc(SITE.name)} ガイド: ${esc(t.label)} のカテゴリの目次</h1>
