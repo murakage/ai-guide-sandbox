@@ -87,8 +87,8 @@ const TOC_MARK = /^<!-- ガイドの構成 \(自動\).*-->$/m;
 const cell = (s) => s.replace(/\|/g, '\\|');
 const guideTableMd = () => TAGS.map((t) => {
   const ps = pages.filter((p) => p.slug !== 'index' && p.tags[0] === t.id);
-  return ps.length ? [`### ${t.label}`, '', '| ページ | 内容 |', '| --- | --- |',
-    ...ps.map((p) => `| [${cell(p.title)}](${p.slug}.html) | ${cell(p.description)} |`), ''].join('\n') : '';
+  // 表ではなく箇条書きにする (ガイドは表を使わず文章で書く。2026-12-04)
+  return ps.length ? [`### ${t.label}`, '', ...ps.map((p) => `- [${cell(p.title)}](${p.slug}.html): ${p.description}`), ''].join('\n') : '';
 }).filter(Boolean).join('\n');
 for (const p of pages) if (TOC_MARK.test(p.body)) p.body = p.body.replace(TOC_MARK, guideTableMd().trimEnd());
 
