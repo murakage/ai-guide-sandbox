@@ -55,6 +55,9 @@ jobs:
       - run: for a in 10 50 90; do node gen-pages.mjs 200000 --at n2:0.$a; node build.mjs --content content-p200-n2at$a --out public/p200-n2at$a --base "${{ steps.pages.outputs.base_url }}/p200-n2at$a/" --proof-salt pages-a; done
       # ページが 100 以上のとき (25 回目): 決め手のないページを 97 足した 127 ページの版。目次は 10 KB 版で約 57 KB、50 KB 版で約 141 KB
       - run: for s in 10 50; do node gen-pages.mjs ${s}000 --extra 97; node build.mjs --content content-p$s-e97 --out public/p$s-e97 --base "${{ steps.pages.outputs.base_url }}/p$s-e97/" --proof-salt pages-a; done
+      # 最適解の上限ぎりぎりの見本 (/p50-e17/): 1 ページ約 50 KB × 47 ページ、目次 (見出し入り) 約 49 KB。合言葉なし (見て回る用)
+      - run: node gen-pages.mjs 50000 --extra 17
+      - run: node build.mjs --content content-p50-e17 --out public/p50-e17 --base "${{ steps.pages.outputs.base_url }}/p50-e17/"
       # ChatGPT の読み込みを試す小さなページ (サイトの一番上に置く)
       - run: cp test.html public/test.html
       - uses: actions/upload-pages-artifact@v3
