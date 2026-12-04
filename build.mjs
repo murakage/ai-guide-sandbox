@@ -8,7 +8,7 @@
 //
 // 原稿 1 つから、人向けのサイトと AI 向けのサイトを作る (2026-12-03〜)。手で直すのは原稿 (content/) だけ。
 // 作るもの:
-//   人向け: public/index.html      トップ (ガイドの案内: 全ページの題名・説明をカテゴリごとに)
+//   人向け: public/index.html      トップ (原稿の index.md。「ガイドの構成」の表は、全ページの題名・説明から自動で作る)
 //           public/<ページ>.html   各ページ (右上に「AI に聞く」メニュー)
 //   AI 向け: public/ai/index.html   トップ = 目次 (各ページの .md へのリンクを題名・説明・カテゴリつきで)
 //           public/ai/<ページ>.md  各ページの Markdown 版 (先頭に、人向けのページの URL を「出典」として書く)
@@ -80,6 +80,18 @@ for (const p of pages) {
   if (!p.tags.length) console.warn(`注意: ${p.slug}.md にタグがありません (どの束にも入りません)`);
 }
 
+// 「ガイドの構成」の表を原稿から作る。トップの原稿 (index.md) の「<!-- ガイドの構成 (自動) ... -->」の行を、
+// 全ページの題名 (人向けのページへのリンク) と説明の表 (カテゴリごと) に置き換える。人向けと AI 向けの両方に入る。
+// 以前は表を手で書いていたため、ページを足すと表から漏れた (2026-12-04)
+const TOC_MARK = /^<!-- ガイドの構成 \(自動\).*-->$/m;
+const cell = (s) => s.replace(/\|/g, '\\|');
+const guideTableMd = () => TAGS.map((t) => {
+  const ps = pages.filter((p) => p.slug !== 'index' && p.tags[0] === t.id);
+  return ps.length ? [`### ${t.label}`, '', '| ページ | 内容 |', '| --- | --- |',
+    ...ps.map((p) => `| [${cell(p.title)}](${p.slug}.html) | ${cell(p.description)} |`), ''].join('\n') : '';
+}).filter(Boolean).join('\n');
+for (const p of pages) if (TOC_MARK.test(p.body)) p.body = p.body.replace(TOC_MARK, guideTableMd().trimEnd());
+
 // ---------- 小さな Markdown 変換 (このガイドで使う書き方だけ) ----------
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 function inline(s) {
@@ -135,13 +147,6 @@ function toHtml(md) {
 }
 
 // ---------- ページの HTML ----------
-// 人向けのトップに置く、ガイドの案内 (全ページの題名・説明をカテゴリごとに)。AI 向けのトップ (ai/index.html) と同じ中身を人向けに
-function guideListHtml() {
-  return `<section class="guidelist"><h2 id="ガイドの一覧">ガイドの一覧</h2>${TAGS.map((t) => {
-    const ps = pages.filter((p) => p.slug !== 'index' && p.tags[0] === t.id);
-    return ps.length ? `<h3>${esc(t.label)}</h3><ul>${ps.map((p) => `<li><a href="${p.slug}.html">${esc(p.title)}</a><span>${esc(p.description)}</span></li>`).join('')}</ul>` : '';
-  }).join('')}</section>`;
-}
 function pageHtml(p) {
   const nav = pages.map((x) => `<a href="${x.slug}.html"${x.slug === p.slug ? ' class="current"' : ''}>${esc(x.title)}</a>`).join('');
   return `<!doctype html>
@@ -166,7 +171,7 @@ function pageHtml(p) {
       <a class="mdlink" href="ai/${p.slug}.md">AI 向けの版</a>
       <div class="askmenu" data-ask-page="ai/${p.slug}.md"></div>
     </div>
-    <article>${toHtml(p.body)}</article>${p.slug === 'index' ? guideListHtml() : ''}
+    <article>${toHtml(p.body)}</article>
   </main>
 </div>
 <script type="module">

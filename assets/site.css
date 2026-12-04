@@ -56,9 +56,3 @@ blockquote { margin: 1em 0; padding: 8px 14px; border-left: 4px solid var(--acce
   main { padding: 12px 16px 48px; }
 }
 
-/* 人向けのトップの「ガイドの一覧」(原稿から自動で作る。AI 向けのトップと同じ中身) */
-.guidelist h3 { margin: 20px 0 6px; font-size: 15px; }
-.guidelist ul { list-style: none; padding: 0; margin: 0; }
-.guidelist li { padding: 6px 0; border-bottom: 1px solid var(--line, #ddd); }
-.guidelist li a { font-weight: 700; }
-.guidelist li span { display: block; font-size: 13px; opacity: .75; }
