@@ -322,7 +322,7 @@
         <p class="one">「AI に聞く」の共通部品。ガイドサイトとアプリの両方が読み込むので、動きがそろう。</p>
         <ul>
           <li><code>AIS</code>: 対応する AI と開き方。ChatGPT は <code>chatgpt.com/?q=…</code>、Claude は <code>claude.ai/new?q=…</code> に質問文を入れて開く。AI を増やすときはここに 1 行足す。</li>
-          <li><code>pagePrompt</code> (ガイドのページ用) と <code>appPrompt</code> (アプリ用) が質問文を作る。書く URL は「この画面のページ」と「AI 向けのトップ ai/index.html」の 2 つだけ。根拠には、各ページの先頭の「出典」にある人向けのページの URL を添えてもらう。利用者にカテゴリは選ばせない (2026-12-03 から)。ChatGPT はテキストの目次 (llms.txt) の中の URL は開けないが、HTML のリンクならたどれるため (15 回目)。全ページの URL を並べる形は検証用の appPromptPages に残した。</li>
+          <li><code>pagePrompt</code> (ガイドのページ用) と <code>appPrompt</code> (アプリ用) が質問文を作る。書く URL は「この画面のページ」と「AI 向けのトップ ai/index.html」の 2 つだけ。根拠には、読んだ AI 向けのページ (.md) の URL を添えてもらう (2026-12-04 から。それまでは各ページの先頭の「出典」にある人向けの URL)。利用者にカテゴリは選ばせない (2026-12-03 から)。ChatGPT はテキストの目次 (llms.txt) の中の URL は開けないが、HTML のリンクならたどれるため (15 回目)。全ページの URL を並べる形は検証用の appPromptPages に残した。</li>
           <li>お願いは 4 つ: ガイドにないことは推測しない・根拠の URL を添える・「書かれていない」と言う前に目次から近いページを実際に開いて最後まで読む (開いていないものを「確認した」と書かない)・最後に開いた URL を全部挙げる。続けて聞かれても毎回調べ直す。困りごとがあいまいで答えが決まらないときは、答える前に選択肢つきの質問を 1 つだけする (会話形式。2026-12-03 から)。</li>
           <li><code>loadPages</code>: <code>pages.json</code> を読む (検証用の版かどうかの判定に使う)。押してから待つと新しいタブを開かせてもらえないことがあるので、先に読んでおく。</li>
           <li><code>openInAi</code>: 質問文をクリップボードにも写してから、新しいタブで AI を開く (質問文が入らなかったときに貼れるように)。</li>
@@ -346,7 +346,7 @@
         <p class="one">原稿から公開用のフォルダ <code>public/</code> を作る Node のスクリプト。外部のパッケージは使わない。</p>
         <ul>
           <li>原稿を決まった順に読み、先頭の title・description と本文に分ける。</li>
-          <li>ページごとに 2 つ作る: 人向けの <code>○○.html</code> (サイドバーと「AI に聞く」つき) と、AI 向けの <code>○○.md</code> (先頭に出典の URL を 1 行付ける)。</li>
+          <li>ページごとに 2 つ作る: 人向けの <code>○○.html</code> (サイドバーと「AI に聞く」つき) と、AI 向けの <code>○○.md</code> (2026-12-04 から「出典」の行は付けない)。</li>
           <li>原稿 1 つから、人向けのサイト (ルート。トップの <code>index.html</code> に全ページの案内をカテゴリごとに) と、AI 向けのサイト (<code>ai/</code>。トップの <code>ai/index.html</code> = 各ページの .md へのリンクを、カテゴリごとにまとめて、題名・説明と、その下に見出しの一覧を入れ子で並べた HTML の目次。目次以外のもの (AI へのお願いなど) は載せない (2026-12-04 から。目次は 30 KB ほどまでに抑える)、各ページの <code>ai/&lt;ページ&gt;.md</code>) を作る (2026-12-03 から)。ほかに <code>llms.txt</code> (同じ目次のテキスト版。ほかの AI 向け)、<code>pages.json</code> (ページの一覧) を作る。</li>
           <li>カテゴリは tags.json に無いものを書くと止まる。検証用の版だけは <code>--bundles</code> で、カテゴリごとのまとめ (<code>tags/</code>) と全文 (<code>llms-full.txt</code>) も作る (3〜11 回目の記録の再現用)。</li>
           <li><code>assets/</code> と <code>app/</code> を写し、<code>.nojekyll</code> を置く (Pages が .md を勝手に変換しないように)。</li>
