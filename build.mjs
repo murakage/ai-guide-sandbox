@@ -148,7 +148,11 @@ function toHtml(md) {
 
 // ---------- ページの HTML ----------
 function pageHtml(p) {
-  const nav = pages.map((x) => `<a href="${x.slug}.html"${x.slug === p.slug ? ' class="current"' : ''}>${esc(x.title)}</a>`).join('');
+  // 左の一覧は、トップとカテゴリ (大見出し) だけ。カテゴリはトップの「ガイドの構成」の表の、そのカテゴリの見出しへ飛ぶ。
+  // 全ページを並べると、ページが増えたとき長くなりすぎるため (2026-12-04)。今いるページのカテゴリに印を付ける
+  const nav = [`<a href="index.html"${p.slug === 'index' ? ' class="current"' : ''}>トップ</a>`,
+    ...TAGS.filter((t) => pages.some((x) => x.slug !== 'index' && x.tags[0] === t.id))
+      .map((t) => `<a href="index.html#${encodeURIComponent(headingId(t.label))}"${p.slug !== 'index' && p.tags[0] === t.id ? ' class="current"' : ''}>${esc(t.label)}</a>`)].join('');
   return `<!doctype html>
 <html lang="ja">
 <head>
