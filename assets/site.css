@@ -20,6 +20,11 @@ a { color: var(--accent); }
 .side a { color: var(--fg); text-decoration: none; padding: 5px 10px; border-radius: 6px; }
 .side a.current { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .side hr { border: 0; border-top: 1px solid var(--line); width: 100%; }
+/* 左の一覧の階層: カテゴリ (大見出し) → ページ */
+.side details { margin-top: 2px; }
+.side summary { cursor: pointer; padding: 5px 10px; border-radius: 6px; font-weight: 600; }
+.side summary:hover { background: var(--accent-soft); }
+.side details a { display: block; padding-left: 24px; font-size: 13px; }
 main { flex: 1; min-width: 0; padding: 16px 28px 60px; }
 .pagebar { display: flex; justify-content: flex-end; align-items: center; gap: 12px; }
 .mdlink { font-size: 13px; color: var(--muted); }
@@ -53,6 +58,7 @@ blockquote { margin: 1em 0; padding: 8px 14px; border-left: 4px solid var(--acce
   .layout { flex-direction: column; }
   .side { width: auto; flex-direction: row; flex-wrap: wrap; padding: 10px 16px; border-bottom: 1px solid var(--line); }
   .side hr { display: none; }
+  .side details[open] { flex-basis: 100%; }
   main { padding: 12px 16px 48px; }
 }
 
