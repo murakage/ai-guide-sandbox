@@ -405,9 +405,19 @@ ${proof(proofKey, '後').filter(Boolean).map((l) => `<p>${esc(l)}</p>`).join('\n
 fs.writeFileSync(path.join(OUT, 'ai', 'index-line.html'), groupToc('toc.html', true));
 // 標準の目次 (2026-12-04〜): カテゴリごと・目次だけで、各ページの見出しを、ページの下に入れ子のリストで並べる。
 // 1 行にまとめた形より ChatGPT 8/8 対 7/8 (30 回目)。人にも読みやすい。代わりに目次が 2 割ほど大きくなる
+// 31 回目 (目次のサイズとリンクの数の切り分け) の検証用: --toc-sum を付けると、架空のページの番号つきの見出し (「1. 台座の設定」など) の横に、
+// その節の最初の 1 文を足して、リンクの数を変えずに目次だけを大きくする。答えの入った節 (番号なし) には足さないので、正解の手がかりは増えない
+const TOC_SUM = process.argv.includes('--toc-sum');
+const TOC_SUM_MAX = Number(arg('--toc-sum-max', Infinity)); // 1 ページに足す文の数の上限 (目次の大きさを合わせる用)
+const sumOf = (p) => {
+  const out = new Map();
+  for (const m of p.body.matchAll(/^#{2,3}\s+\d+\.\s*(.+)\n+([^\n#|-][^\n]*)/gm)) if (out.size < TOC_SUM_MAX) out.set(m[1].trim(), m[2].split('。')[0] + '。');
+  return out;
+};
 const nestEntry = (p) => {
   const hs = allHeadingsOf(p);
-  return `<li><a href="${BASE}ai/${p.slug}.md">${esc(p.title)}</a>: ${esc(p.description)}${hs.length ? `\n<ul>\n${hs.map((h) => `<li>${esc(h)}</li>`).join('\n')}\n</ul>` : ''}</li>`;
+  const sum = TOC_SUM ? sumOf(p) : new Map();
+  return `<li><a href="${BASE}ai/${p.slug}.md">${esc(p.title)}</a>: ${esc(p.description)}${hs.length ? `\n<ul>\n${hs.map((h) => `<li>${esc(h)}${sum.has(h) ? `: ${esc(sum.get(h))}` : ''}</li>`).join('\n')}\n</ul>` : ''}</li>`;
 };
 const nestToc = (proofKey) => `${tocHead(`${SITE.name} ガイド (AI 向け)`)}
 <h1>${esc(SITE.name)} ガイド (AI 向けのトップ)</h1>
