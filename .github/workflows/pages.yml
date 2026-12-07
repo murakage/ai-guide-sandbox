@@ -62,7 +62,7 @@ jobs:
       - run: node build.mjs --content content-p50-e17 --out public/p50-e17v --base "${{ steps.pages.outputs.base_url }}/p50-e17v/" --proof-salt pages-a
       # 目次のサイズとリンクの数の切り分け (31 回目): 30 ページ版 (/p30/、リンク 29・目次 約 23 KB) の目次の見出しに、架空の節の最初の 1 文を足して約 53 KB にした版。
       # リンクの数は /p30/ と同じで、目次の大きさは 127 ページ版 (/p10-e97/、リンク 126・約 53 KB) と同じ
-      - run: node build.mjs --content content-p30 --out public/p30-sum --base "${{ steps.pages.outputs.base_url }}/p30-sum/" --proof-salt pages-a --toc-sum --toc-sum-max 10
+      - run: node build.mjs --content content-p30 --out public/p30-sum --base "${{ steps.pages.outputs.base_url }}/p30-sum/" --proof-salt pages-a --toc-sum --toc-sum-max 12
       # ChatGPT の読み込みを試す小さなページ (サイトの一番上に置く)
       - run: cp test.html public/test.html
       - uses: actions/upload-pages-artifact@v3
