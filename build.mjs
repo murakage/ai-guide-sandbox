@@ -1,8 +1,8 @@
 // content/*.md (情報源) から公開用のサイトを public/ に作る。依存なし。
-//   node build.mjs                       … ローカル確認用 (llms.txt の URL が http://localhost:8090/ になる)
+//   node build.mjs                       … ローカル確認用 (目次などの URL が http://localhost:8090/ になる)
 //   node build.mjs --base https://<ユーザー>.github.io/<リポジトリ>/   … 公開用
 //   node build.mjs --content content-big --out public/big --base <公開の URL>/big/   … 10 倍版 (原稿は gen-big.mjs が作る)
-//   --bundles            … 検証用: カテゴリごとのまとめ (tags/) と全文 (llms-full.txt) も作る。標準のガイドでは作らない
+//   --bundles            … 検証用: カテゴリごとのまとめ (tags/)・目次のテキスト版 (llms.txt)・全文 (llms-full.txt) も作る。標準のガイドでは作らない
 //   --bundle-max 50000   … まとめ 1 つの上限 (バイト)。既定は 200000 (--bundles のときだけ)
 //   --proof-salt <文字列> [--proof-map <ファイル>]   … 検証用の合言葉を入れる。答え合わせの一覧は --proof-map に書く
 //
@@ -12,9 +12,10 @@
 //           public/<ページ>.html   各ページ (右上に「AI に聞く」メニュー)
 //   AI 向け: public/ai/index.html   トップ = 目次 (各ページの .md へのリンクを題名・説明・カテゴリつきで)
 //           public/ai/<ページ>.md  各ページの Markdown 版 (「出典」の行は付けない。根拠の URL はこの .md 自身。2026-12-04)
-//           public/llms.txt        目次のテキスト版 (ほかの AI 向け。ChatGPT はこの中の URL を開けない)
 //   public/pages.json      ページの一覧 (題名・説明・カテゴリ)
-//   (--bundles のときだけ) public/tags/ カテゴリごとのまとめ、public/llms-full.txt 全文
+//   (--bundles のときだけ) public/tags/ カテゴリごとのまとめ、public/llms.txt 目次のテキスト版、public/llms-full.txt 全文
+//     llms.txt は 2026-12-07 から標準では作らない。ChatGPT はこの中の URL を開けず (15 回目)、質問文は ai/index.html を渡すため。
+//     束の形の質問文 (pagePromptBundles・appPromptBundles) が llms.txt を書くので、検証用の版だけに残す
 //   public/app/            ダミーのアプリ (app/ をそのまま写す)
 //   public/assets/         共通の CSS と「AI に聞く」の部品
 import fs from 'node:fs';
@@ -48,7 +49,7 @@ const SITE = {
   name: 'ハコニワ Studio',
   summary: '写真や動画を飾った「展示ルーム」を作って Web で公開するツールの利用者ガイド (AI 経由の案内を試すための架空のアプリ)。',
 };
-// サイドバーと llms.txt に並べる順番。原稿のフォルダに order.json があればそれを使う (10 倍版)
+// サイドバーと目次に並べる順番。原稿のフォルダに order.json があればそれを使う (10 倍版)
 const ORDER_FILE = path.join(CONTENT, 'order.json');
 const ORDER = fs.existsSync(ORDER_FILE)
   ? JSON.parse(fs.readFileSync(ORDER_FILE, 'utf8'))
@@ -292,7 +293,8 @@ for (const t of BUNDLES ? TAGS : []) {
 if (BUNDLES) fs.writeFileSync(path.join(OUT, 'tags', 'index.json'), JSON.stringify({ proof: !!PROOF_SALT, tags: tagIndex }, null, 1));
 const catLabel = (id) => TAGS.find((t) => t.id === id)?.label ?? id;
 
-const llms = [
+// 目次のテキスト版 (llms.txt)。検証用の版 (--bundles) だけで作る
+if (BUNDLES) fs.writeFileSync(path.join(OUT, 'llms.txt'), [
   `# ${SITE.name}`,
   '',
   `> ${SITE.summary}`,
@@ -301,10 +303,9 @@ const llms = [
   '',
   '## ガイド',
   '',
-  // 標準では、各ページのカテゴリも添える (どのページを開くか決める手がかり)
-  ...pages.map((p) => `- [${p.title}](${BASE}ai/${p.slug}.md): ${p.description}${BUNDLES ? '' : ` 〔カテゴリ: ${p.tags.map(catLabel).join('、')}〕`}`),
+  ...pages.map((p) => `- [${p.title}](${BASE}ai/${p.slug}.md): ${p.description}`),
   '',
-  ...(!BUNDLES ? [] : ['## 話題ごとのまとめ',
+  '## 話題ごとのまとめ',
   '',
   '同じ話題のページを 1 つにつなげたもの。どのページか分からないときは、合う話題のまとめを読んでください。',
   '',
@@ -313,13 +314,12 @@ const llms = [
   '',
   '## Optional',
   '',
-  `- [全文](${BASE}llms-full.txt): 全ページを 1 つにつなげたもの`]),
+  `- [全文](${BASE}llms-full.txt): 全ページを 1 つにつなげたもの`,
   ...proof('llms.txt', '後'),
   '',
-].join('\n');
-fs.writeFileSync(path.join(OUT, 'llms.txt'), llms);
+].join('\n'));
 
-// AI 向けのトップ (ai/index.html) = HTML の目次。llms.txt と同じ中身を、クリックできる <a> のリンクにしたもの。
+// AI 向けのトップ (ai/index.html) = HTML の目次。各ページの .md へのクリックできる <a> のリンクを並べたもの。
 // ChatGPT はテキストの中の URL はたどれないが、HTML のリンクならたどれた (15 回目)。
 // 合言葉の名前は以前の toc.html のまま (検証の記録と同じ合言葉になるように)
 const tocHtml = `<!doctype html>

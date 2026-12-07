@@ -153,7 +153,7 @@
         <text class="grp-t" x="52" y="441">組み立てと公開の仕組み</text>
         <rect class="box" x="52" y="450" width="300" height="40" rx="7"/>
         <text class="f-t" x="64" y="467">build.mjs</text>
-        <text class="b-s" x="64" y="483">原稿 → HTML ・ .md ・ llms.txt ・ ページの一覧を作る</text>
+        <text class="b-s" x="64" y="483">原稿 → HTML ・ 目次 ・ .md ・ ページの一覧を作る</text>
         <rect class="box" x="52" y="498" width="300" height="40" rx="7"/>
         <text class="f-t" x="64" y="515">.github/workflows/pages.yml</text>
         <text class="b-s" x="64" y="531">push のたびに組み立てて公開する手順</text>
@@ -206,7 +206,7 @@
         <rect class="box key" x="465" y="514" width="280" height="64" rx="8"/>
         <text class="b-t" x="477" y="534">AI 向けファイル (原稿から作る)</text>
         <text class="b-s" x="477" y="552">ai/index.html (目次) ・ ai/&lt;ページ&gt;.md × 7</text>
-        <text class="b-s" x="477" y="568">1 つ 50 KB まで ・ llms.txt ・ pages.json</text>
+        <text class="b-s" x="477" y="568">1 つ 50 KB まで ・ pages.json (ページの一覧)</text>
 
         <path class="ln" d="M465 260 H450 V546 H463" marker-end="url(#a)"/>
         <path class="ln" d="M450 358 H463" marker-end="url(#a)"/>
@@ -298,7 +298,7 @@
         <p class="one">情報源。架空のアプリ「ハコニワ Studio」のガイドを Markdown で書いたもの。開発者が直すのはここだけ。</p>
         <ul>
           <li>7 ページ: index (はじめに)・getting-started・works-list (作品一覧)・editor (編集画面)・publish (公開設定)・troubleshooting (つまずき)・terminology (用語集)。</li>
-          <li>各ファイルの先頭に <code>title</code> と <code>description</code> を書く。description は llms.txt の目次の説明文になる。</li>
+          <li>各ファイルの先頭に <code>title</code> と <code>description</code> を書く。description は AI 向けの目次 (ai/index.html) の説明文になる。</li>
           <li>先頭の <code>tags:</code> に、そのページのカテゴリを書く (例 <code>tags: media, look</code>。1 ページが複数のカテゴリに入ってよい)。カテゴリの一覧は <code>content/tags.json</code> にあり、名前は利用者の言葉で 6 つ (はじめる・アカウント／展示ルームの作成・削除／写真・動画／見た目・部品の設定／公開・共有／うまくいかない)。</li>
           <li>AI がガイドを読んだかを確かめるため、架空の「決め手」を入れてある (例: 動画の変換は最大 20 分、無料プランは 30 個でゴミ箱も数える、公開パスは 6 桁)。</li>
         </ul>
@@ -347,8 +347,8 @@
         <ul>
           <li>原稿を決まった順に読み、先頭の title・description と本文に分ける。</li>
           <li>ページごとに 2 つ作る: 人向けの <code>○○.html</code> (サイドバーと「AI に聞く」つき) と、AI 向けの <code>○○.md</code> (2026-12-04 から「出典」の行は付けない)。</li>
-          <li>原稿 1 つから、人向けのサイト (ルート。トップの <code>index.html</code> に全ページの案内をカテゴリごとに) と、AI 向けのサイト (<code>ai/</code>。トップの <code>ai/index.html</code> = 各ページの .md へのリンクを、カテゴリごとにまとめて、題名・説明と、その下に見出しの一覧を入れ子で並べた HTML の目次。目次以外のもの (AI へのお願いなど) は載せない (2026-12-04 から。目次もページも 1 つ 50 KB まで。2026-12-07 から)、各ページの <code>ai/&lt;ページ&gt;.md</code>) を作る (2026-12-03 から)。ほかに <code>llms.txt</code> (同じ目次のテキスト版。ほかの AI 向け)、<code>pages.json</code> (ページの一覧) を作る。</li>
-          <li>カテゴリは tags.json に無いものを書くと止まる。検証用の版だけは <code>--bundles</code> で、カテゴリごとのまとめ (<code>tags/</code>) と全文 (<code>llms-full.txt</code>) も作る (3〜11 回目の記録の再現用)。</li>
+          <li>原稿 1 つから、人向けのサイト (ルート。トップの <code>index.html</code> に全ページの案内をカテゴリごとに) と、AI 向けのサイト (<code>ai/</code>。トップの <code>ai/index.html</code> = 各ページの .md へのリンクを、カテゴリごとにまとめて、題名・説明と、その下に見出しの一覧を入れ子で並べた HTML の目次。目次以外のもの (AI へのお願いなど) は載せない (2026-12-04 から。目次もページも 1 つ 50 KB まで。2026-12-07 から)、各ページの <code>ai/&lt;ページ&gt;.md</code>) を作る (2026-12-03 から)。ほかに <code>pages.json</code> (ページの一覧) を作る。目次のテキスト版 <code>llms.txt</code> は 2026-12-07 から作らない (ChatGPT はこの中の URL を開けず、質問文は ai/index.html を渡すため)。</li>
+          <li>カテゴリは tags.json に無いものを書くと止まる。検証用の版だけは <code>--bundles</code> で、カテゴリごとのまとめ (<code>tags/</code>)・<code>llms.txt</code>・全文 (<code>llms-full.txt</code>) も作る (3〜11 回目の記録の再現用)。</li>
           <li><code>assets/</code> と <code>app/</code> を写し、<code>.nojekyll</code> を置く (Pages が .md を勝手に変換しないように)。</li>
           <li><code>--base</code> で URL の頭を決める。手元では <code>http://localhost:8090/</code>、Actions では Pages の URL を渡す。</li>
         </ul>

@@ -24,7 +24,7 @@ jobs:
           node-version: 22
       - id: pages
         uses: actions/configure-pages@v5
-      # llms.txt などに書く URL を、公開先の URL にする。標準のガイドは、まとめ (tags/) と全文 (llms-full.txt) を作らない
+      # 目次などに書く URL を、公開先の URL にする。標準のガイドは、まとめ (tags/)・llms.txt・全文 (llms-full.txt) を作らない
       - run: node build.mjs --base "${{ steps.pages.outputs.base_url }}/"
       # 10 倍版 (全文 約 2.35 MB) を /big/ に作る。原稿は毎回ここで作り直す。検証用の版は --bundles でまとめと全文も作る (3〜11 回目の記録の再現用)
       - run: node gen-big.mjs

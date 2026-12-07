@@ -137,6 +137,7 @@ const REST_LEAD = [
   '上のガイドに答えが無いときは、「ガイドには書かれていない」と答える前に、次のほかのページから、題名が困りごとに近いものを実際に開いて、最後まで読んでください。開いていないページを「確認した」と書かないでください。',
   '続けて質問されたときも、前の答えや記憶に頼らず、毎回このガイドで調べ直してください。',
 ];
+// 「ガイド全体の目次」の llms.txt は、2026-12-07 から検証用の版 (--bundles) にしか無い (標準と /p*/ では開けない)
 export function appPromptPages({ screen, trouble, pageFile, allPages = [], chosenIds = [] }) {
   const here = pageFile.replace(/\.md$/, '');
   const chosen = allPages.filter((p) => p.slug !== here && p.tags.some((t) => chosenIds.includes(t)));
