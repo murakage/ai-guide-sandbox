@@ -205,8 +205,8 @@
         <text class="b-s" x="477" y="492">index.html など 7 ページ (原稿から変換)</text>
         <rect class="box key" x="465" y="514" width="280" height="64" rx="8"/>
         <text class="b-t" x="477" y="534">AI 向けファイル (原稿から作る)</text>
-        <text class="b-s" x="477" y="552">index.md など 7 ページ ・ llms.txt (目次)</text>
-        <text class="b-s" x="477" y="568">pages.json (ページの一覧)</text>
+        <text class="b-s" x="477" y="552">ai/index.html (目次) ・ ai/&lt;ページ&gt;.md × 7</text>
+        <text class="b-s" x="477" y="568">1 つ 50 KB まで ・ llms.txt ・ pages.json</text>
 
         <path class="ln" d="M465 260 H450 V546 H463" marker-end="url(#a)"/>
         <path class="ln" d="M450 358 H463" marker-end="url(#a)"/>
@@ -242,7 +242,7 @@
         <path class="ln fut" d="M993 570 V657 H747" marker-end="url(#af)"/>
         <text class="lbl fut" x="870" y="649" text-anchor="middle">ツールで探す</text>
       </svg>
-      <figcaption>左の 4 つのまとまりはリポジトリに入るが、Pages に載るのは「原稿」から作ったものと「コード」だけ。push すると GitHub Actions が build.mjs を動かし、原稿を人向けの HTML と AI 向けのファイルに作り直す。利用者が「AI に聞く」を押すと AI アプリが開き、AI が緑の線のとおり AI 向けファイルを読みに行って答える。点線の MCP サーバーは今後の段階で、同じ原稿から作る。Actions は同じ仕組みで、大きさを試すための 10 倍版 (/big/・/big-100k/・/big-50k/) も作る。</figcaption>
+      <figcaption>左の 4 つのまとまりはリポジトリに入るが、Pages に載るのは「原稿」から作ったものと「コード」だけ。push すると GitHub Actions が build.mjs を動かし、原稿を人向けの HTML と AI 向けのファイルに作り直す。利用者が「AI に聞く」を押すと AI アプリが開き、AI が緑の線のとおり AI 向けファイルを読みに行って答える。点線の MCP サーバーは今後の段階で、同じ原稿から作る。Actions は同じ仕組みで、検証用の版 (10 倍版の /big/ など、30 ページ版の /p30/・/p10-e97/・/p30-sum/ など) も作る。</figcaption>
     </figure>
   </section>
 
@@ -358,7 +358,7 @@
         <p class="one">GitHub Actions への指示書。main に push するたびに自動で動く。</p>
         <ul>
           <li>手順: リポジトリを取り出す → Node を用意 → Pages の URL を調べる → <code>build.mjs --base &lt;Pages の URL&gt;</code> → <code>public/</code> を Pages に置く。</li>
-          <li>続けて gen-big.mjs で 10 倍版の原稿を作り、検証用の版 (/big/ など、まとめ入り) を同じ build.mjs で作る。</li>
+          <li>続けて検証用の版を同じ build.mjs で作る。gen-big.mjs の 10 倍版 (/big/ など、まとめ入り。3〜11 回目) と、gen-pages.mjs の 30 ページ版 (/p5/〜/p200/・/p10-e97/・/p30-sum/ など。12〜31 回目)。</li>
           <li>人が手でサイトを作ったりアップロードしたりする作業はない。</li>
         </ul>
       </article>
@@ -369,6 +369,15 @@
           <li>content/ の 7 ページに、架空の「部品リファレンス」215 ページを足す。乱数の種を固定してあり、毎回同じ中身になる。</li>
           <li>全文の 10%・50%・95% の位置に決め手を 1 つずつ埋める (ref-022 月光・ref-109 自動再生・ref-206 訪問者カウンター)。</li>
           <li>各ページにカテゴリを付ける。決め手のページは中身に合うカテゴリ、ほかはページ番号で順に回す。<code>content-big/</code> は git に入れない。</li>
+        </ul>
+      </article>
+      <article class="card">
+        <header><code>gen-pages.mjs</code><span class="tag">それ自体は載らない</span></header>
+        <p class="one">今の方式 (目次 + ページ単位) を試すための原稿を作る。content/ の 7 ページに架空のページ 23 個を足した 30 ページで、1 ページの大きさを指定できる (例 <code>node gen-pages.mjs 30000</code> → <code>content-p30/</code>)。</p>
+        <ul>
+          <li>決め手は 6 つと、2 ページにまたがる n3。ページの前・中・後ろに置き、選んでいないカテゴリのページにも入れる。</li>
+          <li><code>--extra</code> で決め手のないページを足せる (例 <code>--extra 97</code> → 120 ページ・リンク 126 の目次)。</li>
+          <li>build.mjs の <code>--proof-salt</code> で各ページに合言葉を入れ、AI が本当にそのページを開いたかを確かめる。</li>
         </ul>
       </article>
     </div>
@@ -421,12 +430,13 @@
 
   <section aria-labelledby="h-res">
     <h2 id="h-res">検証の結果</h2>
-    <p class="lead">最新は 7 回目: 10 倍の大きさのガイド (約 2.35 MB) で、カテゴリの束と 2 段の質問文を使った版。どの問いも 1 回ずつしか試していないので、本番の前に繰り返して確かめる。</p>
+    <p class="lead">最新は 31 回目 (2026-12-07): 今の方式 (HTML の目次 ai/index.html + ページ単位の .md) で、目次の大きさとリンクの数が効くかを ChatGPT で確かめた。8 問を 3 回ずつ。この結果から、ページも目次も上限を 50 KB にそろえた。</p>
     <div class="result">
-      <div class="pt"><h3>Claude (7 回目)</h3><div class="score">4 <small>/ 4 正解</small></div><p>選んだカテゴリに無い答えも、下の段の束を開いて見つけた。開いていないものは「開いていない」と正直に書いた。</p></div>
-      <div class="pt"><h3>ChatGPT (7 回目・ログイン)</h3><div class="score">4 <small>/ 4 正解</small></div><p>「書かれていない」と言う前に下の段を開くよう書いたら、選んでいないカテゴリの答え (b3) にも届いた。</p></div>
-      <div class="pt"><h3>1〜7 回目の全部</h3><div class="score">0 <small>件の作り話</small></div><p>答えに届かないときも推測はせず「書かれていない」と答えた。ただし ChatGPT は、開いていない束を「確認した」と言うことがあった。</p></div>
+      <div class="pt"><h3>目次 24 KB・リンク 29 (/p30/)</h3><div class="score">24 <small>/ 24 正解</small></div><p>今の標準の形。取りこぼしなし。</p></div>
+      <div class="pt"><h3>目次 59 KB・リンク 126 (/p10-e97/)</h3><div class="score">24 <small>/ 24 正解</small></div><p>リンクを 4 倍にしても落ちなかった。リンクの数は効かない。</p></div>
+      <div class="pt"><h3>目次 59 KB・リンク 29 (/p30-sum/)</h3><div class="score">22 <small>/ 24 正解</small></div><p>見出しに節の最初の 1 文を足して大きくした版。2 ページにまたがる n3 が 2 回だけ一部正解で、作り話の合言葉が 1 つあった。手がかりにならない文で目次を膨らませると、少し外れやすい (推測)。60 KB を超える目次は試していない。</p></div>
     </div>
+    <p class="lead">下の表は、カテゴリの束で渡していたころ (1〜7 回目) の記録。8〜30 回目の記録は findings-48h.html と記録ページにある。</p>
 
     <div class="tablewrap">
       <table>
