@@ -245,6 +245,8 @@ const BUNDLE_TOC = process.argv.includes('--bundle-toc');
 function pageBlock(p) { return `<!-- ページ: ${BASE}ai/${p.slug}.md -->\n${p.body.trim()}\n`; }
 
 const BUNDLES = process.argv.includes('--bundles');
+// --llms: 目次のテキスト版 (llms.txt) を、まとめ (束) の節なしで作る (32 回目の取り直し: HTML の目次との比較用)
+const LLMS = process.argv.includes('--llms');
 const tagIndex = [];
 if (BUNDLES) fs.mkdirSync(path.join(OUT, 'tags'));
 for (const t of BUNDLES ? TAGS : []) {
@@ -294,7 +296,7 @@ if (BUNDLES) fs.writeFileSync(path.join(OUT, 'tags', 'index.json'), JSON.stringi
 const catLabel = (id) => TAGS.find((t) => t.id === id)?.label ?? id;
 
 // 目次のテキスト版 (llms.txt)。検証用の版 (--bundles) だけで作る
-if (BUNDLES) fs.writeFileSync(path.join(OUT, 'llms.txt'), [
+if (BUNDLES || LLMS) fs.writeFileSync(path.join(OUT, 'llms.txt'), [
   `# ${SITE.name}`,
   '',
   `> ${SITE.summary}`,
@@ -305,7 +307,7 @@ if (BUNDLES) fs.writeFileSync(path.join(OUT, 'llms.txt'), [
   '',
   ...pages.map((p) => `- [${p.title}](${BASE}ai/${p.slug}.md): ${p.description}`),
   '',
-  '## 話題ごとのまとめ',
+  ...(!BUNDLES ? [] : ['## 話題ごとのまとめ',
   '',
   '同じ話題のページを 1 つにつなげたもの。どのページか分からないときは、合う話題のまとめを読んでください。',
   '',
@@ -314,7 +316,7 @@ if (BUNDLES) fs.writeFileSync(path.join(OUT, 'llms.txt'), [
   '',
   '## Optional',
   '',
-  `- [全文](${BASE}llms-full.txt): 全ページを 1 つにつなげたもの`,
+  `- [全文](${BASE}llms-full.txt): 全ページを 1 つにつなげたもの`]),
   ...proof('llms.txt', '後'),
   '',
 ].join('\n'));
@@ -425,8 +427,16 @@ const sumOf = (p) => {
   for (const m of p.body.matchAll(/^#{2,3}\s+\d+\.\s*(.+)\n+([^\n#|-][^\n]*)/gm)) if (out.size < TOC_SUM_MAX) out.set(m[1].trim(), m[2].split('。')[0] + '。');
   return out;
 };
+// --toc-h-max <数>: 目次に載せる番号つきの見出し (検証用の版の埋め草) を、1 ページにつき先頭の <数> 個までにする。
+// 答えの入った節 (番号なし) は必ず載せる。32 回目の取り直しで、ページの大きさだけを変え、目次の大きさをそろえるため
+const TOC_H_MAX = Number(arg('--toc-h-max', Infinity));
+const tocHeadingsOf = (p) => {
+  let n = 0;
+  return [...p.body.matchAll(/^#{2,3}\s+(.+)$/gm)].map((m) => m[1].trim())
+    .filter((h) => !/^\d+\.\s/.test(h) || n++ < TOC_H_MAX).map((h) => h.replace(/^\d+\.\s*/, ''));
+};
 const nestEntry = (p) => {
-  const hs = allHeadingsOf(p);
+  const hs = tocHeadingsOf(p);
   const sum = TOC_SUM ? sumOf(p) : new Map();
   return `<li><a href="${BASE}ai/${p.slug}.md">${esc(p.title)}</a>: ${esc(p.description)}${hs.length ? `\n<ul>\n${hs.map((h) => `<li>${esc(h)}${sum.has(h) ? `: ${esc(sum.get(h))}` : ''}</li>`).join('\n')}\n</ul>` : ''}</li>`;
 };
@@ -442,6 +452,32 @@ ${proof(proofKey, '後').filter(Boolean).map((l) => `<p>${esc(l)}</p>`).join('\n
 </html>
 `;
 fs.writeFileSync(path.join(OUT, 'ai', 'index.html'), nestToc('toc.html'));
+// 32 回目の取り直し (標準から 1 か所だけ変えた目次):
+//   index-noh.html = カテゴリごとにまとめるが、見出しを載せない (題名と説明だけ)
+//   index-flat.html = 見出しを入れ子で載せるが、カテゴリでまとめず 1 つのリストに並べる
+const nohToc = `${tocHead(`${SITE.name} ガイド (AI 向け)`)}
+<h1>${esc(SITE.name)} ガイド (AI 向けのトップ)</h1>
+<p>${esc(SITE.summary)}</p>
+${TAGS.map((t) => {
+  const ps = pages.filter((p) => p.slug !== 'index' && p.tags[0] === t.id);
+  return ps.length ? `<h2>${esc(t.label)} (${esc(t.hint)})</h2>\n<ul>\n${ps.map((p) => `<li><a href="${BASE}ai/${p.slug}.md">${esc(p.title)}</a>: ${esc(p.description)}</li>`).join('\n')}\n</ul>` : '';
+}).filter(Boolean).join('\n')}
+${proof('index-noh.html', '後').filter(Boolean).map((l) => `<p>${esc(l)}</p>`).join('\n')}
+</body>
+</html>
+`;
+fs.writeFileSync(path.join(OUT, 'ai', 'index-noh.html'), nohToc);
+const flatToc = `${tocHead(`${SITE.name} ガイド (AI 向け)`)}
+<h1>${esc(SITE.name)} ガイド (AI 向けのトップ)</h1>
+<p>${esc(SITE.summary)}</p>
+<ul>
+${pages.filter((p) => p.slug !== 'index').map(nestEntry).join('\n')}
+</ul>
+${proof('index-flat.html', '後').filter(Boolean).map((l) => `<p>${esc(l)}</p>`).join('\n')}
+</body>
+</html>
+`;
+fs.writeFileSync(path.join(OUT, 'ai', 'index-flat.html'), flatToc);
 // 30 回目 ② の記録の再現用 (標準と同じ中身。合言葉の名前だけ違う)
 fs.writeFileSync(path.join(OUT, 'ai', 'index-nest.html'), nestToc('index-nest.html'));
 // 目次の大きさを見張る。ページと同じ 50 KB (AI_FILE_MAX) を超えたら知らせる。

@@ -14,6 +14,7 @@ const SIZE = Number(process.argv[2]) || 15_000;
 // --cross: 2 つのページにまたがる n3 で、それぞれのページに相手側の要点も書き足す (22 回目: 2 ページにまたがる手順の書き方)。出力は content-p<N>x/
 const CROSS = process.argv.includes('--cross');
 // --at <決め手>:<位置>: その決め手だけをページの別の位置に動かす (23 回目: 答えをページのどこに置くか)。例: --at n2:0.1 → content-p200-n2at10/
+//   決め手に all を書くと、すべての決め手を同じ位置に動かす (32 回目の取り直し)。例: --at all:0.9 → content-p50-allat90/
 const AT = (() => { const i = process.argv.indexOf('--at'); if (i < 0) return null; const [q, at] = process.argv[i + 1].split(':'); return { q, at: Number(at) }; })();
 // --extra <数>: 決め手のない架空のページを足す (25 回目: ページが 100 以上のとき)。足したページは目次の前のほうに並べ、決め手のページ (p01〜p23) を目次の後ろに回す。例: --extra 97 → content-p10-e97/
 const EXTRA = (() => { const i = process.argv.indexOf('--extra'); return i < 0 ? 0 : Number(process.argv[i + 1]); })();
@@ -115,7 +116,7 @@ PAGES.forEach((p, i) => {
   const head = ['---', `title: ${p.title}`, `description: ${p.title}について、設定項目と注意点をまとめたページ`, `tags: ${p.tag}`, '---',
     `# ${p.title}`, '', `「${p.title}」について、編集画面の「設定」パネルで変えられる項目と、注意点をまとめています。`, ''].join('\n');
   // 指定の大きさまで節を足す。決め手は、その位置に来た節の切れ目に入れる
-  const inserts = [p.q && { at: AT && AT.q === p.q ? AT.at : p.at, text: CROSS && p.cross ? [...p.text, ...p.cross] : p.text, q: p.q }, p.extra && { ...p.extra, q: `${p.q}-extra` }].filter(Boolean).sort((a, b) => a.at - b.at);
+  const inserts = [p.q && { at: AT && (AT.q === p.q || (AT.q === 'all' && p.q)) ? AT.at : p.at, text: CROSS && p.cross ? [...p.text, ...p.cross] : p.text, q: p.q }, p.extra && { ...p.extra, q: `${p.q}-extra` }].filter(Boolean).sort((a, b) => a.at - b.at);
   const body = [];
   let size = bytes(head);
   let no = 1;
