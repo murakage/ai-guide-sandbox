@@ -195,6 +195,14 @@ function pageHtml(p) {
 // ---------- 書き出す ----------
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, 'ai'), { recursive: true });
+// AI に渡すファイル (各ページの .md と目次 ai/index.html) の大きさの上限。ページも目次も同じ 50 KB にそろえる (2026-12-07〜)。
+// ページ: ChatGPT は 50 KB のページは最後まで読み、70・90 KB のページは 12 回とも最後まで読まなかった (24 回目)。
+// 目次: 今の標準の形なら、約 59 KB (リンク 29 でも 126 でも) で ChatGPT 22〜24/24。リンクの数は効かなかった (31 回目)。
+//   60 KB を超える目次は今の形では試していないので、上限として扱う。大きさは公開先の URL で作ったファイルそのもので測る
+// 1 KB = 1024 バイトで数える (検証に使った「50 KB」版のページは 50.1〜51.0 KB (1000 バイト単位) あり、どれも最後まで読めたため)
+const AI_FILE_MAX = 50 * 1024;
+const kb = (n) => (n / 1024).toFixed(1);
+const overMax = [];
 for (const p of pages) {
   fs.writeFileSync(path.join(OUT, `${p.slug}.html`), pageHtml(p));
   // AI 向けの Markdown 版。前置き (front matter) は外す。
@@ -212,8 +220,11 @@ for (const p of pages) {
     lines.splice(h1 + 1, 0, ...proof(`${p.slug}.md`, '前'));
     body = lines.join('\n');
   }
-  fs.writeFileSync(path.join(OUT, 'ai', `${p.slug}.md`), [body,...proof(`${p.slug}.md`, '後')].join('\n') + '\n');
+  const md = [body, ...proof(`${p.slug}.md`, '後')].join('\n') + '\n';
+  fs.writeFileSync(path.join(OUT, 'ai', `${p.slug}.md`), md);
+  if (Buffer.byteLength(md) > AI_FILE_MAX) overMax.push(`ai/${p.slug}.md (${kb(Buffer.byteLength(md))} KB)`);
 }
+if (overMax.length) console.warn(`注意: AI 向けのページが ${AI_FILE_MAX / 1024} KB を超えています: ${overMax.join(', ')}`);
 // ページの一覧 (「AI に聞く」がページ単位で URL を渡すときに使う)
 fs.writeFileSync(path.join(OUT, 'pages.json'), JSON.stringify({ proof: !!PROOF_SALT,
   pages: pages.map((p) => ({ slug: p.slug, title: p.title, description: p.description, tags: p.tags, bytes: Buffer.byteLength(p.body) })) }, null, 1));
@@ -378,7 +389,7 @@ ${proof('index-split.html', '後').filter(Boolean).map((l) => `<p>${esc(l)}</p>`
 fs.writeFileSync(path.join(OUT, 'ai', 'index-split.html'), splitTop);
 // 標準の目次 = カテゴリごとにまとめた 1 枚 (2026-12-04〜): ページを主なカテゴリ (tags の先頭) の見出しの下にまとめ、
 // 各ページに題名・説明・見出しの一覧を載せる。人向けの左の一覧・「ガイドの構成」の表と同じ並び。
-// 47 ページの版で、1 列の目次は ChatGPT 2/8、この形は 5/8 (28 回目)。目次は 30 KB ほどまでに抑える (30 ページ・28 KB で 8/8)
+// 47 ページの版で、1 列の目次は ChatGPT 2/8、この形は 5/8 (28 回目)。目次の上限はページと同じ 50 KB (AI_FILE_MAX。2026-12-07〜、31 回目)
 // 合言葉の名前は、ai/index.html が以前の toc.html、検証用の ai/index-group.html (28 回目の記録) が index-group.html
 // slim (標準、2026-12-04〜): 目次だけにする。次の 3 つは載せない:
 //   AI へのお願い (質問文に同じことを書く。開いた文書の中の指示は、AI が従わない前提で考える)、
@@ -433,10 +444,11 @@ ${proof(proofKey, '後').filter(Boolean).map((l) => `<p>${esc(l)}</p>`).join('\n
 fs.writeFileSync(path.join(OUT, 'ai', 'index.html'), nestToc('toc.html'));
 // 30 回目 ② の記録の再現用 (標準と同じ中身。合言葉の名前だけ違う)
 fs.writeFileSync(path.join(OUT, 'ai', 'index-nest.html'), nestToc('index-nest.html'));
-// 目次の大きさを見張る。30 KB を超えたら知らせる (ChatGPT が最後まで読まなくなる。28 回目)
+// 目次の大きさを見張る。ページと同じ 50 KB (AI_FILE_MAX) を超えたら知らせる。
+// 2026-12-04〜12-07 は 30 KB だった (28 回目の 47 ページ・49 KB で 5/8 から)。31 回目で約 59 KB でも落ちなかったので 50 KB にそろえた
 {
   const tocBytes = Buffer.byteLength(nestToc('toc.html'));
-  if (tocBytes > 30000) console.warn(`注意: AI 向けの目次 (ai/index.html) が ${(tocBytes / 1000).toFixed(1)} KB あります。目安の 30 KB を超えています`);
+  if (tocBytes > AI_FILE_MAX) console.warn(`注意: AI 向けの目次 (ai/index.html) が ${kb(tocBytes)} KB あります。上限の ${AI_FILE_MAX / 1024} KB を超えています`);
 }
 fs.writeFileSync(path.join(OUT, 'ai', 'index-group.html'), groupToc('index-group.html', false));
 for (const t of TAGS) {

@@ -347,7 +347,7 @@
         <ul>
           <li>原稿を決まった順に読み、先頭の title・description と本文に分ける。</li>
           <li>ページごとに 2 つ作る: 人向けの <code>○○.html</code> (サイドバーと「AI に聞く」つき) と、AI 向けの <code>○○.md</code> (2026-12-04 から「出典」の行は付けない)。</li>
-          <li>原稿 1 つから、人向けのサイト (ルート。トップの <code>index.html</code> に全ページの案内をカテゴリごとに) と、AI 向けのサイト (<code>ai/</code>。トップの <code>ai/index.html</code> = 各ページの .md へのリンクを、カテゴリごとにまとめて、題名・説明と、その下に見出しの一覧を入れ子で並べた HTML の目次。目次以外のもの (AI へのお願いなど) は載せない (2026-12-04 から。目次は 30 KB ほどまでに抑える)、各ページの <code>ai/&lt;ページ&gt;.md</code>) を作る (2026-12-03 から)。ほかに <code>llms.txt</code> (同じ目次のテキスト版。ほかの AI 向け)、<code>pages.json</code> (ページの一覧) を作る。</li>
+          <li>原稿 1 つから、人向けのサイト (ルート。トップの <code>index.html</code> に全ページの案内をカテゴリごとに) と、AI 向けのサイト (<code>ai/</code>。トップの <code>ai/index.html</code> = 各ページの .md へのリンクを、カテゴリごとにまとめて、題名・説明と、その下に見出しの一覧を入れ子で並べた HTML の目次。目次以外のもの (AI へのお願いなど) は載せない (2026-12-04 から。目次もページも 1 つ 50 KB まで。2026-12-07 から)、各ページの <code>ai/&lt;ページ&gt;.md</code>) を作る (2026-12-03 から)。ほかに <code>llms.txt</code> (同じ目次のテキスト版。ほかの AI 向け)、<code>pages.json</code> (ページの一覧) を作る。</li>
           <li>カテゴリは tags.json に無いものを書くと止まる。検証用の版だけは <code>--bundles</code> で、カテゴリごとのまとめ (<code>tags/</code>) と全文 (<code>llms-full.txt</code>) も作る (3〜11 回目の記録の再現用)。</li>
           <li><code>assets/</code> と <code>app/</code> を写し、<code>.nojekyll</code> を置く (Pages が .md を勝手に変換しないように)。</li>
           <li><code>--base</code> で URL の頭を決める。手元では <code>http://localhost:8090/</code>、Actions では Pages の URL を渡す。</li>
