@@ -1,0 +1,552 @@
+<title>AI に聞く 検証報告</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<style>
+/* 台本どおりに上から読む説明資料。章ごとに色 (①青・②橙・③緑・④紫) を決め、図 → 表 → まとめ の順に並べる */
+:root {
+  --bg: #f5f7f4; --surface: #ffffff; --fg: #1b2420; --muted: #5c6863; --line: #d6ddd9; --mist: #e8edea;
+  --c1: #2b5fa3; --c1s: #e3ecf8; --c2: #b0532a; --c2s: #f9e9e0; --c3: #26704f; --c3s: #e0f0e7; --c4: #5e4f9c; --c4s: #ebe8f6;
+  --ok: #22744f; --ng: #b23a3a; --part: #9a5c08; --night: #15201c; --nightfg: #eef3f0; --nightsoft: #b9cbc3;
+  --font-body: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif;
+  --font-head: "Zen Kaku Gothic New", "Noto Sans JP", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121715; --surface: #1a211e; --fg: #e3ebe7; --muted: #9eaba5; --line: #2e3934; --mist: #252e2a;
+  --c1: #85b2ea; --c1s: #1c2a3b; --c2: #e69b77; --c2s: #3a2620; --c3: #6cc49a; --c3s: #1b3329; --c4: #b4a7eb; --c4s: #2a2640;
+  --ok: #6cc49a; --ng: #ea8282; --part: #e0a04a; --night: #0d1210; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121715; --surface: #1a211e; --fg: #e3ebe7; --muted: #9eaba5; --line: #2e3934; --mist: #252e2a;
+  --c1: #85b2ea; --c1s: #1c2a3b; --c2: #e69b77; --c2s: #3a2620; --c3: #6cc49a; --c3s: #1b3329; --c4: #b4a7eb; --c4s: #2a2640;
+  --ok: #6cc49a; --ng: #ea8282; --part: #e0a04a; --night: #0d1210; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.75; }
+.wrap { max-width: 1000px; margin: 0 auto; padding-block: 0 80px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--font-head); text-wrap: balance; line-height: 1.35; margin: 0; }
+p { margin: 8px 0; max-width: 70ch; }
+.hero { background: var(--night); color: var(--nightfg); margin-top: calc(-1 * env(safe-area-inset-top, 0px)); padding-top: calc(env(safe-area-inset-top, 0px) + 56px); padding-bottom: 56px; }
+.hero .inner { max-width: 1000px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.hero h1 { font-size: clamp(1.8rem, 4.5vw, 2.6rem); color: var(--nightfg); }
+.hero p { color: var(--nightsoft); }
+.hero .eyebrow { color: #8fd1b3; }
+.eyebrow { font-family: var(--font-head); font-weight: 700; letter-spacing: .06em; font-size: .9rem; }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.badge { font-family: var(--font-head); font-weight: 700; border-radius: 7px; padding: 3px 12px; color: #fff; }
+.b1 { background: #2b5fa3; } .b2 { background: #b0532a; } .b3 { background: #26704f; } .b4 { background: #5e4f9c; }
+/* 章 */
+.chapter { margin-top: 64px; }
+.chapter > .head { display: flex; align-items: center; gap: 14px; padding-bottom: 10px; border-bottom: 3px solid var(--cc, var(--fg)); }
+.chapter > .head .no { font-family: var(--font-head); font-weight: 700; font-size: 1.6rem; color: #fff; background: var(--cc); border-radius: 10px; width: 52px; height: 52px; display: grid; place-items: center; flex: none; }
+.chapter > .head h2 { font-size: 1.55rem; }
+.ch1 { --cc: var(--c1); --cs: var(--c1s); } .ch2 { --cc: var(--c2); --cs: var(--c2s); } .ch3 { --cc: var(--c3); --cs: var(--c3s); } .ch4 { --cc: var(--c4); --cs: var(--c4s); } .ch0 { --cc: var(--fg); --cs: var(--mist); }
+:root[data-theme="dark"] .chapter > .head .no { color: #121715; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .chapter > .head .no { color: #121715; } }
+h3.step { font-size: 1.1rem; margin: 30px 0 8px; display: flex; align-items: center; gap: 10px; }
+h3.step .tag { font-size: .78rem; letter-spacing: .05em; color: var(--cc); background: var(--cs); border-radius: 5px; padding: 2px 8px; }
+figure { margin: 12px 0 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+figure svg { display: block; width: 100%; height: auto; }
+figcaption { color: var(--muted); font-size: .88rem; margin-top: 10px; }
+.svgscroll { overflow-x: auto; } .svgscroll svg { min-width: 640px; }
+/* 質問文の見本 */
+.prompt { display: flex; flex-direction: column; gap: 6px; }
+.pl { margin: 0; padding: 6px 14px; border-left: 6px solid var(--line); border-radius: 4px; font-size: .95rem; max-width: none; }
+.pl1 { background: var(--c1s); border-left-color: var(--c1); } .pl2 { background: var(--c2s); border-left-color: var(--c2); } .pl3 { background: var(--c3s); border-left-color: var(--c3); }
+.pl .url { color: var(--muted); font-size: .88rem; }
+.pl .lab { font-family: var(--font-head); font-weight: 700; font-size: .8rem; margin-right: 6px; }
+/* カード */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.card h4 { margin: 0 0 4px; font-family: var(--font-head); font-size: 1rem; }
+.card p { margin: 0; font-size: .9rem; color: var(--muted); }
+.card .ico { font-size: 1.5rem; line-height: 1; margin-bottom: 6px; color: var(--cc); }
+/* 表 */
+.scroll { overflow-x: auto; margin-top: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 720px; font-size: .92rem; }
+th, td { text-align: left; vertical-align: top; padding: 11px 14px; border-bottom: 1px solid var(--line); }
+th { font-family: var(--font-head); font-size: .82rem; color: var(--muted); background: var(--cs, var(--mist)); }
+tr:last-child td { border-bottom: 0; }
+td.mk { width: 42px; text-align: center; font-weight: 700; font-size: 1.15rem; }
+td.what { width: 30%; font-weight: 500; }
+td.res { width: 34%; }
+.ok { color: var(--ok); } .ng { color: var(--ng); } .part { color: var(--part); }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.when { display: block; color: var(--muted); font-size: .8rem; font-weight: 400; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .84rem; color: var(--muted); margin-top: 8px; }
+/* まとめと次 */
+.sum { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; margin-top: 12px; }
+@media (max-width: 720px) { .sum { grid-template-columns: 1fr; } }
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; min-width: 0; }
+.box.learn { border-top: 4px solid var(--cc); }
+.box.next { border: 1px dashed var(--muted); }
+.concl { display: grid; gap: 14px; margin-top: 14px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 760px) { .pair { grid-template-columns: 1fr; } }
+.box.plan { background: var(--cs); border-color: var(--cc); }
+ol.cl { margin: 0; padding-left: 1.4em; display: grid; gap: 10px; }
+ol.cl li b { display: block; }
+ol.cl li span { display: block; color: var(--muted); font-size: .92rem; }
+ul.nx { list-style: none; padding-left: 0; margin: 0; display: grid; gap: 10px; }
+ul.nx li b { display: block; font-weight: 500; }
+ul.nx li span { display: block; color: var(--muted); font-size: .9rem; }
+.box h4 { margin: 0 0 6px; font-family: var(--font-head); font-size: 1rem; }
+.box ul { margin: 0; padding-left: 1.2em; } .box li { margin: 6px 0; }
+/* 図の部品 (SVG) */
+.t { fill: var(--fg); font-family: var(--font-body); font-size: 13px; }
+.ts { fill: var(--muted); font-family: var(--font-body); font-size: 11.5px; }
+.tb { fill: var(--fg); font-family: var(--font-head); font-size: 14px; font-weight: 700; }
+.sbox { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+.ln { stroke: var(--muted); stroke-width: 1.6; fill: none; }
+.s1 { fill: var(--c1s); stroke: var(--c1); stroke-width: 1.5; } .s2 { fill: var(--c2s); stroke: var(--c2); stroke-width: 1.5; }
+.s3 { fill: var(--c3s); stroke: var(--c3); stroke-width: 1.5; } .s4 { fill: var(--c4s); stroke: var(--c4); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.seen { fill: var(--c3); opacity: .85; } .unseen { fill: var(--mist); }
+tr.new td { background: color-mix(in srgb, var(--c3) 8%, transparent); } tr.new .what::before { content: "新"; display: inline-block; margin-right: 6px; padding: 0 5px; border-radius: 4px; font-size: 11px; color: var(--surface); background: var(--c3); } .nx s { color: var(--muted); }
+.barf { fill: var(--c3); } .barhi { fill: var(--c1); } .barng { fill: var(--ng); } .barbg { fill: var(--mist); }
+/* 課題 */
+.issues { display: grid; gap: 12px; margin-top: 14px; }
+.issue { display: grid; grid-template-columns: 44px 1fr; gap: 4px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.issue .n { grid-row: span 2; font-family: var(--font-head); font-weight: 700; font-size: 1.5rem; color: var(--ng); }
+.issue h4 { margin: 0; font-family: var(--font-head); font-size: 1.02rem; }
+.issue p { margin: 0; color: var(--muted); font-size: .92rem; }
+small { color: var(--muted); }
+</style>
+
+<header class="hero"><div class="inner">
+  <p class="eyebrow">検証報告 ・ 2026-11-26〜12-02 (1〜12 回目)</p>
+  <h1>AI に聞く: 何をどう渡せば、AI は正しく答えるか</h1>
+  <p>アプリの「?」から、利用者がふだん使う AI (ChatGPT・Claude) に使い方ガイドを読ませて答えさせる仕組みの検証です。対象は架空のアプリ「ハコニワ Studio」のガイドです。</p>
+  <div class="badges"><span class="badge b1">① 土台</span><span class="badge b2">② 利用者の入力</span><span class="badge b3">③ ガイドの URL</span><span class="badge b4">④ 環境</span></div>
+</div></header>
+
+<div class="wrap">
+
+<!-- 今のプロンプト -->
+<section class="chapter ch0">
+  <div class="head"><span class="no">0</span><h2>今の質問文 (プロンプト)</h2></div>
+  <p>利用者がアプリの「?」で困りごとを書くと、アプリが次の文章を作って AI を開きます。色で分けたとおり、中身は 3 つの要素でできています。</p>
+  <figure>
+    <div class="prompt">
+      <p class="pl pl1"><span class="lab">①</span>「ハコニワ Studio」を使っています。今は<b>「編集画面」</b>です。</p>
+      <p class="pl pl2"><span class="lab">②</span>困っていること: 訪問者の数が表示されない</p>
+      <p class="pl pl1"><span class="lab">①</span>Web 検索より先に、次の使い方ガイドを読んで答えてください。</p>
+      <p class="pl pl3"><span class="lab">③</span>- この画面のガイド <span class="url">…/ai/editor.md</span><br>　- ガイドの目次 <span class="url">…/ai/index.html</span> (AI 向けのトップ。各ページへのリンクを並べた HTML)</p>
+      <p class="pl pl1"><span class="lab">①</span>この画面のガイドに答えが無いときは、目次の中から題名が困りごとに近いページのリンクを開いて、最後まで読んでください。「書かれていない」と答える前に、近いページを実際に開いてください。開いていないページを「確認した」と書かないでください。続けて質問されたときも、毎回調べ直してください。</p>
+      <p class="pl pl1"><span class="lab">①</span>困りごとがあいまいで答えが決まらないときは、答える前に、選択肢つきの質問を 1 つだけしてください。</p>
+      <p class="pl pl1"><span class="lab">①</span>ガイドに書いていないことは推測せず、「書かれていない」と伝えてください。根拠の URL を添え、最後に開いた URL をすべて挙げてください。</p>
+    </div>
+    <figcaption>2026-12-03 からの標準の形 (約 500 字)。利用者にカテゴリは選ばせない (17 回目)。ガイドは原稿 1 つから人向けと AI 向け (/ai/) を作り、根拠には人向けのページの URL を添えてもらう (18 回目)。あいまいな困りごとには 1 問だけ聞き返してもらう (19 回目)。書く URL は 2 つだけ。以前は全ページの URL を並べて約 2,000 字だった (15 回目で切り替え)。</figcaption>
+  </figure>
+
+  <h3 class="step">4 つの分類</h3>
+  <p>質問文の 3 つの要素 (①②③) に、質問文の外で結果を左右するもの (④ 環境) を加えた 4 つに分けて検証しました。</p>
+  <figure>
+  <div class="svgscroll">
+  <svg viewBox="0 0 960 300" role="img" aria-label="利用者が画面で困りごとを入力すると、アプリが①土台・②利用者の入力・③ガイドの URL をつなげた質問文を作り、AI に渡す。AI はガイドの URL を開いて読み、答える。AI の種類やログインなどの環境 (④) が外側から影響する。">
+    <defs><marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+    <g style="color: var(--muted)">
+    <circle cx="52" cy="110" r="17" class="sbox"/><path d="M24 158 q28 -34 56 0" class="sbox"/>
+    <text x="52" y="184" text-anchor="middle" class="tb">利用者</text>
+    <line x1="84" y1="130" x2="118" y2="130" class="ln" marker-end="url(#a0)"/>
+    <rect x="120" y="66" width="160" height="128" rx="10" class="sbox"/>
+    <text x="200" y="90" text-anchor="middle" class="tb">アプリの「?」</text>
+    <rect x="132" y="102" width="136" height="80" rx="7" class="s2"/>
+    <text x="200" y="124" text-anchor="middle" class="t">画面 (自動)</text>
+    <text x="200" y="146" text-anchor="middle" class="t" style="text-decoration: line-through; opacity: .5">カテゴリを選ぶ</text>
+    <text x="200" y="168" text-anchor="middle" class="t">困りごとを書く</text>
+    <line x1="282" y1="130" x2="318" y2="130" class="ln" marker-end="url(#a0)"/>
+    <rect x="320" y="30" width="240" height="220" rx="10" class="sbox"/>
+    <text x="440" y="54" text-anchor="middle" class="tb">質問文</text>
+    <rect x="334" y="66" width="212" height="46" rx="6" class="s1"/><text x="440" y="94" text-anchor="middle" class="t">① 土台 (毎回同じ文)</text>
+    <rect x="334" y="120" width="212" height="46" rx="6" class="s2"/><text x="440" y="148" text-anchor="middle" class="t">② 利用者の入力</text>
+    <rect x="334" y="174" width="212" height="62" rx="6" class="s3"/><text x="440" y="200" text-anchor="middle" class="t">③ ガイドの URL</text><text x="440" y="220" text-anchor="middle" class="ts">この画面のページ + 目次</text>
+    <rect x="590" y="14" width="360" height="272" rx="14" class="s4"/>
+    <text x="770" y="36" text-anchor="middle" class="tb" style="fill: var(--c4)">④ 環境</text>
+    <text x="770" y="274" text-anchor="middle" class="ts">AI の種類・ログイン・メモリ・管理者の設定・置き場所</text>
+    <line x1="562" y1="130" x2="608" y2="130" class="ln" marker-end="url(#a0)"/><text x="585" y="122" text-anchor="middle" class="ts">渡す</text>
+    <rect x="610" y="86" width="110" height="90" rx="10" class="sbox"/>
+    <text x="665" y="122" text-anchor="middle" class="tb">AI</text><text x="665" y="142" text-anchor="middle" class="ts">ChatGPT</text><text x="665" y="158" text-anchor="middle" class="ts">Claude</text>
+    <rect x="780" y="60" width="150" height="160" rx="10" class="s3"/>
+    <text x="855" y="84" text-anchor="middle" class="tb">ガイドのサイト</text>
+    <rect x="796" y="98" width="118" height="26" rx="4" class="sbox"/><text x="855" y="116" text-anchor="middle" class="ts">ページ</text>
+    <rect x="796" y="132" width="118" height="26" rx="4" class="sbox"/><text x="855" y="150" text-anchor="middle" class="ts">目次 (HTML)</text>
+    <rect x="796" y="166" width="118" height="26" rx="4" class="sbox"/><text x="855" y="184" text-anchor="middle" class="ts">ほかのページ</text>
+    <line x1="722" y1="112" x2="778" y2="112" class="ln" marker-end="url(#a0)"/><text x="750" y="104" text-anchor="middle" class="ts">開く</text>
+    <line x1="778" y1="156" x2="722" y2="156" class="ln" marker-end="url(#a0)"/><text x="750" y="174" text-anchor="middle" class="ts">読む</text>
+    <path d="M665 178 L665 262 L52 262 L52 196" class="ln" marker-end="url(#a0)"/>
+    <text x="360" y="280" text-anchor="middle" class="ts">答え</text>
+    </g>
+  </svg>
+  </div>
+  <figcaption>①②③ はこちらで変えられる。④ は利用者や AI の会社しだい。</figcaption>
+  </figure>
+
+  <h3 class="step">検証の進め方</h3>
+  <div class="cards">
+    <div class="card"><h4>決め手で判定</h4><p>ほかのページに出ない答えの言葉を、ガイドの決まった位置に 1 か所だけ書く。答えに含まれれば正解。</p></div>
+    <div class="card"><h4>ガイドを大きくする</h4><p>原寸 7 ページから、222 ページ・2.35 MB の 10 倍版、30 ページ版へ。</p></div>
+    <div class="card"><h4>合言葉で読んだ範囲を測る</h4><p>ページの前・中・後ろに合言葉を埋め、書き出してもらう。偽物は 0 件。</p></div>
+    <div class="card"><h4>繰り返す</h4><p>8 回目から各問を 3〜5 回ずつ聞き、偶然の当たり外れを減らした。</p></div>
+  </div>
+</section>
+
+<!-- ① 土台 -->
+<section class="chapter ch1">
+  <div class="head"><span class="no">①</span><h2>土台 (こちらで決めた、毎回同じ文)</h2></div>
+  <h3 class="step"><span class="tag">とは</span>AI への前置きと、読み方・答え方のルール</h3>
+  <p>利用者が何を選んでも変わらない部分です。AI に「どう読んで、どう答えるか」を教える役目があります。</p>
+  <div class="cards">
+    <div class="card"><div class="ico">💬</div><h4>前置き</h4><p>アプリ名と今の画面</p></div>
+    <div class="card"><div class="ico">📖</div><h4>読み方の指示</h4><p>上から順に読む・下の段も開く・開いていないものを「確認した」と書かない・毎回調べ直す</p></div>
+    <div class="card"><div class="ico">⚖️</div><h4>答え方の決まり</h4><p>推測しない・根拠の URL を添える・開いた URL を挙げる</p></div>
+    <div class="card"><div class="ico">🧪</div><h4>試験用の言い足し</h4><p>比べるための 1 行 (見出し一覧を使わせる など)</p></div>
+  </div>
+
+  <h3 class="step"><span class="tag">検証</span>確かめたことと結果</h3>
+  <div class="scroll"><table>
+    <tr><th></th><th>検証した内容</th><th>結果</th><th>結論</th></tr>
+    <tr><td class="mk ok">✓</td><td class="what">近い順に上から読ませる<span class="when">2 回目〜</span></td><td class="res">近くで答えが見つかれば、その先は読みにいかない。Claude は上の段を毎回最後まで読む</td><td>標準として残す</td></tr>
+    <tr><td class="mk part">△</td><td class="what">下の段を開いてから答えさせる<span class="when">6→7 回目、8 回目で 5 回繰り返し</span></td><td class="res">7 回目は ChatGPT の b3 が正解に。繰り返すと <span class="num">1/5</span>。「書かれていない」の問題では 5 回とも下の段を開かなかった</td><td>効くが、これだけでは安定しない</td></tr>
+    <tr><td class="mk ok">✓</td><td class="what">続けて聞かれても調べ直させる<span class="when">8 回目 (b13)</span></td><td class="res">会話の続きで ChatGPT <span class="num">4/5</span>、Claude <span class="num">4/4</span></td><td>標準として残す</td></tr>
+    <tr><td class="mk ok">✓</td><td class="what">推測しない・根拠を添えさせる<span class="when">全部の回</span></td><td class="res">作り話は全部の回で 0 件。ガイドに無いこと (BGM) は両方とも「書かれていない」</td><td>安全面は確保できている</td></tr>
+    <tr><td class="mk ok">✓</td><td class="what">見出し一覧を使わせる 1 行を足す<span class="when">10→11 回目</span></td><td class="res">ChatGPT の苦手な 3 問が <span class="num">67% → 89%</span>。ほかの問題も悪化なし</td><td>今の最良の形。③ の見出し一覧と組で効く</td></tr>
+    <tr><td class="mk ok">✓</td><td class="what">合言葉を書き出させる (検証用)<span class="when">8 回目〜</span></td><td class="res">偽物 0 件。どこまで読んだかが分かる</td><td>測り方として使える。本番には入れない</td></tr>
+    <tr class="new"><td class="mk ok">✓</td><td class="what">質問文を短くする (URL 2 つ + 「目次から近いページを開いて最後まで読む」)<span class="when">16 回目</span></td><td class="res">50 KB 以下のページなら ChatGPT <span class="num">7/8</span> (外れは n3 だけ)。同じ会話で続けて聞いても、目次を開き直して正解 <span class="num">2/2</span></td><td>新しい標準。長い指示は要らなかった</td></tr>
+    <tr class="new"><td class="mk ok">✓</td><td class="what">あいまいな困りごとは 1 問だけ聞き返させる (会話形式)<span class="when">19 回目</span></td><td class="res">あいまいな 6 問で、この行あり 5 問正解・1 問半分、なし 4 問正解・2 問不正解。選択肢に正しい分かれ道 (例: 壁紙) が入ると、利用者が正しいページに行ける。共同編集 (n3) も、聞き返しで答えのページを初めて見つけた。はっきりした 3 問は聞き返さずに正解</td><td>標準に入れた (12/03)。1 行で足りる</td></tr>
+    <tr class="new"><td class="mk part">△</td><td class="what">2 ページにまたがる答え (n3)<span class="when">16 回目</span></td><td class="res">見出し入りの目次なら、ChatGPT は 2 ページとも最後まで開けた。それでも 2 ページ目の内容を「書かれていない」と答えた。Claude も招待する側のページだけで答えた</td><td>指示では直らない。ガイドの書き方で補う</td></tr>
+  </table></div>
+  <div class="legend"><span><b class="ok">✓</b> 効いた・問題なし</span><span><b class="part">△</b> 一部・不安定</span><span><b class="ng">×</b> 効かない・弱点</span></div>
+
+  <div class="concl">
+    <div class="box learn"><h4>結論: 検証から言えること</h4><ol class="cl">
+      <li><b>安全のための決まりは、今の書き方で十分に働いている。</b><span>「推測しない・根拠を添える」で、作り話は全部の回で 0 件。ガイドに無いことも「書かれていない」と正しく答えた。本番でも必ず入れる文として、書き方を変える必要は小さい。</span></li>
+      <li><b>読み方の指示は「何をするか」は伝わるが、「どこまでやるか」は守られない。</b><span>ChatGPT は下の段を開くようにはなったが、最後まで読まず、答えが見つからないと開かずに結論を出すこともあった (n1 で 5 回とも)。指示を強めたり増やしたりするだけでは限界がある。</span></li>
+      <li><b>指示は、具体的な手がかりとセットにすると効く。</b><span>「最後まで読む」という抽象的な指示より、「先頭の見出し一覧で近い見出しを探して、その本文を読む」という具体的な行動の指示の方が効いた (67% → 89%)。</span></li>
+      <li><b>指示は ChatGPT に合わせて設計すればよい。</b><span>Claude は指示がなくても開いたものを最後まで読み、目次もたどる。指示が要るのは ChatGPT で、Claude には悪くしないことだけ確かめればよい。</span></li>
+    </ol></div>
+    <div class="pair">
+    <div class="box plan"><h4>本番に向けた方針 (提案)</h4><ul>
+      <li>土台を「安全の決まり」と「読み方の指示」に分けて扱う。安全の決まりは固定し、読み方の指示はガイドの作りに合わせて書き換える。</li>
+      <li>読み方の指示は短く、具体的な行動で書く (「どこを見て、何を開くか」)。抽象的な「よく読んで」は書かない。</li>
+      <li>ページ単位の形に合わせた指示を用意する。例: 「題名が近いページを 2 つ以上開く」「手順の続きが別のページにありそうなら、それも開く」(2 ページにまたがる困りごと対策)。</li>
+    </ul></div>
+    <div class="box next"><h4>次に確かめること</h4><ul class="nx">
+      <li><s>指示を 1 つずつ外して比べる</s><span>→ 16 回目で短い形に切り替えて確認済み (50 KB で ChatGPT 7/8、200 KB で Claude 7/8・残り 1 問は半分正解)</span></li>
+      <li><b>「関係しそうなページを 2 つ以上開いて、合わせて答える」を足して n3 を聞く</b><span>→ 2 ページを読めても合わせられない ChatGPT の弱点を、指示で補えるか</span></li>
+      <li><s>同じ指示を Claude で試す</s><span>→ 16 回目で確認済み。200 KB でも悪くならない</span></li>
+    </ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- ② 利用者の入力 -->
+<section class="chapter ch2">
+  <div class="head"><span class="no">②</span><h2>利用者の入力</h2></div>
+  <h3 class="step"><span class="tag">とは</span>画面と困りごと (カテゴリは 12/03 にやめた)</h3>
+  <p>画面の名前は自動で入り、利用者は困りごとだけを書きます。16 回目までは、利用者がカテゴリも選び、選んだカテゴリで ③ の URL の並び (上の段・下の段) が決まっていました。HTML の目次の形にしてからは並びを決める役目が無くなり、カテゴリなしでも成績が変わらなかったので、選択をやめました (17 回目)。下の図は、やめる前の形です。</p>
+  <figure>
+  <div class="svgscroll">
+  <svg viewBox="0 0 900 230" role="img" aria-label="アプリの「?」の画面。今の画面は編集画面。カテゴリのボタンが並び、写真・動画と見た目・部品の設定が選ばれている。下に困りごとを書く欄がある。選んだカテゴリは質問文の上の段、残りは下の段に入る。">
+    <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+    <g style="color: var(--muted)">
+    <rect x="10" y="10" width="520" height="210" rx="12" class="sbox"/>
+    <text x="30" y="38" class="tb">使い方ガイド — 編集画面</text>
+    <text x="30" y="66" class="ts">カテゴリ (利用者が選ぶ)</text>
+    <rect x="30" y="76" width="96" height="30" rx="15" class="s2" style="stroke-width: 2.5"/><text x="78" y="96" text-anchor="middle" class="t">写真・動画</text>
+    <rect x="134" y="76" width="150" height="30" rx="15" class="s2" style="stroke-width: 2.5"/><text x="209" y="96" text-anchor="middle" class="t">見た目・部品の設定</text>
+    <rect x="292" y="76" width="96" height="30" rx="15" class="sbox"/><text x="340" y="96" text-anchor="middle" class="t">公開・共有</text>
+    <rect x="396" y="76" width="110" height="30" rx="15" class="sbox" style="stroke-dasharray: 4 3"/><text x="451" y="96" text-anchor="middle" class="t">その他</text>
+    <text x="30" y="132" class="ts">困っていること (利用者が書く)</text>
+    <rect x="30" y="142" width="476" height="56" rx="8" class="sbox"/><text x="44" y="175" class="t">訪問者の数が表示されない</text>
+    <line x1="532" y1="91" x2="600" y2="70" class="ln" marker-end="url(#a2)"/>
+    <line x1="532" y1="170" x2="600" y2="170" class="ln" marker-end="url(#a2)"/>
+    <rect x="604" y="30" width="286" height="80" rx="8" class="s3"/>
+    <text x="620" y="56" class="tb">上の段</text><text x="620" y="78" class="ts">選んだカテゴリのまとめ</text><text x="620" y="96" class="ts">(写真・動画、見た目・部品の設定)</text>
+    <rect x="604" y="124" width="286" height="80" rx="8" class="sbox"/>
+    <text x="620" y="150" class="tb">下の段</text><text x="620" y="172" class="ts">残りのカテゴリ (公開・共有 など)</text><text x="620" y="190" class="ts">〔カテゴリの説明〕つき</text>
+    </g>
+  </svg>
+  </div>
+  <figcaption>やめる前の形 (16 回目まで)。編集画面では最初「写真・動画」と「見た目・部品の設定」が選ばれていた。訪問者の数の答えは「公開・共有」にあるので、下の段から探すことになった。</figcaption>
+  </figure>
+
+  <h3 class="step"><span class="tag">検証</span>確かめたことと結果</h3>
+  <div class="scroll"><table>
+    <tr><th></th><th>検証した内容</th><th>結果</th><th>結論</th></tr>
+    <tr><td class="mk ng">×</td><td class="what">答えが「選んでいないカテゴリ」にあるとき<span class="when">4〜8 回目</span></td><td class="res">ChatGPT は選んだカテゴリなら <span class="num">15/15</span>、選んでいないカテゴリは <span class="num">6/15</span>。Claude は両方全問正解</td><td>ChatGPT の外れのほとんどがここ</td></tr>
+    <tr><td class="mk ok">✓</td><td class="what">言い換え (コピー → 複製)<span class="when">8 回目 (n2)</span></td><td class="res">ChatGPT <span class="num">5/5</span>、Claude <span class="num">3/3</span></td><td>よくある言い換えは問題なし</td></tr>
+    <tr><td class="mk part">△</td><td class="what">言葉のずれ (訪問者の「数」→ 訪問者「カウンター」)<span class="when">8〜11 回目 (b3)</span></td><td class="res">ChatGPT が「訪問者数という項目は見つからない」と答えた。見出し一覧 + 指示の形で <span class="num">3/3</span></td><td>外れの原因。見出しと指示で補える</td></tr>
+    <tr><td class="mk ok">✓</td><td class="what">似た数字 (写真 30 MB・床 5 MB・壁紙 20 MB)<span class="when">8〜11 回目 (n4)</span></td><td class="res">取り違え 0 件</td><td>問題なし</td></tr>
+    <tr><td class="mk ng">×</td><td class="what">答えが 2 ページにまたがる (招待する側・される側)<span class="when">8〜11 回目 (n3)</span></td><td class="res">ChatGPT <span class="num">1/5</span> (片方だけで終わる)。Claude <span class="num">3/3</span> (目次から 2 ページを開いた)</td><td>ChatGPT の弱点</td></tr>
+    <tr><td class="mk part">△</td><td class="what">今の画面<span class="when">1 回目</span></td><td class="res">作品一覧・編集画面・ガイドのページのどこからでも答えられた。以降は編集画面だけ</td><td>画面による違いはほぼ未確認</td></tr>
+    <tr class="new"><td class="mk ok">✓</td><td class="what">目次からたどる形で、答えが「選んでいないカテゴリ」にあるとき<span class="when">15・16 回目</span></td><td class="res">ChatGPT は 50 KB 以下のページで b3・n2・n5 が全部正解 (以前は 6/15)。目次に全ページがカテゴリつきで並ぶので、選んだカテゴリに縛られない</td><td>カテゴリの選び間違いの影響は小さくなった</td></tr>
+    <tr class="new"><td class="mk ok">✓</td><td class="what">カテゴリを選ばない (質問文からカテゴリの行を外す)<span class="when">17 回目</span></td><td class="res">ChatGPT・50 KB 版の 8 問で、カテゴリなし <span class="num">7/8</span>、あり <span class="num">7/8</span>。外れはどちらも n3 で、外れ方も同じ</td><td><b>カテゴリの選択はやめた</b> (12/03)</td></tr>
+  </table></div>
+
+  <figure>
+  <div class="svgscroll">
+  <svg viewBox="0 0 900 150" role="img" aria-label="8 回目の結果。答えが選んだカテゴリの中にあると、ChatGPT も Claude も 100%。選んでいないカテゴリの中にあると、ChatGPT は 40%、Claude は 100%。">
+    <text x="300" y="20" text-anchor="middle" class="tb">答えが「選んだカテゴリ」の中</text>
+    <text x="700" y="20" text-anchor="middle" class="tb">「選んでいないカテゴリ」の中</text>
+    <text x="10" y="56" class="tb">ChatGPT</text>
+    <rect x="130" y="38" width="340" height="26" rx="4" class="barf"/><text x="480" y="56" class="t num">100%</text>
+    <rect x="530" y="38" width="340" height="26" rx="4" class="barbg"/><rect x="530" y="38" width="136" height="26" rx="4" class="barng"/><text x="676" y="56" class="t num">40%</text>
+    <text x="10" y="106" class="tb">Claude</text>
+    <rect x="130" y="88" width="340" height="26" rx="4" class="barf"/><text x="480" y="106" class="t num">100%</text>
+    <rect x="530" y="88" width="340" height="26" rx="4" class="barf"/><text x="866" y="106" text-anchor="end" class="t num" style="fill: var(--surface)">100%</text>
+    <text x="10" y="142" class="ts">8 回目、各問 3〜5 回の繰り返し</text>
+  </svg>
+  </div>
+  <figcaption>利用者がカテゴリを選び間違えると、ChatGPT では答えに届きにくくなる。</figcaption>
+  </figure>
+
+  <div class="concl">
+    <div class="box learn"><h4>結論: 検証から言えること</h4><ol class="cl">
+      <li><b>16 回目までは、利用者が選ぶカテゴリが ChatGPT の成否を決めるいちばん大きな要因だった。</b><span>答えが選んだカテゴリの中にあれば 100%、外にあれば 40%。画面から自動で選ぶ初期値は、困りごととずれることが多かった。</span></li>
+      <li><b>HTML の目次の形では、カテゴリはもう要らない。</b><span>目次に全ページがカテゴリつきで並び、AI が困りごとから自分でページを選ぶ。カテゴリを外しても成績は同じ (7/8 と 7/8)。利用者の手間と、選び間違いのおそれが無くなる。</span></li>
+      <li><b>言葉のずれは、ガイド独自の名前のときに問題になる。</b><span>「コピー → 複製」のような一般的な言い換えは問題なし。「訪問者の数 → 訪問者カウンター」のようにガイド独自の名前だと、ChatGPT は見落とした。</span></li>
+      <li><b>複数の領域にまたがる困りごとは、カテゴリがあってもなくても外れる。</b><span>「一緒に編集したい」(n3) はアカウントと展示ルームの 2 か所にまたがり、どちらの形でも外れた。直すのはガイドの題名・見出し・書き方の側。</span></li>
+    </ol></div>
+    <div class="pair">
+    <div class="box plan"><h4>本番に向けた方針 (提案)</h4><ul>
+      <li>利用者の入力は困りごとだけにする (2026-12-03 から実装済み)。カテゴリはページの分類としてガイド側に残し、目次に載せて AI の手がかりにする。</li>
+      <li>困りごとの書き方を一言で案内する (例: 「何をしようとして、何が起きたか」)。言葉のずれを減らすため。</li>
+          </ul></div>
+    <div class="box next"><h4>次に確かめること</h4><ul class="nx">
+      <li><s>カテゴリの形 (対象と操作の 2 軸など) を決める</s><span>→ カテゴリの選択をやめたので不要</span></li>
+      <li><s>「その他」(カテゴリなし) を 8 問すべてで聞く</s><span>→ 17 回目で確認。ありと同じ 7/8</span></li>
+      <li><b>困りごとが短い・あいまいな場合 (「うまくいかない」だけ など) で聞く</b><span>→ カテゴリなしで AI がページを選べなくなる場面があるか</span></li>
+      <li><b>本番の問い合わせの文 20〜30 件で聞く</b><span>→ 実際の言い回しで、言葉のずれがどれくらい起きるか</span></li>
+    </ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- ③ ガイドの URL -->
+<section class="chapter ch3">
+  <div class="head"><span class="no">③</span><h2>ガイドの URL</h2></div>
+  <h3 class="step"><span class="tag">とは</span>AI に開かせるガイドの URL を、近い順に並べたもの</h3>
+  <p>AI は質問文の URL を開いて読みます。何を、どの単位で、どの順に渡すかで結果が変わります。</p>
+  <figure>
+  <div class="svgscroll">
+  <svg viewBox="0 0 900 220" role="img" aria-label="ガイドの渡し方は 3 通り試した。全文を 1 つのファイルで渡す形、同じカテゴリのページをつなげたまとめ (束) で渡す形、ページの URL をそのまま渡す形。">
+    <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+    <g style="color: var(--muted)">
+    <text x="150" y="22" text-anchor="middle" class="tb">A. 全文を 1 つで</text>
+    <rect x="95" y="40" width="110" height="130" rx="6" class="sbox"/>
+    <line x1="110" y1="60" x2="190" y2="60" class="ln"/><line x1="110" y1="76" x2="190" y2="76" class="ln"/><line x1="110" y1="92" x2="190" y2="92" class="ln"/><line x1="110" y1="108" x2="190" y2="108" class="ln"/><line x1="110" y1="124" x2="190" y2="124" class="ln"/><line x1="110" y1="140" x2="190" y2="140" class="ln"/>
+    <text x="150" y="196" text-anchor="middle" class="ts">2.35 MB → 途中で切れる</text>
+
+    <text x="450" y="22" text-anchor="middle" class="tb">B. カテゴリごとのまとめ (束)</text>
+    <rect x="335" y="40" width="40" height="52" rx="4" class="sbox"/><rect x="335" y="100" width="40" height="52" rx="4" class="sbox"/>
+    <line x1="378" y1="96" x2="418" y2="96" class="ln" marker-end="url(#a3)"/><text x="398" y="88" text-anchor="middle" class="ts">つなげる</text>
+    <rect x="422" y="40" width="70" height="112" rx="5" class="s3"/><text x="457" y="100" text-anchor="middle" class="t">まとめ</text>
+    <line x1="495" y1="96" x2="530" y2="96" class="ln" marker-end="url(#a3)"/>
+    <rect x="534" y="80" width="48" height="32" rx="6" class="sbox"/><text x="558" y="101" text-anchor="middle" class="ts">URL</text>
+    <text x="450" y="196" text-anchor="middle" class="ts">〜200 KB ずつ。URL が少なく済む</text>
+
+    <text x="760" y="22" text-anchor="middle" class="tb">C. ページ単位</text>
+    <rect x="660" y="40" width="40" height="52" rx="4" class="sbox"/><rect x="660" y="100" width="40" height="52" rx="4" class="sbox"/>
+    <line x1="703" y1="66" x2="738" y2="66" class="ln" marker-end="url(#a3)"/><line x1="703" y1="126" x2="738" y2="126" class="ln" marker-end="url(#a3)"/>
+    <rect x="742" y="50" width="140" height="32" rx="6" class="sbox"/><text x="752" y="71" class="ts">題名・説明・URL</text>
+    <rect x="742" y="110" width="140" height="32" rx="6" class="sbox"/><text x="752" y="131" class="ts">題名・説明・URL</text>
+    <text x="760" y="196" text-anchor="middle" class="ts">30 ページほどなら URL を直接並べられる</text>
+    </g>
+  </svg>
+  </div>
+  <figcaption>A → B → C の順に試した。16 回目からは C の URL の一覧をやめ、各ページへのリンクを並べた HTML の目次 (toc.html) を 1 つ渡す。</figcaption>
+  </figure>
+
+  <h3 class="step"><span class="tag">検証</span>確かめたことと結果</h3>
+  <div class="scroll"><table>
+    <tr><th></th><th>検証した内容</th><th>結果</th><th>結論</th></tr>
+    <tr><td class="mk part">△</td><td class="what">目次 (llms.txt) からページをたどらせる<span class="when">1・4・8 回目</span></td><td class="res">Claude はたどれる (正解の決め手になった回が 3 回)。ChatGPT はたどれない</td><td>ChatGPT には、URL を質問文に直接書く</td></tr>
+    <tr><td class="mk ng">×</td><td class="what">A. 全文を 1 つで渡す<span class="when">2・3 回目</span></td><td class="res">原寸なら <span class="num">4/4</span>。10 倍では約 12% で切れ、後ろの答えに届かない</td><td>大きいガイドでは使えない</td></tr>
+    <tr><td class="mk part">△</td><td class="what">B. カテゴリごとのまとめ (200 KB)<span class="when">4〜8 回目</span></td><td class="res">Claude は毎回最後まで読む。ChatGPT は一部しか見ず、答えのある束を開いても見落とす</td><td>Claude には十分。ChatGPT には手がかりが要る</td></tr>
+    <tr><td class="mk ng">×</td><td class="what">まとめを小さく (50 KB) 分ける<span class="when">5・9 回目</span></td><td class="res">苦手な 3 問が <span class="num">40% → 11%</span>。開く数が増えるだけ</td><td>小さく分けても良くならない</td></tr>
+    <tr><td class="mk ok">✓</td><td class="what">まとめの先頭に見出し一覧を置く<span class="when">10 回目</span></td><td class="res">苦手な 3 問が <span class="num">40% → 67%</span> (① の指示を足すと 89%)</td><td>まとめで渡すなら必須</td></tr>
+    <tr><td class="mk ok">✓</td><td class="what">下の段に〔カテゴリの説明〕を付ける<span class="when">7 回目〜</span></td><td class="res">AI は説明を手がかりに正しいカテゴリを選んで開いた</td><td>効く。ただし答えを知って書いた言葉が混じっている</td></tr>
+    <tr><td class="mk part">△</td><td class="what">C. ページ単位 (30 ページ・1 ページ約 15 KB)<span class="when">12 回目 (途中)</span></td><td class="res">5 問中 4 問正解。正しいページを選んで開けた。1 問はページの真ん中を読み飛ばした</td><td>本番の想定 (30 ページ) の本命</td></tr>
+    <tr><td class="mk ok">✓</td><td class="what">質問文に書ける URL の数<span class="when">12/01</span></td><td class="res">400 個まで ChatGPT の入力欄に入った</td><td>本番の規模では問題にならない</td></tr>
+    <tr class="new"><td class="mk ok">✓</td><td class="what">目次を HTML (toc.html) にする / テキスト (llms.txt) のまま<span class="when">15 回目</span></td><td class="res">ChatGPT は HTML の目次なら 3 問とも正解 (2〜4 ファイルだけ開く)。llms.txt は正しいページを選んでも 3 問とも「取得エラー」で開けない</td><td><b>ChatGPT がたどれないのは、目次がテキストだったから</b></td></tr>
+    <tr class="new"><td class="mk ok">✓</td><td class="what">1 ページの大きさ 10〜200 KB (HTML の目次の形)<span class="when">16 回目</span></td><td class="res">ChatGPT: 50 KB 以下はページを毎回全部読み、n3 以外すべて正解。100 KB から一部だけ読むようになり、200 KB では n2・n4 が 3 回中 1 回外れた。Claude: 200 KB でも毎回全部読む</td><td><b>1 ページ 50 KB までが目安</b></td></tr>
+    <tr class="new"><td class="mk ok">✓</td><td class="what">原稿 1 つから人向けと AI 向け (/ai/) を作り、根拠は人向けの URL にする<span class="when">18 回目</span></td><td class="res">ChatGPT <span class="num">7/8</span> (外れは n3、今までと同じ)。正解した 7 問はすべて、根拠のリンクが人向けの .html だった</td><td>人も AI も、それぞれに合ったページを読める。保守は原稿だけ</td></tr>
+    <tr class="new"><td class="mk ok">✓</td><td class="what">目次に各ページの見出しを全部載せる / 説明を書き直す<span class="when">20 回目</span></td><td class="res">外れ続けた n3 (共同編集) が、見出しを全部載せた目次 (約 30 KB・見出し約 45 個 × 30 ページ) で <span class="num">2/2</span>、問題を知らない人が書き直した説明でも <span class="num">2/2</span>。見出しが多くても迷わない。説明は答えそのものになりやすく、AI がページを読まずに説明で答えた回もあった</td><td><b>見出しを目次に自動で載せる</b> (12/03 標準に)</td></tr>
+    <tr class="new"><td class="mk ok">✓</td><td class="what">1 ページの区切り方: 1 用件 1 ページ (5 KB × 30) / 画面ごと (7 ページ・最大 46 KB)<span class="when">21 回目</span></td><td class="res">どちらも 8 問すべて正解。画面ごとの版は、この画面のページの中で答えが済む問題が増え、開くファイルが少し減った (壁紙の問題は 1 ファイルで答えた)。46 KB の画面のページも前・中・後とも読んだ</td><td>区切り方で成績は変わらない。50 KB 以内なら、人が読みやすい区切り方を選んでよい</td></tr>
+    <tr class="new"><td class="mk part">△</td><td class="what">2 ページにまたがる手順: それぞれのページに相手側の要点も書く (/p50x/)<span class="when">22 回目 (n3)</span></td><td class="res">見出しなしの目次では、今の版 <span class="num">0/3</span>、書き足した版 <span class="num">1/3</span>。外れた 5 回はどれも、答えのページ (p01・p04) を開かないか前のほうしか読まず、書き足しまで届かなかった。見出し入りの目次 (標準) では書き足した版も <span class="num">2/2</span></td><td>効くのは「答えのページにたどり着けるか」で、目次の見出しが決め手。書き足しは害がなく、念のために書く程度</td></tr>
+    <tr class="new"><td class="mk ok">✓</td><td class="what">答えをページのどこに置くか: 200 KB のページの 10%・50%・90%<span class="when">23 回目 (n2)</span></td><td class="res">見出し入りの目次 (標準) では、どの位置も <span class="num">3/3</span>。合言葉を見ると、ページを全部は読まず、答えの節だけを拾って読んでいた。見出しなしの目次では 10%・50% は <span class="num">2/2</span>、90% は <span class="num">1/2</span> (前のほうだけ読んで別の上限を答えた)</td><td>見出しが目次にあれば、位置はほぼ問わない。見出しがないと、後ろの答えは読み落とされることがある。答えは上のほうに置くのが無難</td></tr>
+    <tr class="new"><td class="mk ok">✓</td><td class="what">読み方が変わる境目: 1 ページ 70 KB・90 KB (見出しなしの目次)<span class="when">24 回目 (n2・n4・b3)</span></td><td class="res">答えのページを前・中・後とも読んだ回は 12 回中 0 回 (50 KB 以下は毎回全部読んだ)。前だけ、または前と後ろだけを読む。正解は 70 KB <span class="num">3/6</span>・90 KB <span class="num">5/6</span> で、外れはページの真ん中や後ろを読まなかった回</td><td><b>境目は 50〜70 KB のあいだ</b>。「1 ページ 50 KB まで」の目安はそのまま</td></tr>
+    <tr class="new"><td class="mk ng">✗</td><td class="what">ページが 127 (答えのページは目次の後ろ)<span class="when">25 回目 (8 問)</span></td><td class="res">目次 57 KB の版 <span class="num">4/8</span>、目次 141 KB の版 <span class="num">2/8</span> (30 ページの版は 8/8)。外れた回は、答えのページを開かず、目次の前のほうにある「よくあるつまずき」「作品一覧」などだけで答えた。目次の最後の合言葉を書いたのは 16 回中 1 回で、目次も後ろまで読まれていない</td><td><b>目次も 50 KB を超えると読み切られない</b>。ページが増えたら、目次を分ける (トップ → カテゴリごとの目次) などの手当てが要る</td></tr>
+    <tr class="new"><td class="mk part">△</td><td class="what">127 ページで目次を 2 段に分ける (トップ 18 KB → カテゴリの目次 各 23 KB)<span class="when">26 回目 (8 問)</span></td><td class="res">25 回目 ② (目次 141 KB) の <span class="num">2/8</span> から <span class="num">6/8</span> に上がった。トップの題名から答えのページを直接開いた問題が多かった (b1・b2・b3・n2・n5)。外れは 2 問: n3 (共同編集) は「公開・共有」のカテゴリを開き、答えのある「はじめる・アカウント」を見なかった (2/2 外れ)。n4 は答えのページを開いたが後ろ (90%) を読まなかった (2/2 外れ)</td><td>目次を分けると大きく戻る。題名から答えが分からない問題 (n3) は、カテゴリ選びで外れやすい。ページの題名と、どのカテゴリに入れるかが大事になる</td></tr>
+    <tr class="new"><td class="mk ok">✓</td><td class="what">Claude で 15〜26 回目を確かめ直す (claude.ai・Opus 5.5)<span class="when">27 回目 (33 回)</span></td><td class="res">標準の形 <span class="num">8/8</span>。Claude は 200 KB のページも、141 KB の目次も最後まで読んだ (127 ページ・1 枚の目次でも 6 問中 5 問正解。ChatGPT は 2/8)。テキストの目次 (llms.txt) の中の URL も開けた (3 問中 2 問)。聞き返しは 6 問中 3 問で選択肢つきの 1 問を出し、どれも正解に届いた。外れ方は ChatGPT と同じで、n3 (共同編集) で p04 (相手側の手順) まで開かない形 (見出しなし・1 用件 1 ページ・127 ページ・あいまいな a6 で一部正解)</td><td><b>ChatGPT に合わせた決まり (HTML の目次・50 KB まで・見出しを載せる) は、Claude でも害がなく、同じ成績が出る</b>。読む量の制限は ChatGPT のほうが厳しいので、ChatGPT に合わせて作れば両方に効く</td></tr>
+    <tr class="new"><td class="mk ng">✗</td><td class="what">上限ぎりぎり (47 ページ・1 ページ 50 KB・目次 49 KB) / 目次をカテゴリごとにまとめる<span class="when">28 回目 (8 問)</span></td><td class="res">ChatGPT: 1 列の目次 (49.4 KB) で <span class="num">2/8</span>、カテゴリごとにまとめた目次 (47.6 KB) で <span class="num">5/8</span>。1 列の目次は 8 回とも最後まで読まれず、まとめた目次は 3 回最後まで読まれた。Claude (まとめた目次) は <span class="num">7/8</span> で、外れは n3 の一部正解だけ</td><td><b>「目次 50 KB まで」はぎりぎりでは足りない</b>。30 KB (30 ページ) では 8/8 だった。目次は 30 KB ほどに抑える。カテゴリごとにまとめると良くなる (ただし大きさも少し小さいので、並べ方だけの効果かは分けられていない)</td></tr>
+    <tr class="new"><td class="mk part">△</td><td class="what">目次だけにした標準 (AI へのお願い・人向けのトップへのリンク・紹介ページを外す)<span class="when">29 回目 (/p50/・ChatGPT)</span></td><td class="res">b2・b3・n2・n5 は <span class="num">4/4</span>。n3 は 2 回とも一部正解 (p01 の招待コードだけで、p04 の相手側の手順を開かない)。1 列の目次 (20 回目) では n3 は 2/2 だった</td><td>お願いを外しても、はっきりした問題の成績は落ちない。n3 の外れ方は以前から出ている形で、目次の形より、2 ページにまたがる書き方の課題 (用件ごとのページを作るのが確実)</td></tr>
+    <tr class="new"><td class="mk ok">✓</td><td class="what">目次の見出しの書き方: 1 行にまとめる / 入れ子のリスト<span class="when">30 回目 (/p30/・8 問)</span></td><td class="res">ChatGPT: 1 行 (19.9 KB) <span class="num">7/8</span>、入れ子 (24.4 KB) <span class="num">8/8</span>。差は n3 だけで、1 行の形では目次で答えのページを見つけたのに開かずに終え、入れ子の形では p01・p04 を両方開いて正解した。Claude (入れ子) <span class="num">7/8</span> (n3 は一部正解)。入れ子は大きさが 2 割ほど増える</td><td>入れ子でも成績は落ちず、むしろ同じか良い。人にも読みやすい。代わりに目次が 2 割大きくなるので、30 KB の目安に早く届く。差は 1 問だけで、回数も 1 回ずつ</td></tr>
+    <tr class="new"><td class="mk part">△</td><td class="what">目次に各ページの見出しも載せる (toc-h.html)<span class="when">16 回目 (n3)</span></td><td class="res">ChatGPT は見出しから答えのページ (アカウントとプラン) を選べた (標準の目次では 0/3)。ただし架空のページは見出しが答えの節しかないので、効き目は大きめに出ている</td><td>題名で選べないページを救える</td></tr>
+  </table></div>
+
+  <figure>
+  <div class="svgscroll">
+  <svg viewBox="0 0 900 300" role="img" aria-label="16 回目。1 ページの大きさごとに、ChatGPT が答えのページを全部読んだ割合と、正解の割合。10・20・30・50 KB は全部読んで全問正解。100 KB は全部読んだのが 2/6 で正解 7/7。200 KB は全部読んだのが 2/10 で、正解 9/11 (n2・n4 が 3 回中 1 回ずつ外れ)。Claude は 200 KB でも全部読んで正解。">
+    <text x="10" y="22" class="tb">ChatGPT が答えのページを「前・中・後ろ」とも読んだ割合 (合言葉から) と、正解の割合</text>
+    <text x="150" y="50" class="ts">1 ページの大きさ</text>
+    <text x="300" y="50" class="ts">全部読んだ</text>
+    <text x="620" y="50" class="ts">正解 (n3 を除く)</text>
+    <g>
+      <text x="150" y="82" class="t">10〜30 KB</text>
+      <rect x="300" y="66" width="260" height="22" rx="4" class="barf"/><text x="566" y="82" class="ts">12/12</text>
+      <rect x="620" y="66" width="220" height="22" rx="4" class="barf"/><text x="846" y="82" class="ts">12/12</text>
+      <text x="150" y="122" class="t">50 KB</text>
+      <rect x="300" y="106" width="260" height="22" rx="4" class="barf"/><text x="566" y="122" class="ts">6/6</text>
+      <rect x="620" y="106" width="220" height="22" rx="4" class="barf"/><text x="846" y="122" class="ts">7/7</text>
+      <text x="150" y="162" class="t">100 KB</text>
+      <rect x="300" y="146" width="260" height="22" rx="4" class="barbg"/><rect x="300" y="146" width="87" height="22" rx="4" class="barng"/><text x="566" y="162" class="ts">2/6</text>
+      <rect x="620" y="146" width="220" height="22" rx="4" class="barf"/><text x="846" y="162" class="ts">7/7</text>
+      <text x="150" y="202" class="t">200 KB</text>
+      <rect x="300" y="186" width="260" height="22" rx="4" class="barbg"/><rect x="300" y="186" width="52" height="22" rx="4" class="barng"/><text x="566" y="202" class="ts">2/10</text>
+      <rect x="620" y="186" width="220" height="22" rx="4" class="barbg"/><rect x="620" y="186" width="180" height="22" rx="4" class="barng"/><text x="846" y="202" class="ts">9/11</text>
+      <text x="150" y="242" class="t" style="font-weight: 700">Claude 200 KB</text>
+      <rect x="300" y="226" width="260" height="22" rx="4" class="barhi"/><text x="566" y="242" class="ts">6/6</text>
+      <rect x="620" y="226" width="220" height="22" rx="4" class="barhi"/><text x="846" y="242" class="ts">7/7</text>
+    </g>
+    <text x="10" y="284" class="ts">16 回目。10 KB は 15 回目の B を含む。200 KB の正解には n2・n4 の 2・3 回目を含む。n3 (2 ページにまたがる) は大きさと関係なく外れるので除いた。「全部読んだ」は答えのある 1 ページを数え、答えのページが無い n1 は除いた。</text>
+  </svg>
+  </div>
+  <figcaption>ChatGPT は 100 KB から読み方が変わる (ページの中を探して一部だけ読む)。答えは見つけることが多いが、200 KB で外れ始める。</figcaption>
+  </figure>
+
+  <figure>
+  <div class="svgscroll">
+  <svg viewBox="0 0 900 200" role="img" aria-label="1 つのまとめの中で AI が読んだ範囲。Claude は全部を読み、97% の位置の答えも見つけた。ChatGPT は先頭と一部だけを読み、答えを見落とした。">
+    <text x="10" y="22" class="tb">1 つのまとめ (約 200 KB) のうち、AI が読んだ範囲 (合言葉から推定)</text>
+    <text x="130" y="50" class="ts">前</text><text x="440" y="50" text-anchor="middle" class="ts">中</text><text x="750" y="50" text-anchor="end" class="ts">後ろ</text>
+    <text x="700" y="50" text-anchor="end" class="ts" style="fill: var(--part)">答え (97%) ▼</text>
+    <text x="10" y="82" class="tb">Claude</text>
+    <rect x="130" y="64" width="620" height="28" rx="4" class="seen"/>
+    <line x1="731" y1="58" x2="731" y2="98" style="stroke: var(--part); stroke-width: 3"/>
+    <text x="764" y="83" class="t" style="fill: var(--ok); font-weight: 700">全部読む → 正解</text>
+    <text x="10" y="134" class="tb">ChatGPT</text>
+    <rect x="130" y="116" width="620" height="28" rx="4" class="unseen"/>
+    <rect x="130" y="116" width="70" height="28" rx="4" class="seen"/><rect x="420" y="116" width="30" height="28" class="seen"/><rect x="590" y="116" width="20" height="28" class="seen"/>
+    <line x1="731" y1="110" x2="731" y2="150" style="stroke: var(--part); stroke-width: 3"/>
+    <text x="764" y="135" class="t" style="fill: var(--ng); font-weight: 700">一部だけ → 見落とす</text>
+    <text x="10" y="186" class="ts">ChatGPT が見る範囲は回によって変わる。小さいファイル (12 KB) なら最後まで読むことが多い。</text>
+  </svg>
+  </div>
+  <figcaption>いちばん大事な発見。ChatGPT は大きいファイルを全部は読まない。</figcaption>
+  </figure>
+
+  <figure>
+  <div class="svgscroll">
+  <svg viewBox="0 0 900 250" role="img" aria-label="ChatGPT の苦手な 3 問の正解の割合。まとめ 200 KB は 40%、50 KB に分けると 11%、先頭に見出し一覧で 67%、さらに指示を 1 行足すと 89%。">
+    <text x="10" y="20" class="tb">ChatGPT の苦手な 3 問 (b3・n3・n5) の正解の割合</text>
+    <line x1="320" y1="34" x2="320" y2="222" style="stroke: var(--line)"/>
+    <line x1="840" y1="34" x2="840" y2="222" style="stroke: var(--line); stroke-dasharray: 3 3"/>
+    <text x="320" y="242" text-anchor="middle" class="ts">0%</text><text x="840" y="242" text-anchor="middle" class="ts">100%</text>
+    <text x="10" y="62" class="t">まとめ 200 KB (8 回目)</text>
+    <rect x="320" y="44" width="208" height="28" rx="4" class="barf"/><text x="538" y="63" class="t num">40%　<tspan class="ts">6/15</tspan></text>
+    <text x="10" y="108" class="t">50 KB に分ける (9 回目)</text>
+    <rect x="320" y="90" width="58" height="28" rx="4" class="barng"/><text x="388" y="109" class="t num">11%　<tspan class="ts">1/9 悪化</tspan></text>
+    <text x="10" y="154" class="t">先頭に見出し一覧 (10 回目)</text>
+    <rect x="320" y="136" width="348" height="28" rx="4" class="barf"/><text x="678" y="155" class="t num">67%　<tspan class="ts">6/9</tspan></text>
+    <text x="10" y="200" class="t" style="font-weight: 700">見出し一覧 + ① の指示 (11 回目)</text>
+    <rect x="320" y="182" width="463" height="28" rx="4" class="barhi"/><text x="793" y="201" class="t num" style="font-weight: 700">89%　<tspan class="ts">8/9</tspan></text>
+  </svg>
+  </div>
+  <figcaption>小さく分けるより、「どこに何があるか」を先頭で見せ、それを使うよう指示する方が効いた。</figcaption>
+  </figure>
+
+  <div class="concl">
+    <div class="box learn"><h4>結論: 検証から言えること</h4><ol class="cl">
+      <li><b>目次は HTML で渡せば、ChatGPT もたどれる。質問文に全ページの URL を並べる必要はない。</b><span>ChatGPT はテキスト (llms.txt) の中の URL は開けない (取得エラー) が、HTML の &lt;a&gt; のリンクならたどれる (15 回目)。質問文は「この画面のページ + 目次」の 2 つの URL で足り、ページが増えても長さは変わらない。全ページを並べた形は、ChatGPT が上から 13〜20 ページを開いてしまい、読む量が増えていた。</span></li>
+      <li><b>1 ページは 50 KB までにする。</b><span>ChatGPT は 50 KB 以下のページなら毎回全部読み、全問正解した。100 KB からはページの中を探して一部だけ読む。200 KB では答えを読み落とす回が出た。Claude は 200 KB でも全部読むので、決め手は ChatGPT。</span></li>
+      <li><b>ChatGPT は大きいファイルを全部は読まない。大きいファイルに情報を集める作りは、ChatGPT と相性が悪い。</b><span>合言葉で確かめると、200 KB のまとめでは先頭と一部しか見ていなかった。小さく分けても開く数が増えるだけで、悪化した (40% → 11%)。</span></li>
+      <li><b>効くのは「どこに何があるか」を、AI の目に入る位置に置くこと。</b><span>AI は全文を順に読むのではなく、目印を見て探している。まとめの先頭の見出し一覧で 40% → 67%、使い方の指示を足して 89%。</span></li>
+      <li><b>残る弱点は「どのページを開くか」で、題名と説明の書き方しだい。</b><span>大きさに関係なく外れた n3 は、答えが「アカウントとプラン」という題名のページにあり、目次から選べなかった。目次に見出しを載せると選べた。</span></li>
+    </ol></div>
+    <div class="pair">
+    <div class="box plan"><h4>本番に向けた方針 (提案)</h4><ul>
+      <li>原稿 1 つから、人向けのサイトと AI 向けのサイト (/ai/) を作る。人向けのトップには全ページの案内、AI 向けのトップは HTML の目次 (2026-12-03 から実装済み)。</li>
+      <li>質問文には「この画面の AI 向けのページ」と「AI 向けのトップ」の 2 つの URL だけを書く。根拠には人向けのページの URL を添えてもらう (実装済み)。まとめと全文は使わない。llms.txt はほかの AI 向けに残す。</li>
+      <li>1 ページは 50 KB まで。超えるページは分ける (24 回目: ChatGPT は 70 KB から、ページを全部は読まなくなる。見出し入りの目次なら 200 KB でも答えの節を拾えたが、見出しで探せない困りごともあるので目安は残す)。</li>
+      <li>目次は、ページをカテゴリごとにまとめた 1 枚にする (12/04 から標準。28 回目: 47 ページで 1 列の目次 2/8 → まとめた目次 5/8)。目次は 30 KB ほどまでに抑える (50 KB の手前では ChatGPT が最後まで読まなかった)。</li>
+      <li>目次には、ページごとに題名・説明に加えて、見出しも全部載せる (原稿から自動。12/03 実装済み)。見出しはページの下に入れ子のリストで並べる (12/04 から標準。30 回目: 1 行にまとめた形 7/8 → 入れ子 8/8。人にも読みやすい)。</li>
+      <li>目次には目次だけを載せる。AI へのお願い・人向けのサイトへのリンク・ガイド全体の紹介ページは載せない (12/04 から。お願いは質問文に書く)。ただし目次そのものも 50 KB まで (25 回目: 127 ページ・目次 57 KB で 4/8、141 KB で 2/8)。超えそうなら目次を 2 段に分ける (26 回目: 6/8 に戻った)。分けるときは、1 つの用件が複数のカテゴリにまたがるページを、関係するどのカテゴリにも入れる。</li>
+      <li>ページの区切り方は、人が読みやすいほうでよい (1 用件 1 ページでも画面ごとでも成績は同じ)。どちらでも 1 ページ 50 KB まで。</li>
+      <li>ガイドの書き方の決まりを作る: 1 ページ 1 用件、答えはページの上のほうに、見出しは利用者の言葉で。長いページは先頭に見出しの一覧を置く。(23 回目: 目次に見出しがあれば、200 KB のページでも答えの位置で差は出なかった。答えを上に置くのは、見出しで探せないときの保険)</li>
+      <li>ページの題名と説明は、利用者が困りごとに書く言葉で書く。質問文に並ぶので、題名がそのまま AI の選ぶ手がかりになる。</li>
+      <li>手順が複数ページにまたがるときは、それぞれのページにもう片方の要点も書く (22 回目: 答えに届くかは目次の見出しで決まり、書き足しの効き目は小さい。害はなく、片方のページだけ読んでも答えがそろうので、念のための書き方として残す)。</li>
+    </ul></div>
+    <div class="box next"><h4>次に確かめること</h4><ul class="nx">
+      <li><s>1 ページの大きさの上限を探す</s><span>→ 16 回目で確認。ChatGPT は 50 KB まで全部読む</span></li>
+      <li><b>本物に近い見出しの多いページで、見出し入りの目次を試す</b><span>→ 見出しが多くても、目次から正しいページを選べるか (16 回目は架空のページで効き目が大きめに出ている)</span></li>
+      <li><s>60〜90 KB の版で聞く</s><span>→ 24 回目で確認。70 KB から全部は読まなくなる (境目は 50〜70 KB)</span></li>
+      <li><b>答えを知らない人が書いた題名・説明で聞く</b><span>→ 題名と説明の書き方を、本番の執筆の決まりにできるか</span></li>
+      <li><b>ガイドを更新してから AI が新しい版を読むまでの時間を測る</b><span>→ 更新の運用 (反映までの待ち時間の案内) を決める</span></li>
+    </ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- ④ 環境 -->
+<section class="chapter ch4">
+  <div class="head"><span class="no">④</span><h2>環境 (質問文の外にある条件)</h2></div>
+  <h3 class="step"><span class="tag">とは</span>こちらでは決められないが、結果を左右するもの</h3>
+  <div class="cards">
+    <div class="card"><div class="ico">🤖</div><h4>AI の種類</h4><p>ChatGPT・Claude</p></div>
+    <div class="card"><div class="ico">🔑</div><h4>ログイン・プラン</h4><p>ログインの有無、無料・有料</p></div>
+    <div class="card"><div class="ico">🧠</div><h4>メモリ</h4><p>一時チャット、過去の会話の参照</p></div>
+    <div class="card"><div class="ico">🏢</div><h4>管理者の設定</h4><p>会社の AI で開ける URL の制限</p></div>
+    <div class="card"><div class="ico">🌐</div><h4>ガイドの置き場所</h4><p>公開されているか、AI から見えるか</p></div>
+  </div>
+
+  <h3 class="step"><span class="tag">検証</span>確かめたことと結果</h3>
+  <div class="scroll"><table>
+    <tr><th></th><th>検証した内容</th><th>結果</th><th>結論</th></tr>
+    <tr><td class="mk part">△</td><td class="what">AI の種類<span class="when">全部の回</span></td><td class="res">8 回目: ChatGPT <span class="num">35/45</span>、Claude <span class="num">29/29</span></td><td>差は「最後まで読むか」と「目次をたどれるか」。弱い ChatGPT に合わせて作る</td></tr>
+    <tr><td class="mk part">△</td><td class="what">ChatGPT のログインの有無<span class="when">4・5 回目と 6 回目</span></td><td class="res">なし <span class="num">2/4</span>、あり <span class="num">3/4</span>。なしは質問が自動で送られ、ありは利用者が送信を押す</td><td>ありがやや良い (回数が少ない)</td></tr>
+    <tr><td class="mk part">△</td><td class="what">一時チャット・メモリ<span class="when">8 回目〜</span></td><td class="res">一時チャットでも「メモリを参照できる」と表示された</td><td>前の回の影響は除けていない</td></tr>
+    <tr><td class="mk ng">×</td><td class="what">Claude の管理者の設定<span class="when">12/02</span></td><td class="res">ガイドの URL を「許可リストに無い」として開けなくなった</td><td>会社の Claude では、設定しだいでガイドを読めない</td></tr>
+    <tr><td class="mk ng">×</td><td class="what">自動で続けて聞く<span class="when">12/02</span></td><td class="res">ChatGPT はログインありで 4〜5 問ごとにログアウト。ログインなしは画面が固まる</td><td>検証のやり方を変える必要がある</td></tr>
+    <tr><td class="mk ok">✓</td><td class="what">ガイドの置き場所 (GitHub Pages)<span class="when">全部の回</span></td><td class="res">ChatGPT・Claude とも開けた</td><td>本番の置き場所でも確かめる</td></tr>
+    <tr class="new"><td class="mk ok">✓</td><td class="what">AI の種類 (新しい標準の形・200 KB)<span class="when">16 回目</span></td><td class="res">Claude <span class="num">7/8</span> (残り 1 問は半分正解)。開いたページは毎回全部読む。ChatGPT は 200 KB で <span class="num">5/8</span>、50 KB なら <span class="num">7/8</span></td><td>ページを 50 KB までにすれば、ChatGPT と Claude の差はほぼ無くなる</td></tr>
+    <tr class="new"><td class="mk ok">✓</td><td class="what">自動で続けて聞く (12/03)<span class="when">15・16 回目</span></td><td class="res">ChatGPT はログインあり・一時チャットで約 60 問、ログアウトも固まりも無かった。Claude もガイドを開けた (12/02 の「許可リストに無い」は再発せず)。ログインなしの ChatGPT は、12/02 と同じく画面が固まった</td><td>ログインありなら自動の確認を続けられる</td></tr>
+  </table></div>
+
+  <div class="concl">
+    <div class="box learn"><h4>結論: 検証から言えること</h4><ol class="cl">
+      <li><b>AI ごとの差が大きい。仕組みは弱いほう (ChatGPT) に合わせて作る必要がある。</b><span>同じ質問文で ChatGPT 78%、Claude 100% (8 回目)。Claude で通ったから大丈夫、とは言えない。</span></li>
+      <li><b>利用者の環境によっては、ガイドにそもそも届かない。</b><span>12/2 から、Claude はガイドの URL を「許可リストに無い」として開けなくなった。会社の AI では、管理者の設定でこれが起きる。</span></li>
+      <li><b>AI のサービスは予告なく動きが変わる。一度の検証では終われない。</b><span>この 1 週間でも、ChatGPT (自動操作でのログアウト・画面の固まり) と Claude (URL の制限) の両方で動きが変わった。</span></li>
+      <li><b>ログインの有無で、AI の開き方が変わる。</b><span>ChatGPT はログインなしなら質問が自動で送られ、ありなら入力欄に入るだけで、利用者が送信を押す必要がある。</span></li>
+    </ol></div>
+    <div class="pair">
+    <div class="box plan"><h4>本番に向けた方針 (提案)</h4><ul>
+      <li>「AI に聞く」が使えない場合の逃げ道を必ず出す: 質問文のコピー (実装済み) と、ガイドのページへのリンク。</li>
+      <li>対象にする AI を決め、AI ごとの開き方と、分かっている制限を一覧で管理する。</li>
+      <li>会社の AI (Team / Enterprise) 向けに、管理者が許可するドメインを案内できるようにする。</li>
+      <li>少数の問題で、定期的に動作を確かめる仕組みを用意する (自動操作で止められない方法を選ぶ)。</li>
+      <li>ログインしている利用者向けに「送信ボタンを押してください」と案内する。</li>
+    </ul></div>
+    <div class="box next"><h4>次に確かめること</h4><ul class="nx">
+      <li><b>本番の置き場所 (ログインなしで公開) にガイドを置き、AI から開けるか</b><span>→ 置き場所を決める</span></li>
+      <li><b>Claude が開けるようになったら、9〜12 回目と同じ条件で聞く</b><span>→ ChatGPT 向けの改善が Claude を悪くしないか</span></li>
+      <li><b>ほかの AI (Gemini・Copilot など) とスマホのアプリで聞く</b><span>→ 対象にする AI の範囲を決める</span></li>
+      <li><b>定期確認のやり方を試す (手で少数を聞く、間を空けて聞く など)</b><span>→ 運用で続けられる確認方法を決める</span></li>
+    </ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- 課題 -->
+<section class="chapter ch0">
+  <div class="head"><span class="no">!</span><h2>課題</h2></div>
+  <div class="issues">
+    <div class="issue"><span class="n">1</span><h4>2 ページにまたがる答え (n3) は、ChatGPT・Claude とも半分までしか答えない</h4><p>HTML の目次にして、「選んでいないカテゴリ」の弱点はほぼ解消した (15・16 回目)。残るのは、題名から選べないページと、2 ページの内容を合わせること。目次の見出しでページは選べたが、2 ページ目を読んでも答えに使わなかった。ガイド側で、片方のページにもう片方の要点を書くのが確実。</p></div>
+    <div class="issue"><span class="n">2</span><h4><s>1 ページの大きさの上限が決まっていない</s> → 50 KB までと決められる</h4><p>16 回目で、ChatGPT は 50 KB 以下のページを毎回全部読み、100 KB から一部だけ読むようになった。60〜90 KB は未確認。本番 (1 ページ 10 KB 超) の大半は 50 KB に収まる見込み。</p></div>
+    <div class="issue"><span class="n">3</span><h4><s>自動の検証が止まっている</s> → 12/03 に再開できた</h4><p>ChatGPT はログインありで約 60 問、問題なく聞けた。Claude もガイドを開けた。ただしログインなしの ChatGPT は固まったままで、またいつ止まるかは分からない。</p></div>
+    <div class="issue"><span class="n">4</span><h4>ガイドの題名・見出し・説明の書き方が、そのまま成績になる</h4><p>今回の説明の一部は答えを知って書いた。本番では、利用者の言葉を入れた見出しや題名を、答えを知らない人が書いても当たるかを確かめる必要がある。</p></div>
+    <div class="issue"><span class="n">5</span><h4>本番の環境での確認がまだ</h4><p>本番の置き場所 (ログインなしで公開)、会社の AI の管理者設定、スマホ、ほかの AI。利用者の環境によっては、そもそもガイドに届かない。</p></div>
+    <div class="issue"><span class="n">6</span><h4>回数が少ない</h4><p>条件ごとに 1〜5 回。16 回目も大きさごとに 1 回ずつ (200 KB の n2・n4 だけ 3 回)。差の向きは見えているが、確かな数字ではない。</p></div>
+  </div>
+  <p style="margin-top: 24px"><small>回ごとの答えとメモは、検証記録のページにあります。</small></p>
+</section>
+
+</div>

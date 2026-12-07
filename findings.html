@@ -1,0 +1,429 @@
+<title>AI に聞く 検証一覧</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<style>
+/* 図が主役の報告書。図 → 一言、の順で読ませる。幅 1040px までの 1 カラム */
+:root {
+  --bg: #f5f7f6; --surface: #ffffff; --fg: #1c2421; --muted: #5f6b65; --line: #d5ddd9;
+  --c1: #2b6cb0; --c1s: #e4eefa;   /* ① 土台 */
+  --c2: #b4572e; --c2s: #fbebe3;   /* ② 利用者の入力 */
+  --c3: #2f7d5b; --c3s: #e2f2ea;   /* ③ ガイドの URL */
+  --c4: #6b5ba8; --c4s: #eeebf8;   /* ④ 環境 */
+  --ok: #22744f; --ng: #b23a3a; --part: #a3620a; --todo: #6f7a75;
+  --bar: #2f7d5b; --barbg: #e7ece9;
+  --font-body: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif;
+  --font-head: "Zen Kaku Gothic New", "Noto Sans JP", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #131816; --surface: #1b2220; --fg: #e3ebe7; --muted: #9aa7a1; --line: #2e3935;
+  --c1: #7fb0ea; --c1s: #1c2a3b; --c2: #e59a76; --c2s: #3a2620; --c3: #6cc49a; --c3s: #1b3329; --c4: #b3a6ea; --c4s: #2a2640;
+  --ok: #6cc49a; --ng: #e98080; --part: #e0a04a; --todo: #9aa7a1; --bar: #6cc49a; --barbg: #26302c; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #131816; --surface: #1b2220; --fg: #e3ebe7; --muted: #9aa7a1; --line: #2e3935;
+  --c1: #7fb0ea; --c1s: #1c2a3b; --c2: #e59a76; --c2s: #3a2620; --c3: #6cc49a; --c3s: #1b3329; --c4: #b3a6ea; --c4s: #2a2640;
+  --ok: #6cc49a; --ng: #e98080; --part: #e0a04a; --todo: #9aa7a1; --bar: #6cc49a; --barbg: #26302c; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.7; }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 36px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--font-head); text-wrap: balance; line-height: 1.35; margin: 0; }
+h1 { font-size: 1.8rem; }
+h2 { font-size: 1.3rem; margin: 52px 0 6px; }
+h3 { font-size: 1rem; }
+p { max-width: 68ch; margin: 6px 0; }
+.lead { color: var(--muted); }
+figure { margin: 14px 0 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+figure svg { display: block; width: 100%; height: auto; }
+figcaption { color: var(--muted); font-size: .88rem; margin-top: 8px; }
+.svgscroll { overflow-x: auto; }
+.svgscroll svg { min-width: 680px; }
+/* SVG の部品 */
+.t { fill: var(--fg); font-family: var(--font-body); font-size: 13px; }
+.ts { fill: var(--muted); font-family: var(--font-body); font-size: 11.5px; }
+.tb { fill: var(--fg); font-family: var(--font-head); font-size: 14px; font-weight: 700; }
+.box { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+.ln { stroke: var(--muted); stroke-width: 1.6; fill: none; }
+.k1 { fill: var(--c1s); stroke: var(--c1); stroke-width: 1.5; } .f1 { fill: var(--c1); }
+.k2 { fill: var(--c2s); stroke: var(--c2); stroke-width: 1.5; } .f2 { fill: var(--c2); }
+.k3 { fill: var(--c3s); stroke: var(--c3); stroke-width: 1.5; } .f3 { fill: var(--c3); }
+.k4 { fill: var(--c4s); stroke: var(--c4); stroke-width: 1.5; stroke-dasharray: 5 4; } .f4 { fill: var(--c4); }
+.okf { fill: var(--ok); } .ngf { fill: var(--ng); } .partf { fill: var(--part); }
+.oks { stroke: var(--ok); } .ngs { stroke: var(--ng); }
+.barbg { fill: var(--barbg); } .barf { fill: var(--bar); } .barhi { fill: var(--c1); }
+.seen { fill: var(--c3); opacity: .85; } .unseen { fill: var(--barbg); }
+/* 分類カード */
+.cat { border-radius: 10px; padding: 16px; margin-top: 14px; border: 1px solid var(--line); background: var(--surface); }
+.cat-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.badge { font-family: var(--font-head); font-weight: 700; color: #fff; border-radius: 6px; padding: 2px 10px; font-size: .95rem; }
+.b1 { background: var(--c1); } .b2 { background: var(--c2); } .b3 { background: var(--c3); } .b4 { background: var(--c4); }
+:root[data-theme="dark"] .badge { color: #131816; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .badge { color: #131816; } }
+.items { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.item { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; grid-template-columns: 28px 1fr; gap: 2px 8px; align-content: start; }
+.item .mk { grid-row: span 2; font-size: 1.25rem; font-weight: 700; line-height: 1.3; text-align: center; }
+.item .nm { font-weight: 500; font-size: .92rem; }
+.item .rs { font-size: .84rem; color: var(--muted); }
+.mk.ok { color: var(--ok); } .mk.ng { color: var(--ng); } .mk.part { color: var(--part); } .mk.todo { color: var(--todo); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .86rem; color: var(--muted); margin-top: 8px; }
+.legend b { font-size: 1.05rem; margin-right: 4px; }
+.num { font-variant-numeric: tabular-nums; }
+.todo-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.chip { border: 1px dashed var(--todo); border-radius: 999px; padding: 2px 12px; font-size: .85rem; }
+small { color: var(--muted); }
+</style>
+
+<div class="wrap">
+<h1>AI に聞く 検証一覧</h1>
+<p class="lead">アプリの「?」から、利用者がふだん使う AI にガイドを読ませて答えさせる仕組みの検証 (2026-11-26〜12-02、1〜12 回目) を、図でまとめました。</p>
+
+<!-- 図 1: 仕組みと 4 つの分類 -->
+<h2>1. 仕組みと、4 つの分類</h2>
+<figure>
+<div class="svgscroll">
+<svg viewBox="0 0 980 330" role="img" aria-label="利用者が画面でカテゴリと困りごとを選ぶと、アプリが土台の文・利用者の入力・ガイドの URL をつなげて質問文を作り、AI に渡す。AI はガイドの URL を開いて読み、答える。AI の種類やログインなどの環境が外側から影響する。">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+  <g style="color: var(--muted)">
+  <!-- 利用者 -->
+  <circle cx="58" cy="118" r="18" class="box"/><path d="M28 168 q30 -36 60 0" class="box"/>
+  <text x="58" y="196" text-anchor="middle" class="tb">利用者</text>
+  <!-- アプリ -->
+  <rect x="120" y="70" width="170" height="120" rx="10" class="box"/>
+  <text x="205" y="94" text-anchor="middle" class="tb">アプリの「?」</text>
+  <rect x="134" y="106" width="142" height="72" rx="7" class="k2"/>
+  <text x="205" y="126" text-anchor="middle" class="t">② 画面 (自動)</text>
+  <text x="205" y="146" text-anchor="middle" class="t">② カテゴリを選ぶ</text>
+  <text x="205" y="166" text-anchor="middle" class="t">② 困りごとを書く</text>
+  <line x1="90" y1="130" x2="118" y2="130" class="ln" marker-end="url(#ar)"/>
+  <!-- 質問文 -->
+  <rect x="330" y="40" width="250" height="250" rx="10" class="box"/>
+  <text x="455" y="64" text-anchor="middle" class="tb">質問文 (1 つの文章)</text>
+  <rect x="344" y="76" width="222" height="44" rx="6" class="k1"/>
+  <text x="455" y="96" text-anchor="middle" class="t">① 前置き・読み方の指示</text>
+  <text x="455" y="113" text-anchor="middle" class="ts">こちらで決めた、毎回同じ文</text>
+  <rect x="344" y="128" width="222" height="34" rx="6" class="k2"/>
+  <text x="455" y="150" text-anchor="middle" class="t">② 画面名・困りごと</text>
+  <rect x="344" y="170" width="222" height="62" rx="6" class="k3"/>
+  <text x="455" y="190" text-anchor="middle" class="t">③ ガイドの URL の一覧</text>
+  <text x="455" y="207" text-anchor="middle" class="ts">上の段: 選んだカテゴリ</text>
+  <text x="455" y="223" text-anchor="middle" class="ts">下の段: 残りのカテゴリ</text>
+  <rect x="344" y="240" width="222" height="36" rx="6" class="k1"/>
+  <text x="455" y="263" text-anchor="middle" class="t">① 答え方の決まり</text>
+  <line x1="292" y1="150" x2="328" y2="150" class="ln" marker-end="url(#ar)"/>
+  <text x="310" y="142" text-anchor="middle" class="ts">作る</text>
+  <!-- 環境 -->
+  <rect x="612" y="20" width="356" height="292" rx="14" class="k4"/>
+  <text x="790" y="40" text-anchor="middle" class="tb" style="fill: var(--c4)">④ 環境</text>
+  <text x="790" y="300" text-anchor="middle" class="ts">AI の種類・ログイン・メモリ・管理者の設定・置き場所</text>
+  <!-- AI -->
+  <rect x="632" y="104" width="110" height="92" rx="10" class="box"/>
+  <text x="687" y="140" text-anchor="middle" class="tb">AI</text>
+  <text x="687" y="160" text-anchor="middle" class="ts">ChatGPT</text>
+  <text x="687" y="176" text-anchor="middle" class="ts">Claude</text>
+  <line x1="582" y1="150" x2="630" y2="150" class="ln" marker-end="url(#ar)"/>
+  <text x="606" y="142" text-anchor="middle" class="ts">渡す</text>
+  <!-- ガイド -->
+  <rect x="800" y="62" width="150" height="176" rx="10" class="k3"/>
+  <text x="875" y="86" text-anchor="middle" class="tb">ガイドのサイト</text>
+  <rect x="816" y="100" width="118" height="26" rx="4" class="box"/><text x="875" y="118" text-anchor="middle" class="ts">ページ (.md)</text>
+  <rect x="816" y="134" width="118" height="26" rx="4" class="box"/><text x="875" y="152" text-anchor="middle" class="ts">カテゴリのまとめ</text>
+  <rect x="816" y="168" width="118" height="26" rx="4" class="box"/><text x="875" y="186" text-anchor="middle" class="ts">目次 (llms.txt)</text>
+  <line x1="744" y1="130" x2="798" y2="130" class="ln" marker-end="url(#ar)"/>
+  <text x="771" y="122" text-anchor="middle" class="ts">URL を開く</text>
+  <line x1="798" y1="172" x2="744" y2="172" class="ln" marker-end="url(#ar)"/>
+  <text x="771" y="190" text-anchor="middle" class="ts">読む</text>
+  <!-- 答え -->
+  <path d="M687 198 L687 250 L120 250 L120 210" class="ln" marker-end="url(#ar)"/>
+  <rect x="150" y="236" width="150" height="28" rx="14" class="box"/>
+  <text x="225" y="255" text-anchor="middle" class="t">答え</text>
+  </g>
+</svg>
+</div>
+<figcaption>こちらで変えられるのは ①②③ (質問文とガイドの作り)。④ は利用者や AI の会社しだい。</figcaption>
+</figure>
+
+<!-- 図 2: 経緯 -->
+<h2>2. 検証の流れ</h2>
+<p class="lead">見つかった弱点を、次の回で 1 つずつ直してきました。数字はその回の ChatGPT の正解の割合です。</p>
+<figure>
+<div class="svgscroll">
+<svg viewBox="0 0 980 250" role="img" aria-label="1 回目から 12 回目までの流れ。全文を渡す形は 10 倍の大きさで破綻し、カテゴリごとのまとめに切り替えた。まとめを小さくすると悪化し、まとめの先頭に見出し一覧を置いて指示を足すと 89% まで上がった。最後にページ単位の形を試し始めた。">
+  <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+  <g style="color: var(--muted)">
+  <!-- 段の見出し -->
+  <text x="12" y="34" class="ts">ガイドの形</text>
+  <rect x="90" y="18" width="190" height="26" rx="5" class="k3"/><text x="185" y="36" text-anchor="middle" class="t">ページ + 全文</text>
+  <rect x="290" y="18" width="520" height="26" rx="5" class="k3"/><text x="550" y="36" text-anchor="middle" class="t">カテゴリごとのまとめ (束)</text>
+  <rect x="820" y="18" width="150" height="26" rx="5" class="k3"/><text x="895" y="36" text-anchor="middle" class="t">ページ単位</text>
+  <!-- 回 -->
+  <g>
+    <circle cx="118" cy="104" r="22" class="box"/><text x="118" y="109" text-anchor="middle" class="tb">1-2</text>
+    <text x="118" y="146" text-anchor="middle" class="ts">原寸 7 ページ</text><text x="118" y="164" text-anchor="middle" class="t">8/9</text>
+    <circle cx="210" cy="104" r="22" class="box" style="stroke: var(--ng)"/><text x="210" y="109" text-anchor="middle" class="tb">3</text>
+    <text x="210" y="146" text-anchor="middle" class="ts">10 倍にする</text><text x="210" y="164" text-anchor="middle" class="t" style="fill: var(--ng)">全文が途中で切れる</text>
+    <circle cx="320" cy="104" r="22" class="box"/><text x="320" y="109" text-anchor="middle" class="tb">4-6</text>
+    <text x="320" y="146" text-anchor="middle" class="ts">束 200 KB</text><text x="320" y="164" text-anchor="middle" class="t">2/4〜3/4</text>
+    <circle cx="420" cy="104" r="22" class="box"/><text x="420" y="109" text-anchor="middle" class="tb">7</text>
+    <text x="420" y="146" text-anchor="middle" class="ts">下の段を開かせる</text><text x="420" y="164" text-anchor="middle" class="t">4/4</text>
+    <circle cx="520" cy="104" r="22" class="box"/><text x="520" y="109" text-anchor="middle" class="tb">8</text>
+    <text x="520" y="146" text-anchor="middle" class="ts">5 回繰り返す</text><text x="520" y="164" text-anchor="middle" class="t">35/45 (78%)</text>
+    <circle cx="615" cy="104" r="22" class="box" style="stroke: var(--ng)"/><text x="615" y="109" text-anchor="middle" class="tb">9</text>
+    <text x="615" y="146" text-anchor="middle" class="ts">束 50 KB</text><text x="615" y="164" text-anchor="middle" class="t" style="fill: var(--ng)">悪化</text>
+    <circle cx="705" cy="104" r="22" class="box"/><text x="705" y="109" text-anchor="middle" class="tb">10</text>
+    <text x="705" y="146" text-anchor="middle" class="ts">見出し一覧</text><text x="705" y="164" text-anchor="middle" class="t">改善</text>
+    <circle cx="790" cy="104" r="24" class="box" style="stroke: var(--ok); stroke-width: 3"/><text x="790" y="109" text-anchor="middle" class="tb">11</text>
+    <text x="790" y="146" text-anchor="middle" class="ts">+ 指示 1 行</text><text x="790" y="164" text-anchor="middle" class="t" style="fill: var(--ok); font-weight: 700">いちばん良い</text>
+    <circle cx="895" cy="104" r="22" class="box" style="stroke-dasharray: 4 3"/><text x="895" y="109" text-anchor="middle" class="tb">12</text>
+    <text x="895" y="146" text-anchor="middle" class="ts">30 ページ</text><text x="895" y="164" text-anchor="middle" class="t">4/5 (途中)</text>
+    <line x1="142" y1="104" x2="186" y2="104" class="ln" marker-end="url(#ar2)"/>
+    <line x1="234" y1="104" x2="296" y2="104" class="ln" marker-end="url(#ar2)"/>
+    <line x1="344" y1="104" x2="396" y2="104" class="ln" marker-end="url(#ar2)"/>
+    <line x1="444" y1="104" x2="496" y2="104" class="ln" marker-end="url(#ar2)"/>
+    <line x1="544" y1="104" x2="591" y2="104" class="ln" marker-end="url(#ar2)"/>
+    <line x1="639" y1="104" x2="681" y2="104" class="ln" marker-end="url(#ar2)"/>
+    <line x1="729" y1="104" x2="764" y2="104" class="ln" marker-end="url(#ar2)"/>
+    <line x1="816" y1="104" x2="871" y2="104" class="ln" marker-end="url(#ar2)"/>
+  </g>
+  <text x="490" y="214" text-anchor="middle" class="ts">8 回目から問題を 9 つに増やし、「合言葉」で AI がページのどこまで読んだかを測れるようにした</text>
+  </g>
+</svg>
+</div>
+<figcaption>赤い丸はうまくいかなかった回。12 回目は ChatGPT の自動操作が止められて途中で中断。</figcaption>
+</figure>
+
+<!-- 図 3: いちばん大事な発見 -->
+<h2>3. いちばん大事な発見: AI によって「読み方」が違う</h2>
+<p class="lead">束 (約 200 KB) の前・中・後ろに「合言葉」を埋めて、AI がどこまで読んだかを確かめた結果です。</p>
+<figure>
+<div class="svgscroll">
+<svg viewBox="0 0 980 270" role="img" aria-label="Claude は束を最初から最後まで読み、97% の位置の答えも見つけた。ChatGPT は束の先頭と一部しか見ず、97% の位置の答えを見落とした。目次の中のリンクは、Claude はたどるが ChatGPT はたどらない。">
+  <g style="color: var(--muted)">
+  <text x="20" y="30" class="tb">1 つの束 (約 200 KB・20 ページ分)</text>
+  <text x="200" y="58" text-anchor="middle" class="ts">前</text><text x="470" y="58" text-anchor="middle" class="ts">中</text><text x="740" y="58" text-anchor="middle" class="ts">後ろ</text>
+  <text x="725" y="58" text-anchor="end" class="ts" style="fill: var(--part)">答え (97%) ▼</text>
+  <!-- Claude -->
+  <text x="20" y="96" class="tb">Claude</text>
+  <rect x="140" y="78" width="620" height="28" rx="4" class="seen"/>
+  <circle cx="141" cy="92" r="0"/>
+  <line x1="741" y1="70" x2="741" y2="114" style="stroke: var(--part); stroke-width: 3"/>
+  <text x="780" y="97" class="t" style="fill: var(--ok); font-weight: 700">✓ 全部読む → 正解</text>
+  <!-- ChatGPT -->
+  <text x="20" y="150" class="tb">ChatGPT</text>
+  <rect x="140" y="132" width="620" height="28" rx="4" class="unseen"/>
+  <rect x="140" y="132" width="70" height="28" rx="4" class="seen"/>
+  <rect x="430" y="132" width="30" height="28" class="seen"/>
+  <rect x="600" y="132" width="20" height="28" class="seen"/>
+  <line x1="741" y1="124" x2="741" y2="168" style="stroke: var(--part); stroke-width: 3"/>
+  <text x="780" y="145" class="t" style="fill: var(--ng); font-weight: 700">× 先頭と一部だけ</text>
+  <text x="780" y="163" class="ts">→ 答えを見落とす</text>
+  <!-- 目次 -->
+  <line x1="20" y1="196" x2="960" y2="196" style="stroke: var(--line)"/>
+  <text x="20" y="228" class="tb">目次の中のリンク</text>
+  <text x="200" y="228" class="t">Claude:</text><text x="262" y="228" class="t" style="fill: var(--ok); font-weight: 700">✓ たどって個々のページを開く</text>
+  <text x="560" y="228" class="t">ChatGPT:</text><text x="630" y="228" class="t" style="fill: var(--ng); font-weight: 700">× たどれない</text>
+  <text x="20" y="254" class="ts">→ ChatGPT に読ませたい URL は、すべて質問文に直接書く必要がある</text>
+  </g>
+</svg>
+</div>
+<figcaption>緑が実際に読んだ範囲 (合言葉から推定)。ChatGPT が見る範囲は回によって変わり、当たり外れが出る。</figcaption>
+</figure>
+
+<!-- 図 4: 改善の比較 -->
+<h2>4. ChatGPT の弱点をどう補ったか</h2>
+<p class="lead">ChatGPT が苦手な 3 問 (答えが選んでいないカテゴリ・束の後ろ・2 ページにまたがる) の正解の割合です。</p>
+<figure>
+<div class="svgscroll">
+<svg viewBox="0 0 980 290" role="img" aria-label="苦手な 3 問の正解の割合。束 200 KB は 40%、束を 50 KB に分けると 11%、束の先頭に見出し一覧を置くと 67%、さらに見出し一覧を使うよう指示を 1 行足すと 89%。">
+  <g style="color: var(--muted)">
+  <!-- 目盛 -->
+  <line x1="330" y1="24" x2="330" y2="250" style="stroke: var(--line)"/>
+  <line x1="930" y1="24" x2="930" y2="250" style="stroke: var(--line); stroke-dasharray: 3 3"/>
+  <line x1="630" y1="24" x2="630" y2="250" style="stroke: var(--line); stroke-dasharray: 3 3"/>
+  <text x="330" y="270" text-anchor="middle" class="ts">0%</text><text x="630" y="270" text-anchor="middle" class="ts">50%</text><text x="930" y="270" text-anchor="middle" class="ts">100%</text>
+  <!-- 行 -->
+  <text x="20" y="52" class="t">束 200 KB (8 回目)</text>
+  <text x="20" y="68" class="ts">基準</text>
+  <rect x="330" y="38" width="240" height="30" rx="4" class="barf"><title>6/15 = 40%</title></rect>
+  <text x="580" y="58" class="t num">40%  <tspan class="ts">6/15</tspan></text>
+
+  <text x="20" y="108" class="t">束を 50 KB に分ける (9 回目)</text>
+  <text x="20" y="124" class="ts">② の量を減らす</text>
+  <rect x="330" y="94" width="67" height="30" rx="4" class="barf" style="fill: var(--ng)"><title>1/9 = 11%</title></rect>
+  <text x="407" y="114" class="t num">11%  <tspan class="ts">1/9 悪化</tspan></text>
+
+  <text x="20" y="164" class="t">束の先頭に見出し一覧 (10 回目)</text>
+  <text x="20" y="180" class="ts">③ の質を上げる</text>
+  <rect x="330" y="150" width="400" height="30" rx="4" class="barf"><title>6/9 = 67%</title></rect>
+  <text x="740" y="170" class="t num">67%  <tspan class="ts">6/9</tspan></text>
+
+  <text x="20" y="220" class="t" style="font-weight: 700">見出し一覧 + 指示 1 行 (11 回目)</text>
+  <text x="20" y="236" class="ts">① で読み方を教える</text>
+  <rect x="330" y="206" width="533" height="30" rx="4" class="barhi"><title>8/9 = 89%</title></rect>
+  <text x="873" y="226" class="t num" style="font-weight: 700">89%  <tspan class="ts">8/9</tspan></text>
+  </g>
+</svg>
+</div>
+<figcaption>小さく分けるより、「どこに何があるか」を先頭で見せて、それを使うよう指示する方が効いた。回数は条件ごとに 3〜5 回。</figcaption>
+</figure>
+
+<figure>
+<div class="svgscroll">
+<svg viewBox="0 0 980 230" role="img" aria-label="11 回目の形の質問文と束。質問文の最後に、見出し一覧で近い見出しを探して本文を読むよう指示する 1 行がある。束の先頭には見出し一覧があり、そこに訪問者カウンターという見出しが載っている。AI は見出し一覧からその見出しの本文 2142 行目へ進む。">
+  <defs><marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+  <g style="color: var(--muted)">
+  <text x="20" y="26" class="tb">質問文 (11 回目の形)</text>
+  <rect x="20" y="38" width="380" height="170" rx="8" class="box"/>
+  <rect x="34" y="50" width="352" height="22" rx="4" class="k1"/><text x="44" y="66" class="ts">① 前置き・読み方の指示</text>
+  <rect x="34" y="78" width="352" height="22" rx="4" class="k2"/><text x="44" y="94" class="ts">② 困りごと: 訪問者の数が表示されない</text>
+  <rect x="34" y="106" width="352" height="34" rx="4" class="k3"/><text x="44" y="122" class="ts">③ カテゴリのまとめの URL (上の段・下の段)</text><text x="44" y="135" class="ts">　 …/tags/publish-2.md など</text>
+  <rect x="34" y="146" width="352" height="48" rx="4" class="k1" style="stroke-width: 3"/>
+  <text x="44" y="164" class="t" style="font-weight: 700">① 足した 1 行:</text>
+  <text x="44" y="183" class="ts">先頭の「見出し一覧」で近い見出しを探し、その本文を読む</text>
+
+  <text x="520" y="26" class="tb">束 publish-2.md (2,210 行)</text>
+  <rect x="520" y="38" width="440" height="170" rx="8" class="box"/>
+  <rect x="534" y="50" width="412" height="64" rx="4" class="k3" style="stroke-width: 3"/>
+  <text x="544" y="68" class="t" style="font-weight: 700">見出し一覧 (先頭 30 行ほど)</text>
+  <text x="544" y="86" class="ts">… / 部品リファレンス 206: 公開後の表示 —</text>
+  <text x="544" y="103" class="ts">　 天井の設定 / <tspan style="fill: var(--fg); font-weight: 700">訪問者カウンター</tspan> / 窓の設定 …</text>
+  <text x="740" y="140" text-anchor="middle" class="ts">⋮ 2,000 行以上の本文 ⋮</text>
+  <rect x="534" y="156" width="412" height="40" rx="4" class="box" style="stroke: var(--part); stroke-width: 2"/>
+  <text x="544" y="174" class="t">2,142 行目 ## 訪問者カウンター</text>
+  <text x="544" y="190" class="ts">公開から 48 時間たつと表示。それまでは「集計中」</text>
+  <line x1="402" y1="170" x2="518" y2="82" class="ln" marker-end="url(#ar4)"/>
+  <text x="460" y="118" text-anchor="middle" class="ts">① 見出しを探す</text>
+  <path d="M950 100 C975 120 975 160 950 172" class="ln" marker-end="url(#ar4)"/>
+  <text x="940" y="138" text-anchor="end" class="ts">② 本文へ</text>
+  </g>
+</svg>
+</div>
+<figcaption>例: 「訪問者の数」と聞かれても、ガイドの言葉は「訪問者カウンター」。見出し一覧が先頭にあれば ChatGPT の目に入り、指示があればそこから本文まで読みにいく。</figcaption>
+</figure>
+
+<!-- 図 5: カテゴリを選ぶ -->
+<h2>5. 利用者の選んだカテゴリが外れると、ChatGPT は弱い</h2>
+<figure>
+<div class="svgscroll">
+<svg viewBox="0 0 980 170" role="img" aria-label="8 回目の結果。答えが利用者の選んだカテゴリの中にあると ChatGPT も Claude も全問正解。選んでいないカテゴリの中にあると ChatGPT は 40% に下がり、Claude は全問正解のまま。">
+  <g style="color: var(--muted)">
+  <text x="330" y="22" text-anchor="middle" class="tb">答えが「選んだカテゴリ」の中</text>
+  <text x="760" y="22" text-anchor="middle" class="tb">答えが「選んでいないカテゴリ」の中</text>
+  <text x="20" y="66" class="tb">ChatGPT</text>
+  <rect x="150" y="48" width="360" height="26" rx="4" class="barbg"/><rect x="150" y="48" width="360" height="26" rx="4" class="barf"><title>15/15</title></rect>
+  <text x="520" y="66" class="t num">100%</text>
+  <rect x="580" y="48" width="360" height="26" rx="4" class="barbg"/><rect x="580" y="48" width="144" height="26" rx="4" class="barf" style="fill: var(--ng)"><title>6/15</title></rect>
+  <text x="734" y="66" class="t num">40%  <tspan class="ts">6/15</tspan></text>
+  <text x="20" y="116" class="tb">Claude</text>
+  <rect x="150" y="98" width="360" height="26" rx="4" class="barf"><title>10/10</title></rect>
+  <text x="520" y="116" class="t num">100%</text>
+  <rect x="580" y="98" width="360" height="26" rx="4" class="barf"><title>9/9</title></rect>
+  <text x="950" y="116" text-anchor="end" class="t num" style="fill: var(--surface)">100%</text>
+  <text x="20" y="156" class="ts">8 回目 (5 回の繰り返し)。利用者がカテゴリを選び間違えた場面と同じ状況。</text>
+  </g>
+</svg>
+</div>
+</figure>
+
+<!-- 図 6: 束とページ単位 -->
+<h2>6. 本番の想定 (30 ページ) では「ページ単位」が本命</h2>
+<figure>
+<div class="svgscroll">
+<svg viewBox="0 0 980 250" role="img" aria-label="束の形では、同じカテゴリのページを 1 つのファイルにつなげ、その URL を渡す。ページ単位の形では、各ページの URL を題名つきで直接渡す。30 ページ程度ならページ単位で質問文に収まり、1 ページが小さいので ChatGPT も読み切りやすい。">
+  <defs><marker id="ar6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+  <g style="color: var(--muted)">
+  <text x="20" y="26" class="tb">束 (カテゴリのまとめ)</text>
+  <g>
+    <rect x="20" y="44" width="46" height="56" rx="4" class="box"/><rect x="72" y="44" width="46" height="56" rx="4" class="box"/><rect x="124" y="44" width="46" height="56" rx="4" class="box"/>
+    <text x="95" y="120" text-anchor="middle" class="ts">同じカテゴリのページ</text>
+    <line x1="176" y1="72" x2="226" y2="72" class="ln" marker-end="url(#ar6)"/><text x="201" y="64" text-anchor="middle" class="ts">つなげる</text>
+    <rect x="230" y="36" width="90" height="74" rx="4" class="k3"/><text x="275" y="70" text-anchor="middle" class="t">まとめ</text><text x="275" y="88" text-anchor="middle" class="ts">〜200 KB</text>
+    <line x1="324" y1="72" x2="380" y2="72" class="ln" marker-end="url(#ar6)"/>
+    <rect x="384" y="54" width="80" height="36" rx="6" class="box"/><text x="424" y="77" text-anchor="middle" class="t">URL 1 つ</text>
+  </g>
+  <text x="20" y="160" class="t">✓ 数百ページになっても URL が少なく済む</text>
+  <text x="20" y="182" class="t" style="fill: var(--ng)">× ChatGPT は中を全部読まない (見出し一覧で補う)</text>
+
+  <line x1="500" y1="30" x2="500" y2="230" style="stroke: var(--line)"/>
+
+  <text x="530" y="26" class="tb">ページ単位 (12 回目)</text>
+  <g>
+    <rect x="530" y="44" width="46" height="56" rx="4" class="box"/><rect x="582" y="44" width="46" height="56" rx="4" class="box"/><rect x="634" y="44" width="46" height="56" rx="4" class="box"/>
+    <text x="605" y="120" text-anchor="middle" class="ts">ページ (〜15 KB)</text>
+    <line x1="686" y1="72" x2="746" y2="72" class="ln" marker-end="url(#ar6)"/><text x="716" y="64" text-anchor="middle" class="ts">そのまま</text>
+    <rect x="750" y="38" width="210" height="22" rx="4" class="box"/><text x="760" y="54" class="ts">題名・説明・URL</text>
+    <rect x="750" y="62" width="210" height="22" rx="4" class="box"/><text x="760" y="78" class="ts">題名・説明・URL</text>
+    <rect x="750" y="86" width="210" height="22" rx="4" class="box"/><text x="760" y="102" class="ts">…30 行ほど</text>
+  </g>
+  <text x="530" y="160" class="t" style="fill: var(--ok)">✓ 題名から正しいページを選んで開けた</text>
+  <text x="530" y="182" class="t">△ 5 問中 4 問正解。1 問はページの真ん中を読み飛ばした</text>
+  <text x="530" y="204" class="ts">→ 1 ページを何 KB までにすべきかが、次に確かめること</text>
+  </g>
+</svg>
+</div>
+</figure>
+
+<!-- 分類ごとの一覧 -->
+<h2>7. 分類ごとの結果</h2>
+<div class="legend"><span><b class="mk ok" style="color:var(--ok)">✓</b>効いた・問題なし</span><span><b style="color:var(--part)">△</b>一部だけ・不安定</span><span><b style="color:var(--ng)">×</b>効かない・弱点</span></div>
+
+<div class="cat">
+  <div class="cat-head"><span class="badge b1">①</span><h3>土台 (毎回同じ文)</h3></div>
+  <div class="items">
+    <div class="item"><span class="mk ok">✓</span><span class="nm">近い順に上から読む指示</span><span class="rs">答えが近くにあれば、先まで読まずに済む</span></div>
+    <div class="item"><span class="mk part">△</span><span class="nm">下の段を開いてから答える指示</span><span class="rs">7 回目は効いたが、繰り返すと b3 は 1/5</span></div>
+    <div class="item"><span class="mk ok">✓</span><span class="nm">続けて聞かれても調べ直す指示</span><span class="rs">会話の続き: ChatGPT 4/5・Claude 4/4</span></div>
+    <div class="item"><span class="mk ok">✓</span><span class="nm">推測しない・根拠を添える</span><span class="rs">作り話は全部の回で 0 件</span></div>
+    <div class="item"><span class="mk ok">✓</span><span class="nm">見出し一覧を使わせる 1 行</span><span class="rs">苦手な 3 問 67% → 89%</span></div>
+    <div class="item"><span class="mk ok">✓</span><span class="nm">合言葉 (検証用)</span><span class="rs">偽物 0 件。どこまで読んだかを測れる</span></div>
+  </div>
+</div>
+
+<div class="cat">
+  <div class="cat-head"><span class="badge b2">②</span><h3>利用者の入力</h3></div>
+  <div class="items">
+    <div class="item"><span class="mk ng">×</span><span class="nm">選んでいないカテゴリの答え</span><span class="rs">ChatGPT 40% (Claude 100%)</span></div>
+    <div class="item"><span class="mk ok">✓</span><span class="nm">言い換え (コピー → 複製)</span><span class="rs">どちらも全問正解</span></div>
+    <div class="item"><span class="mk part">△</span><span class="nm">言葉のずれ (数 → カウンター)</span><span class="rs">ChatGPT の外れの原因。見出し一覧で補えた</span></div>
+    <div class="item"><span class="mk ok">✓</span><span class="nm">似た数字 (30・5・20 MB)</span><span class="rs">取り違え 0 件</span></div>
+    <div class="item"><span class="mk ng">×</span><span class="nm">答えが 2 ページにまたがる</span><span class="rs">ChatGPT 1/5 (Claude 3/3)</span></div>
+    <div class="item"><span class="mk ok">✓</span><span class="nm">ガイドに無いこと (BGM)</span><span class="rs">どちらも「書かれていない」と正しく答えた</span></div>
+  </div>
+</div>
+
+<div class="cat">
+  <div class="cat-head"><span class="badge b3">③</span><h3>ガイドの URL</h3></div>
+  <div class="items">
+    <div class="item"><span class="mk ng">×</span><span class="nm">全文を 1 つで渡す</span><span class="rs">10 倍の大きさでは途中 (約 12%) で切れる</span></div>
+    <div class="item"><span class="mk part">△</span><span class="nm">目次 (llms.txt)</span><span class="rs">Claude はたどれる・ChatGPT はたどれない</span></div>
+    <div class="item"><span class="mk part">△</span><span class="nm">カテゴリのまとめ 200 KB</span><span class="rs">Claude は読み切る・ChatGPT は一部だけ</span></div>
+    <div class="item"><span class="mk ng">×</span><span class="nm">まとめを 50 KB に分ける</span><span class="rs">数が増えるだけで悪化 (11%)</span></div>
+    <div class="item"><span class="mk ok">✓</span><span class="nm">まとめの先頭に見出し一覧</span><span class="rs">40% → 67%</span></div>
+    <div class="item"><span class="mk ok">✓</span><span class="nm">下の段の〔カテゴリの説明〕</span><span class="rs">正しいカテゴリを選べた (答えを知って書いた言葉に注意)</span></div>
+    <div class="item"><span class="mk part">△</span><span class="nm">ページ単位 (15 KB × 30)</span><span class="rs">4/5。正しいページは開けた。途中で中断</span></div>
+    <div class="item"><span class="mk ok">✓</span><span class="nm">質問文に書ける URL の数</span><span class="rs">400 個まで入った</span></div>
+  </div>
+</div>
+
+<div class="cat">
+  <div class="cat-head"><span class="badge b4">④</span><h3>環境</h3></div>
+  <div class="items">
+    <div class="item"><span class="mk part">△</span><span class="nm">AI の種類</span><span class="rs">ChatGPT 78%・Claude 100% (8 回目)</span></div>
+    <div class="item"><span class="mk part">△</span><span class="nm">ChatGPT のログイン</span><span class="rs">ありの方がやや良い。なしは質問が自動で送られる</span></div>
+    <div class="item"><span class="mk part">△</span><span class="nm">一時チャット・メモリ</span><span class="rs">一時チャットでもメモリを参照できると表示</span></div>
+    <div class="item"><span class="mk ng">×</span><span class="nm">Claude の管理者設定</span><span class="rs">12/2 からガイドの URL を開けない</span></div>
+    <div class="item"><span class="mk ng">×</span><span class="nm">自動操作への制限</span><span class="rs">12/2 から ChatGPT がログアウト・固まる</span></div>
+    <div class="item"><span class="mk ok">✓</span><span class="nm">置き場所 (GitHub Pages)</span><span class="rs">どちらの AI も開けた</span></div>
+  </div>
+</div>
+
+<!-- 未検証 -->
+<h2>8. まだ確かめていないこと</h2>
+<div class="cat"><div class="cat-head"><span class="badge b1">①</span><h3>土台</h3></div><div class="todo-list">
+  <span class="chip">前置きの書き方</span><span class="chip">答え方の決まりの長さ</span><span class="chip">指示を 1 つずつ外したときの差</span><span class="chip">合言葉のお願いの影響</span><span class="chip">見出しの指示が Claude でも効くか</span></div></div>
+<div class="cat"><div class="cat-head"><span class="badge b2">②</span><h3>利用者の入力</h3></div><div class="todo-list">
+  <span class="chip">「その他」を選んだとき</span><span class="chip">編集画面以外から聞く</span><span class="chip">困りごとが空</span><span class="chip">実際の問い合わせ文</span><span class="chip">英語で聞く</span></div></div>
+<div class="cat"><div class="cat-head"><span class="badge b3">③</span><h3>ガイドの URL</h3></div><div class="todo-list">
+  <span class="chip">1 ページ 30・45 KB で読み切れるか</span><span class="chip">ページ単位でも見出し一覧が要るか</span><span class="chip">束とページ単位の直接比較</span><span class="chip">答えを知らない人が書いた題名・説明</span><span class="chip">見出しに利用者の言葉を入れる効果</span><span class="chip">長い一覧の後ろの URL を開くか</span><span class="chip">URL 1,500 個</span><span class="chip">更新が AI に反映されるまで</span></div></div>
+<div class="cat"><div class="cat-head"><span class="badge b4">④</span><h3>環境</h3></div><div class="todo-list">
+  <span class="chip">Claude で 9〜12 回目</span><span class="chip">ほかの AI (Gemini・Copilot など)</span><span class="chip">スマホのアプリ</span><span class="chip">会社のネットワーク・管理者設定</span><span class="chip">本番の置き場所</span><span class="chip">時間がたっても同じか</span></div></div>
+
+<p style="margin-top:28px"><small>数字は条件ごとに 1〜5 回の結果で、確かな比率ではありません。回ごとの答えとメモは検証記録のページにあります。</small></p>
+</div>

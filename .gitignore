@@ -9,3 +9,5 @@ playground/
 # 検証の記録ページ (claude.ai の Artifact として公開する。GitHub Pages には載せない)
 record.html
 content-p*/
+# 画面ごとにまとめた版の原稿は gen-merge.mjs が作る
+content-s5/

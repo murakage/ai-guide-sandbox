@@ -1,0 +1,392 @@
+<title>AI ガイド検証 15〜30 回目</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=M+PLUS+1+Code:wght@400;600&display=swap">
+<style>
+/* レイアウト: 1 本の読み物の列 (最大 880px)。章ごとに「結論 → 図 → 根拠」の順。図は SVG で手描き */
+:root {
+  --bg: #f6f7f4;
+  --paper: #ffffff;
+  --fg: #1d2520;
+  --muted: #5d6a62;
+  --line: #d9dfd9;
+  --accent: #1f6f5c;      /* 標準・採用 */
+  --accent-soft: #dcefe8;
+  --gpt: #2f5fa8;         /* ChatGPT */
+  --gpt-soft: #dde7f6;
+  --claude: #b4592f;      /* Claude */
+  --claude-soft: #f6e3d8;
+  --ok: #1f7a43; --ok-soft: #e2f3e8;
+  --part: #9a6400; --part-soft: #fbf0d9;
+  --ng: #b3362b; --ng-soft: #f8e1de;
+  --font-body: "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", "Meiryo", system-ui, sans-serif;
+  --font-mono: "M PLUS 1 Code", ui-monospace, "Consolas", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141917; --paper: #1b211e; --fg: #e4ebe6; --muted: #9aa8a0; --line: #2e3833;
+    --accent: #5fc3a5; --accent-soft: #1d3a31; --gpt: #7ea6e6; --gpt-soft: #1e2c43;
+    --claude: #e59a72; --claude-soft: #3e2a1f;
+    --ok: #62c58a; --ok-soft: #173325; --part: #e0b25a; --part-soft: #3a2e15; --ng: #f08378; --ng-soft: #3d1f1c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141917; --paper: #1b211e; --fg: #e4ebe6; --muted: #9aa8a0; --line: #2e3833;
+  --accent: #5fc3a5; --accent-soft: #1d3a31; --gpt: #7ea6e6; --gpt-soft: #1e2c43;
+  --claude: #e59a72; --claude-soft: #3e2a1f;
+  --ok: #62c58a; --ok-soft: #173325; --part: #e0b25a; --part-soft: #3a2e15; --ng: #f08378; --ng-soft: #3d1f1c;
+  color-scheme: dark;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.75; }
+.wrap { max-width: 880px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px; display: flex; flex-direction: column; gap: 40px; }
+h1, h2, h3 { text-wrap: balance; line-height: 1.35; margin: 0; }
+h1 { font-size: 28px; }
+h2 { font-size: 21px; display: flex; gap: 12px; align-items: baseline; }
+h2 .no { font-family: var(--font-mono); font-size: 14px; color: var(--accent); border: 1px solid var(--accent); border-radius: 4px; padding: 0 6px; flex-shrink: 0; }
+h3 { font-size: 16px; }
+p { margin: 0; max-width: 68ch; }
+.muted { color: var(--muted); font-size: 13px; }
+code { font-family: var(--font-mono); font-size: 13px; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; }
+section { display: flex; flex-direction: column; gap: 16px; }
+header.top { display: flex; flex-direction: column; gap: 10px; border-bottom: 2px solid var(--fg); padding-bottom: 20px; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; color: var(--muted); }
+.lead { font-size: 16px; }
+/* 結論の箱 */
+.verdict { background: var(--paper); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 6px; padding: 16px 20px; display: flex; flex-direction: column; gap: 8px; }
+.verdict ol { margin: 0; padding-left: 1.4em; display: flex; flex-direction: column; gap: 6px; }
+.verdict b { color: var(--accent); }
+/* 図 */
+figure { margin: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+figcaption { font-size: 13px; color: var(--muted); }
+.svgbox { overflow-x: auto; }
+.svgbox svg { display: block; min-width: 640px; width: 100%; height: auto; font-family: var(--font-body); }
+svg text { fill: var(--fg); }
+svg .sub { fill: var(--muted); font-size: 12px; }
+svg .mono { font-family: var(--font-mono); }
+/* 表 */
+.tbl { overflow-x: auto; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; color: var(--muted); font-weight: 700; background: var(--bg); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.n { font-family: var(--font-mono); white-space: nowrap; font-variant-numeric: tabular-nums; }
+td.when { font-family: var(--font-mono); color: var(--muted); white-space: nowrap; }
+.pill { display: inline-block; font-family: var(--font-mono); font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); }
+.pill.part { background: var(--part-soft); color: var(--part); }
+.pill.ng { background: var(--ng-soft); color: var(--ng); }
+.tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 0 6px; border-radius: 4px; margin-right: 4px; }
+.tag.gpt { background: var(--gpt-soft); color: var(--gpt); }
+.tag.cl { background: var(--claude-soft); color: var(--claude); }
+.tag.std { background: var(--accent-soft); color: var(--accent); }
+/* 2 列のカード (要件) */
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.card { background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 5px; font-size: 14px; }
+.card h3 { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card h3 span { font-family: var(--font-mono); font-size: 12px; color: var(--muted); font-weight: 400; }
+pre.sample { margin: 0; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; overflow-x: auto; white-space: pre; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+@media (max-width: 520px) { h1 { font-size: 23px; } .wrap { gap: 32px; } }
+</style>
+
+<div class="wrap">
+
+<header class="top">
+  <div class="eyebrow">ハコニワ Studio ガイド · 検証まとめ · 2026-12-02 〜 12-04 (15〜30 回目)</div>
+  <h1>AI が正しく答えるガイドの形は、ここまで分かった</h1>
+  <p class="lead">利用者が ChatGPT や Claude に聞いたとき、ガイドを読んで正しく答えてもらうための形を、48 時間で 16 回 (のべ約 300 問) 試しました。目次の作り方と大きさが成績を最も大きく左右し、その形がほぼ決まりました。</p>
+  <p class="muted">ガイドは架空のアプリ「ハコニワ Studio」のもの。問題は 8 つ (答えのページや位置が違う b1〜b3・n1〜n5) と、あいまいな困りごと 6 つ (a1〜a6)。正解の判定は、答えの決め手 (「1 日 10 回」「20 MB」など) が入っているか。合言葉 (各ページの前・中・後に入れた言葉) で、AI がどこまで読んだかも確かめた。</p>
+</header>
+
+<section>
+  <h2><span class="no">要点</span>新しく分かったこと 6 つ</h2>
+  <div class="verdict">
+    <ol>
+      <li><b>目次は HTML にする。</b> ChatGPT はテキスト (llms.txt) の中の URL を開けない。HTML のリンクならたどれる。</li>
+      <li><b>目次に各ページの見出しを全部載せる。</b> 題名で選べなかった問題 (共同編集) が解けた。答えがページのどこにあっても届くようになった。</li>
+      <li><b>ChatGPT の読む量には上限がある。</b> 1 ページは 50 KB まで全部読み、70 KB からは前と後ろしか読まない。目次は 30 KB ほどまで。</li>
+      <li><b>目次はカテゴリごとにまとめ、見出しを入れ子で並べ、目次以外は載せない。</b> 47 ページの版で 2/8 → 5/8、30 ページの版で 7/8 → 8/8。</li>
+      <li><b>Claude は読む量の上限がずっと大きい。</b> 200 KB のページも 141 KB の目次も最後まで読んだ。ChatGPT に合わせて作れば、両方に効く。</li>
+      <li><b>区切り方・カテゴリ選択・AI へのお願いは成績を左右しない。</b> 区切り方は自由、カテゴリ選択はアプリから外し、お願いは質問文だけに書く。</li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <h2><span class="no">1</span>決まった仕組み</h2>
+  <p>原稿 1 つから AI 向けのサイトを自動で作ります。利用者がアプリの「AI に聞く」を押すと、質問文に URL を 2 つだけ入れて AI を開きます。AI は目次を 1 回読んでページを選び、そのページを読んで答えます。</p>
+  <figure>
+    <div class="svgbox">
+    <svg viewBox="0 0 820 300" role="img" aria-label="仕組みの図。原稿から目次 (ai/index.html) と各ページ (ai/ページ.md) を自動で作る。アプリの AI に聞くは、困りごとと URL 2 つを質問文にして AI に渡す。AI は目次を読んでページを選び、ページを読んで答える。">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker>
+      </defs>
+      <!-- 原稿 -->
+      <rect x="20" y="40" width="150" height="90" rx="6" fill="var(--bg)" stroke="var(--line)"/>
+      <text x="95" y="72" text-anchor="middle" font-size="15" font-weight="700">原稿</text>
+      <text x="95" y="94" text-anchor="middle" class="sub">content/*.md</text>
+      <text x="95" y="112" text-anchor="middle" class="sub">題名・説明・カテゴリ・本文</text>
+      <!-- 自動で作る -->
+      <line x1="170" y1="85" x2="240" y2="85" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#ar)"/>
+      <text x="205" y="76" text-anchor="middle" class="sub">自動</text>
+      <!-- AI 向けサイト -->
+      <rect x="245" y="20" width="250" height="150" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
+      <text x="370" y="44" text-anchor="middle" font-size="14" font-weight="700" fill="var(--accent)">AI 向けのサイト (ai/)</text>
+      <rect x="262" y="56" width="216" height="46" rx="4" fill="var(--paper)" stroke="var(--line)"/>
+      <text x="370" y="76" text-anchor="middle" font-size="13" font-weight="700">目次 index.html</text>
+      <text x="370" y="93" text-anchor="middle" class="sub">カテゴリ → 題名・説明 → 見出し</text>
+      <rect x="262" y="112" width="216" height="46" rx="4" fill="var(--paper)" stroke="var(--line)"/>
+      <text x="370" y="132" text-anchor="middle" font-size="13" font-weight="700">各ページ ページ名.md</text>
+      <text x="370" y="149" text-anchor="middle" class="sub">本文だけ (1 ページ 50 KB まで)</text>
+      <!-- アプリ -->
+      <rect x="20" y="200" width="150" height="80" rx="6" fill="var(--bg)" stroke="var(--line)"/>
+      <text x="95" y="228" text-anchor="middle" font-size="14" font-weight="700">アプリ</text>
+      <text x="95" y="248" text-anchor="middle" class="sub">「AI に聞く」</text>
+      <text x="95" y="265" text-anchor="middle" class="sub">困りごとを入力</text>
+      <line x1="170" y1="240" x2="580" y2="240" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#ar)"/>
+      <text x="375" y="232" text-anchor="middle" class="sub">質問文: 困りごと + URL 2 つ (この画面のページ・目次)</text>
+      <!-- AI -->
+      <rect x="585" y="40" width="215" height="240" rx="6" fill="var(--paper)" stroke="var(--fg)"/>
+      <text x="692" y="66" text-anchor="middle" font-size="15" font-weight="700">ChatGPT / Claude</text>
+      <text x="606" y="100" font-size="13">① 目次を 1 回読む</text>
+      <text x="606" y="128" font-size="13">② 近いページを選ぶ</text>
+      <text x="606" y="156" font-size="13">③ ページを読んで答える</text>
+      <text x="606" y="184" font-size="13">④ 根拠の URL を添える</text>
+      <text x="606" y="216" class="sub">あいまいな困りごとは、</text>
+      <text x="606" y="234" class="sub">選択肢つきで 1 問だけ聞き返す</text>
+      <!-- AI が読みに行く -->
+      <path d="M585,90 C540,90 520,79 495,79" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+      <path d="M585,140 C540,140 520,135 495,135" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+      <text x="540" y="112" text-anchor="middle" class="sub" fill="var(--accent)">取りに行く</text>
+    </svg>
+    </div>
+    <figcaption>開発側に AI もサーバーも要らない。ガイドの中身は AI が自分で取りに行く。人向けのサイトは、この AI 向けのサイトができてから、少し手を加えて作る予定。</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2><span class="no">2</span>目次の形は 5 段階で変わった</h2>
+  <p>成績を最も大きく動かしたのは目次です。48 時間で次のように変わりました。</p>
+  <figure>
+    <div class="svgbox">
+    <svg viewBox="0 0 820 250" role="img" aria-label="目次の変化。15 回目: テキストから HTML へ。20 回目: 見出しを載せる。28 回目: カテゴリごとにまとめる。29 回目: 目次以外を外す。30 回目: 見出しを入れ子にする。">
+      <line x1="40" y1="70" x2="790" y2="70" stroke="var(--line)" stroke-width="3"/>
+      <g font-size="13">
+        <circle cx="70" cy="70" r="9" fill="var(--paper)" stroke="var(--muted)" stroke-width="2"/>
+        <text x="70" y="40" text-anchor="middle" class="mono sub">12/02</text>
+        <text x="70" y="105" text-anchor="middle" font-weight="700">テキスト</text>
+        <text x="70" y="124" text-anchor="middle" class="sub">llms.txt</text>
+        <text x="70" y="160" text-anchor="middle" class="sub">ChatGPT が</text>
+        <text x="70" y="177" text-anchor="middle" class="sub">中の URL を</text>
+        <text x="70" y="194" text-anchor="middle" class="sub">開けない</text>
+
+        <circle cx="215" cy="70" r="9" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="215" y="40" text-anchor="middle" class="mono sub">15 回目</text>
+        <text x="215" y="105" text-anchor="middle" font-weight="700">HTML</text>
+        <text x="215" y="124" text-anchor="middle" class="sub">&lt;a&gt; のリンク</text>
+        <text x="215" y="160" text-anchor="middle" class="sub">0/3 → 3/3</text>
+
+        <circle cx="360" cy="70" r="9" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="360" y="40" text-anchor="middle" class="mono sub">20 回目</text>
+        <text x="360" y="105" text-anchor="middle" font-weight="700">見出しを載せる</text>
+        <text x="360" y="124" text-anchor="middle" class="sub">## と ### を全部</text>
+        <text x="360" y="160" text-anchor="middle" class="sub">共同編集 (n3)</text>
+        <text x="360" y="177" text-anchor="middle" class="sub">0/3 → 2/2</text>
+
+        <circle cx="505" cy="70" r="9" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="505" y="40" text-anchor="middle" class="mono sub">28 回目</text>
+        <text x="505" y="105" text-anchor="middle" font-weight="700">カテゴリごと</text>
+        <text x="505" y="124" text-anchor="middle" class="sub">見出し &lt;h2&gt; でまとめる</text>
+        <text x="505" y="160" text-anchor="middle" class="sub">47 ページで</text>
+        <text x="505" y="177" text-anchor="middle" class="sub">2/8 → 5/8</text>
+
+        <circle cx="640" cy="70" r="9" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="640" y="40" text-anchor="middle" class="mono sub">29 回目</text>
+        <text x="640" y="105" text-anchor="middle" font-weight="700">目次だけ</text>
+        <text x="640" y="124" text-anchor="middle" class="sub">お願い等を外す</text>
+        <text x="640" y="160" text-anchor="middle" class="sub">成績は落ちず</text>
+        <text x="640" y="177" text-anchor="middle" class="sub">(4/4)</text>
+
+        <circle cx="765" cy="70" r="11" fill="var(--accent)" stroke="var(--accent)" stroke-width="2"/>
+        <text x="765" y="40" text-anchor="middle" class="mono sub">30 回目</text>
+        <text x="765" y="105" text-anchor="middle" font-weight="700" fill="var(--accent)">入れ子</text>
+        <text x="765" y="124" text-anchor="middle" class="sub">見出しをリストで</text>
+        <text x="765" y="160" text-anchor="middle" class="sub">7/8 → 8/8</text>
+        <text x="765" y="215" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)">今の標準</text>
+      </g>
+    </svg>
+    </div>
+    <figcaption>数字はどれも ChatGPT の正解数。各段階で、それまでの形と同じ版・同じ問題で比べた。</figcaption>
+  </figure>
+  <h3>今の標準の目次 (抜粋)</h3>
+<pre class="sample">ハコニワ Studio ガイド (AI 向けのトップ)
+写真や動画を飾った「展示ルーム」を作って Web で公開するツールの利用者ガイド。
+
+展示ルームの作成・削除 (作る、複製、削除、ゴミ箱、上限)      ← カテゴリ (h2)
+  ・複製の回数: 展示ルームを複製できる回数の上限と…          ← 題名 (リンク) と説明
+      ・複製できる回数                                       ← ページの見出し (入れ子)
+      ・上限に達したとき
+      ・「展示ルームの数の上限」との違い</pre>
+</section>
+
+<section>
+  <h2><span class="no">3</span>ChatGPT が読める量</h2>
+  <p>合言葉で確かめると、ChatGPT は 1 ページ 50 KB までは毎回全部読み、70 KB からは前と後ろしか読みませんでした。目次も同じで、大きくなると後ろが読まれず、答えのページを選べなくなります。</p>
+  <figure>
+    <div class="svgbox">
+    <svg viewBox="0 0 820 260" role="img" aria-label="ChatGPT が答えのページを前・中・後とも読んだ割合。10・20・30・50 KB は 100%。70 KB と 90 KB は 0%。100 KB は 33%。200 KB は 20%。">
+      <text x="20" y="22" font-size="13" font-weight="700">答えのページを最後まで読んだ割合 (ChatGPT・合言葉から)</text>
+      <!-- 軸 -->
+      <line x1="70" y1="210" x2="800" y2="210" stroke="var(--line)"/>
+      <line x1="70" y1="50" x2="800" y2="50" stroke="var(--line)" stroke-dasharray="3 4"/>
+      <line x1="70" y1="130" x2="800" y2="130" stroke="var(--line)" stroke-dasharray="3 4"/>
+      <text x="62" y="54" text-anchor="end" class="sub mono">100%</text>
+      <text x="62" y="134" text-anchor="end" class="sub mono">50%</text>
+      <text x="62" y="214" text-anchor="end" class="sub mono">0%</text>
+      <!-- 50KB の線 -->
+      <line x1="430" y1="40" x2="430" y2="215" stroke="var(--ng)" stroke-width="1.5" stroke-dasharray="6 4"/>
+      <text x="436" y="44" font-size="12" fill="var(--ng)" font-weight="700">境目 50〜70 KB</text>
+      <g class="mono">
+        <!-- 棒: 高さ 160 = 100% -->
+        <rect x="95" y="50" width="56" height="160" rx="3" fill="var(--gpt)"/><text x="123" y="232" text-anchor="middle" class="sub">10</text>
+        <rect x="175" y="50" width="56" height="160" rx="3" fill="var(--gpt)"/><text x="203" y="232" text-anchor="middle" class="sub">20</text>
+        <rect x="255" y="50" width="56" height="160" rx="3" fill="var(--gpt)"/><text x="283" y="232" text-anchor="middle" class="sub">30</text>
+        <rect x="335" y="50" width="56" height="160" rx="3" fill="var(--gpt)"/><text x="363" y="232" text-anchor="middle" class="sub">50</text>
+        <rect x="455" y="207" width="56" height="3" fill="var(--ng)"/><text x="483" y="232" text-anchor="middle" class="sub">70</text><text x="483" y="198" text-anchor="middle" font-size="12" fill="var(--ng)">0/6</text>
+        <rect x="535" y="207" width="56" height="3" fill="var(--ng)"/><text x="563" y="232" text-anchor="middle" class="sub">90</text><text x="563" y="198" text-anchor="middle" font-size="12" fill="var(--ng)">0/6</text>
+        <rect x="615" y="157" width="56" height="53" rx="3" fill="var(--gpt-soft)" stroke="var(--gpt)"/><text x="643" y="232" text-anchor="middle" class="sub">100</text><text x="643" y="150" text-anchor="middle" font-size="12">2/6</text>
+        <rect x="695" y="178" width="56" height="32" rx="3" fill="var(--gpt-soft)" stroke="var(--gpt)"/><text x="723" y="232" text-anchor="middle" class="sub">200</text><text x="723" y="171" text-anchor="middle" font-size="12">2/10</text>
+      </g>
+      <text x="435" y="252" text-anchor="middle" class="sub">1 ページの大きさ (KB)</text>
+    </svg>
+    </div>
+    <figcaption>16 回目 (10〜200 KB) と 24 回目 (70・90 KB)。見出しなしの目次で聞いた回。Claude は 200 KB でも毎回全部読んだ。</figcaption>
+  </figure>
+
+  <figure>
+    <div class="svgbox">
+    <svg viewBox="0 0 820 330" role="img" aria-label="目次の大きさと ChatGPT の正解数。19.9 KB 7/8、24.4 KB 8/8、47.6 KB 5/8、49.4 KB 2/8、57 KB 4/8、141 KB 2/8。2 段に分けた目次 (トップ 18 KB) は 6/8。">
+      <text x="20" y="22" font-size="13" font-weight="700">目次の大きさと ChatGPT の正解数 (8 問)</text>
+      <line x1="230" y1="40" x2="230" y2="300" stroke="var(--line)"/>
+      <!-- 30KB の目安 -->
+      <g font-size="13">
+        <text x="222" y="62" text-anchor="end">19.9 KB · 30 ページ · 1 行</text>
+        <rect x="232" y="48" width="490" height="20" rx="3" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="730" y="63" class="mono">7/8</text>
+        <text x="222" y="96" text-anchor="end" font-weight="700">24.4 KB · 30 ページ · 入れ子</text>
+        <rect x="232" y="82" width="560" height="20" rx="3" fill="var(--accent)"/><text x="730" y="97" class="mono" fill="var(--paper)" text-anchor="start">8/8</text>
+        <text x="222" y="130" text-anchor="end">47.6 KB · 47 ページ · まとめた</text>
+        <rect x="232" y="116" width="350" height="20" rx="3" fill="var(--part-soft)" stroke="var(--part)"/><text x="590" y="131" class="mono">5/8</text>
+        <text x="222" y="164" text-anchor="end">49.4 KB · 47 ページ · 1 列</text>
+        <rect x="232" y="150" width="140" height="20" rx="3" fill="var(--ng-soft)" stroke="var(--ng)"/><text x="380" y="165" class="mono">2/8</text>
+        <text x="222" y="198" text-anchor="end">57 KB · 127 ページ · 1 列</text>
+        <rect x="232" y="184" width="280" height="20" rx="3" fill="var(--ng-soft)" stroke="var(--ng)"/><text x="520" y="199" class="mono">4/8</text>
+        <text x="222" y="232" text-anchor="end">141 KB · 127 ページ · 1 列</text>
+        <rect x="232" y="218" width="140" height="20" rx="3" fill="var(--ng-soft)" stroke="var(--ng)"/><text x="380" y="233" class="mono">2/8</text>
+        <text x="222" y="278" text-anchor="end">2 段に分ける · 127 ページ</text>
+        <text x="222" y="294" text-anchor="end" class="sub">トップ 18 KB + カテゴリ 23 KB</text>
+        <rect x="232" y="266" width="420" height="20" rx="3" fill="var(--part-soft)" stroke="var(--part)"/><text x="660" y="281" class="mono">6/8</text>
+      </g>
+    </svg>
+    </div>
+    <figcaption>25・26・28・30 回目。目次が 30 KB を超えると成績が落ちる。目安は 30 KB ほど (超えるとサイトを作るときに知らせが出る)。ページがとても多いときは目次を 2 段に分けると戻るが、カテゴリの選び違いが残る。</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2><span class="no">4</span>回ごとの結果</h2>
+  <div class="tbl">
+  <table>
+    <tr><th>回</th><th>試したこと</th><th>結果</th><th>決めたこと</th></tr>
+    <tr><td class="when">15</td><td>目次を HTML / テキスト (llms.txt)</td><td><span class="tag gpt">GPT</span>HTML <span class="pill ok">3/3</span> テキスト <span class="pill ng">0/3</span></td><td>目次は HTML</td></tr>
+    <tr><td class="when">16</td><td>1 ページの大きさ 10〜200 KB</td><td><span class="tag gpt">GPT</span>50 KB まで毎回全部読む。200 KB で外れ <span class="tag cl">Claude</span>200 KB でも全部読む</td><td>1 ページ 50 KB まで</td></tr>
+    <tr><td class="when">17</td><td>カテゴリを選ばせる / 選ばせない</td><td><span class="tag gpt">GPT</span>どちらも <span class="pill part">7/8</span></td><td>カテゴリ選択をアプリから外した</td></tr>
+    <tr><td class="when">18</td><td>原稿 1 つから人向けと AI 向けを作る</td><td><span class="tag gpt">GPT</span><span class="pill part">7/8</span> 根拠は人向けの URL になった</td><td>2 つのサイトに分ける形 (今は AI 向けを先に固める)</td></tr>
+    <tr><td class="when">19</td><td>あいまいな困りごとに聞き返す 1 行</td><td><span class="tag gpt">GPT</span>行なし 4/6 → 行あり <span class="pill ok">5/6</span>+一部 1</td><td>聞き返しの 1 行を質問文に</td></tr>
+    <tr><td class="when">20</td><td>目次に見出しを全部載せる / 説明を書き直す</td><td><span class="tag gpt">GPT</span>共同編集 0/3 → <span class="pill ok">2/2</span>。説明に答えを書くとページを読まずに答える</td><td>見出しを載せる。説明に答えを書かない</td></tr>
+    <tr><td class="when">21</td><td>1 用件 1 ページ / 1 画面 1 ページ</td><td><span class="tag gpt">GPT</span>どちらも <span class="pill ok">8/8</span></td><td>区切り方は自由</td></tr>
+    <tr><td class="when">22</td><td>2 ページにまたがる手順で、相手側の要点も書く</td><td><span class="tag gpt">GPT</span>0/3 → 1/3 (見出しなしの目次)</td><td>効き目は小さい。1 つの用件は 1 ページで完結</td></tr>
+    <tr><td class="when">23</td><td>答えの位置 (200 KB の 10・50・90%)</td><td><span class="tag gpt">GPT</span>見出しあり <span class="pill ok">9/9</span>・見出しなし 5/6</td><td>答えは上に (保険)</td></tr>
+    <tr><td class="when">24</td><td>70・90 KB のページ</td><td><span class="tag gpt">GPT</span>全部読んだのは 0/12</td><td>境目は 50〜70 KB</td></tr>
+    <tr><td class="when">25</td><td>127 ページ (目次 57・141 KB)</td><td><span class="tag gpt">GPT</span><span class="pill ng">4/8</span> <span class="pill ng">2/8</span></td><td>目次も大きさに上限</td></tr>
+    <tr><td class="when">26</td><td>目次を 2 段に分ける (127 ページ)</td><td><span class="tag gpt">GPT</span>2/8 → <span class="pill part">6/8</span></td><td>大量のページの手当て</td></tr>
+    <tr><td class="when">27</td><td>15〜26 回目を Claude で確かめ直す (33 回)</td><td><span class="tag cl">Claude</span>標準 <span class="pill ok">8/8</span>、141 KB の目次でも 5/6</td><td>ChatGPT に合わせれば両方に効く</td></tr>
+    <tr><td class="when">28</td><td>上限ぎりぎり (47 ページ) / カテゴリごとの目次</td><td><span class="tag gpt">GPT</span>1 列 <span class="pill ng">2/8</span> まとめた <span class="pill part">5/8</span> <span class="tag cl">Claude</span><span class="pill ok">7/8</span></td><td>目次は 30 KB まで。カテゴリごとを標準に</td></tr>
+    <tr><td class="when">29</td><td>目次から AI へのお願いなどを外す</td><td><span class="tag gpt">GPT</span><span class="pill ok">4/4</span> (共同編集は一部)</td><td>目次は目次だけ</td></tr>
+    <tr><td class="when">30</td><td>見出しを 1 行 / 入れ子のリスト</td><td><span class="tag gpt">GPT</span>1 行 <span class="pill part">7/8</span> 入れ子 <span class="pill ok">8/8</span> <span class="tag cl">Claude</span><span class="pill part">7/8</span></td><td>入れ子を標準に</td></tr>
+  </table>
+  </div>
+  <p class="muted">「1 行」は 1 つの目次の項目に見出しを「見出し: a / b / …」と並べた形。「一部」は答えの半分 (共同編集の招待する側だけ) を答えた回。</p>
+</section>
+
+<section>
+  <h2><span class="no">5</span>ChatGPT と Claude の違い</h2>
+  <div class="tbl">
+  <table>
+    <tr><th></th><th><span class="tag gpt">ChatGPT</span></th><th><span class="tag cl">Claude</span></th></tr>
+    <tr><td>標準の形 (30 ページ)</td><td class="n">8/8</td><td class="n">8/8</td></tr>
+    <tr><td>1 ページを全部読める大きさ</td><td>50 KB まで</td><td>200 KB でも全部</td></tr>
+    <tr><td>目次を最後まで読める大きさ</td><td>30 KB ほどまで</td><td>141 KB でも最後まで</td></tr>
+    <tr><td>テキストの目次 (llms.txt) の中の URL</td><td>開けない</td><td>開ける</td></tr>
+    <tr><td>127 ページ・141 KB の目次</td><td class="n">2/8</td><td class="n">5/6</td></tr>
+    <tr><td>あいまいな困りごとへの聞き返し</td><td>文章で聞き返す</td><td>選択肢のボタンで聞き返す</td></tr>
+    <tr><td>最後まで残る外れ</td><td colspan="2">共同編集 (n3): 招待する側のページだけ読み、招待される側のページを開かない</td></tr>
+  </table>
+  </div>
+  <p>Claude は読む量の上限がずっと大きいので、<b>ChatGPT に合わせて作れば、Claude でも同じかそれ以上の成績</b>になります。外れ方は両者で同じで、AI の種類ではなくガイドの書き方の課題です。</p>
+</section>
+
+<section>
+  <h2><span class="no">6</span>AI に最適なガイドの要件</h2>
+  <div class="two">
+    <div class="card">
+      <h3>目次 (トップ) <span>ai/index.html</span></h3>
+      <ul>
+        <li>形式は HTML。リンクは &lt;a&gt; で、完全な URL</li>
+        <li><b>30 KB ほどまで</b> (超えたら知らせが出る)</li>
+        <li>カテゴリごとにまとめる。カテゴリ名に中身の言葉を添える</li>
+        <li>各ページは題名・説明と、その下に見出し (## と ###) を入れ子で</li>
+        <li>目次以外は載せない (AI へのお願い・人向けのリンク・紹介ページ)</li>
+        <li>説明に答えそのものを書かない</li>
+        <li>原稿から自動で作る。手で書かない</li>
+        <li>大きくなったら 2 段に分ける (トップ → カテゴリの目次)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>各ページ <span>ai/ページ名.md</span></h3>
+      <ul>
+        <li>Markdown。<b>50 KB まで</b>。超えたら用件で分ける</li>
+        <li>区切り方は自由。ただし<b>1 つの用件は 1 ページで完結</b></li>
+        <li>見出しは利用者が困りごとを言う言葉で (目次に載る)</li>
+        <li>各節の最初の文で結論を書く (答えは上に)</li>
+        <li>数字・条件・できないことをはっきり書く</li>
+        <li>表は使わず、文章と箇条書きで書く (12/04 決定)</li>
+        <li>取り違えやすい別の制限との違いを書く</li>
+        <li>大事なことはリンク先任せにしない (ChatGPT はページの中の URL を開けない)</li>
+        <li>AI への指示を書かない</li>
+      </ul>
+    </div>
+  </div>
+  <p class="muted">質問文 (「AI に聞く」) に書く URL は、この画面のページと目次の 2 つだけ。推測しない・最後まで読む・根拠の URL を添える・あいまいなら 1 問だけ聞き返す、のお願いは質問文に書く。</p>
+</section>
+
+<section>
+  <h2><span class="no">7</span>まだ分かっていないこと</h2>
+  <div class="tbl">
+  <table>
+    <tr><th>課題</th><th>今の見立て</th></tr>
+    <tr><td>2 ページにまたがる用件 (共同編集)</td><td>両 AI とも片方のページだけで答えがち。1 ページにまとめる、または用件を題名にしたページを作るのが確実と見ているが、未検証</td></tr>
+    <tr><td>本番の置き場所で AI が開けるか</td><td>社内の認証や AI 側の許可リストで開けない可能性。置き場所が決まってから確かめる</td></tr>
+    <tr><td>ガイドを直してから AI に反映されるまでの時間</td><td>未検証</td></tr>
+    <tr><td>会社で使う AI</td><td>未検証</td></tr>
+    <tr><td>本物のページでの効き目</td><td>架空のページは見出しが目立つので、効き目が大きめに出ている可能性</td></tr>
+    <tr><td>回数</td><td>多くの条件が 1〜3 回。同じ条件で 0/3 と 3/3 が出たこともあり、ばらつきは大きい</td></tr>
+  </table>
+  </div>
+</section>
+
+<p class="muted">記録の詳細: 検証の記録ページ (各問の答え・開いたページ・合言葉)。公開中の標準のガイド: https://murakage.github.io/ai-guide-sandbox/ai/index.html</p>
+
+</div>
