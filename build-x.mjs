@@ -14,6 +14,8 @@ const BUILDS = [
   ['p30b', 'content-p30', ['--bundles']],                     // 実験 1: カテゴリの束と全文 (llms-full.txt)
   ['p30d', 'content-p30', ['--desc', 'desc/p30-answers.json']], // 実験 5: 説明に答えを書いた目次
   ['p30s', 'content-p30', ['--toc-sum', '--toc-sum-max', '12']], // 実験 4: リンクは同じで目次だけ大きい
+  ['p30s40', 'content-p30', ['--toc-sum', '--toc-sum-max', '5']],  // 33 回目: 同じ膨らませ方で目次 40 KB (上限 50 KB に余裕があるか)
+  ['p30s49', 'content-p30', ['--toc-sum', '--toc-sum-max', '8']],  // 33 回目: 同じく 49 KB
   // 実験 3 は、目次の見出しを 1 ページ 26 個 (p30 と同じ数) にそろえ、ページの大きさだけを変える
   ['p10', 'content-p10', ['--toc-h-max', '26']],                // 実験 3: 1 ページの大きさ
   ['p50', 'content-p50', ['--toc-h-max', '26']],
