@@ -18,7 +18,9 @@ const CROSS = process.argv.includes('--cross');
 const AT = (() => { const i = process.argv.indexOf('--at'); if (i < 0) return null; const [q, at] = process.argv[i + 1].split(':'); return { q, at: Number(at) }; })();
 // --extra <数>: 決め手のない架空のページを足す (25 回目: ページが 100 以上のとき)。足したページは目次の前のほうに並べ、決め手のページ (p01〜p23) を目次の後ろに回す。例: --extra 97 → content-p10-e97/
 const EXTRA = (() => { const i = process.argv.indexOf('--extra'); return i < 0 ? 0 : Number(process.argv[i + 1]); })();
-const OUT = path.join(ROOT, `content-p${Math.round(SIZE / 1000)}${CROSS ? 'x' : ''}${AT ? `-${AT.q}at${Math.round(AT.at * 100)}` : ''}${EXTRA ? `-e${EXTRA}` : ''}`);
+// --hard: 難しい問題 (h1〜h7) の決め手を足す (33 回目: 天井効果の確認)。決め手は「補足」という見出しの節に書き、見出しや題名からは分からないようにする。例: --hard → content-p30h/
+const HARD = process.argv.includes('--hard');
+const OUT = path.join(ROOT, `content-p${Math.round(SIZE / 1000)}${CROSS ? 'x' : ''}${HARD ? 'h' : ''}${AT ? `-${AT.q}at${Math.round(AT.at * 100)}` : ''}${EXTRA ? `-e${EXTRA}` : ''}`);
 const SRC = path.join(ROOT, 'content');
 
 // 架空のページ。q があるページに決め手を置く (at はページの中の位置)
@@ -71,6 +73,19 @@ const PAGES = [
   { tag: 'trouble', title: '動作が重い' },
 ];
 
+// 難しい問題の決め手 (--hard のときだけ)。どれも「## 補足」の節に、ページの中ほど (50%) に置く。
+// 利用者の言い方 (困りごと) とページの題名・見出しをわざとずらしてある (説明文 → キャプション、夜に暗い → 動作が重い、など)
+const HARD_TEXT = {
+  '案内板とキャプション': ['h1', 'キャプションは、スマートフォンで見ると最初の **80 文字** だけが表示されます。それより後ろは「続きを読む」を押すと表示されます。'],
+  '共有リンクの設定': ['h2', '公開範囲を「パス限定」にした展示ルームの共有リンクを開くと、見る人は **4 桁の閲覧コード** を聞かれます。閲覧コードは公開設定の画面に表示されています。'],
+  '写真のアップロード': ['h3', 'アップロードした写真は、長い辺が **4096 ピクセル** を超えると、自動で縮小されて少しぼやけることがあります。'],
+  '動作が重い': ['h4', '照明を「自動」にした展示ルームは、見る人の端末の時刻が **18 時** を過ぎると、夜の明るさに切り替わって暗くなります。'],
+  '表示名とプロフィール': ['h5', '画面の言語は、プロフィールの「表示言語」で、日本語・英語・**韓国語** から選べます。'],
+  '壁と額縁': ['h6', '展示物の並び順を変えても、見る人の画面には **10 分ほど** 遅れて反映されます。'],
+  '埋め込みと QR コード': ['h7', '印刷した QR コードが **3 cm 角** より小さいと、スマートフォンで読み取れないことがあります。'],
+};
+if (HARD) for (const p of PAGES) if (HARD_TEXT[p.title]) p.hard = { at: 0.5, text: ['## 補足', '', HARD_TEXT[p.title][1]], q: HARD_TEXT[p.title][0] };
+
 // 埋め草の言葉。決め手の言葉 (月光・黒檀・自動再生・訪問者・複製・壁紙の画像・真っ白) は使わない
 // n3 (2 つのページにまたがる): p01 (はじめる) の 60% で招待コードの発行、p04 (展示ルーム) の 40% でコードで参加と有効期限。どちらも初期のカテゴリの外
 const PARTS = ['額縁', '台座', 'キャプション', '案内板', '展示順', '天井', '入口の扉', '窓', '手すり', '観葉植物', '展示ケース',
@@ -116,7 +131,7 @@ PAGES.forEach((p, i) => {
   const head = ['---', `title: ${p.title}`, `description: ${p.title}について、設定項目と注意点をまとめたページ`, `tags: ${p.tag}`, '---',
     `# ${p.title}`, '', `「${p.title}」について、編集画面の「設定」パネルで変えられる項目と、注意点をまとめています。`, ''].join('\n');
   // 指定の大きさまで節を足す。決め手は、その位置に来た節の切れ目に入れる
-  const inserts = [p.q && { at: AT && (AT.q === p.q || (AT.q === 'all' && p.q)) ? AT.at : p.at, text: CROSS && p.cross ? [...p.text, ...p.cross] : p.text, q: p.q }, p.extra && { ...p.extra, q: `${p.q}-extra` }].filter(Boolean).sort((a, b) => a.at - b.at);
+  const inserts = [p.q && { at: AT && (AT.q === p.q || (AT.q === 'all' && p.q)) ? AT.at : p.at, text: CROSS && p.cross ? [...p.text, ...p.cross] : p.text, q: p.q }, p.extra && { ...p.extra, q: `${p.q}-extra` }, p.hard].filter(Boolean).sort((a, b) => a.at - b.at);
   const body = [];
   let size = bytes(head);
   let no = 1;

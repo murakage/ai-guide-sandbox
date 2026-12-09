@@ -66,6 +66,8 @@ jobs:
       # 32 回目 (取り直し): 標準 (/x/p30/) から 1 か所だけ変えた 16 版を /x/ の下にまとめて作る (build-x.mjs)。
       # 原稿のうち、ここまでで作っていないのは、すべての決め手を 50 KB のページの 10%・90% に動かした版だけ
       - run: node gen-pages.mjs 50000 --at all:0.1 && node gen-pages.mjs 50000 --at all:0.9
+      # 33 回目: 難しい問題 (h1〜h7) の決め手を足した版の原稿
+      - run: node gen-pages.mjs 30000 --hard && node gen-pages.mjs 50000 --hard
       - run: node build-x.mjs "${{ steps.pages.outputs.base_url }}/"
       # ChatGPT の読み込みを試す小さなページ (サイトの一番上に置く)
       - run: cp test.html public/test.html
