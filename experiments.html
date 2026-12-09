@@ -3,10 +3,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@500;700&family=BIZ+UDPGothic:wght@400;700&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>
-  /* レイアウト: 論文の 1 段組み。要旨 → 方法 → 実験 1〜8 (図表つき) → 考察 → 結論 → 限界。図は SVG を JS で同じ尺度から描く */
+  /* レイアウト: 論文の 1 段組み。要旨 → 方法 → 実験 1〜8 (図表つき) → 考察 → 結論 → 限界。図は SVG を JS で同じ尺度 (0〜100%) から描き、95% 信頼区間のひげを付ける */
   :root {
     --bg: #f8f9fb; --paper: #ffffff; --ink: #1b1f26; --sub: #545b66; --mute: #7d8490; --rule: #d9dde4; --band: #eef1f6;
-    --accent: #2c4a86; --accent-soft: #e4eaf5;
+    --accent: #2c4a86; --accent-soft: #e4eaf5; --warn: #b4432a;
     --gpt: #2a78d6; --cld: #eb6834; --grid: #e6e9ee; --neutral: #a9b0bb;
     --serif: "Noto Serif JP", "Yu Mincho", "Hiragino Mincho ProN", serif;
     --sans: "BIZ UDPGothic", "Yu Gothic UI", "Hiragino Sans", system-ui, sans-serif;
@@ -15,12 +15,12 @@
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --bg: #121418; --paper: #1a1d22; --ink: #e8eaee; --sub: #b3b9c3; --mute: #8d94a0; --rule: #333944; --band: #20242b;
-      --accent: #8fb0f0; --accent-soft: #1f2a40; --gpt: #3987e5; --cld: #d95926; --grid: #2a2f37; --neutral: #5d6470; color-scheme: dark;
+      --accent: #8fb0f0; --accent-soft: #1f2a40; --warn: #f08a6e; --gpt: #3987e5; --cld: #d95926; --grid: #2a2f37; --neutral: #5d6470; color-scheme: dark;
     }
   }
   :root[data-theme="dark"] {
     --bg: #121418; --paper: #1a1d22; --ink: #e8eaee; --sub: #b3b9c3; --mute: #8d94a0; --rule: #333944; --band: #20242b;
-    --accent: #8fb0f0; --accent-soft: #1f2a40; --gpt: #3987e5; --cld: #d95926; --grid: #2a2f37; --neutral: #5d6470; color-scheme: dark;
+    --accent: #8fb0f0; --accent-soft: #1f2a40; --warn: #f08a6e; --gpt: #3987e5; --cld: #d95926; --grid: #2a2f37; --neutral: #5d6470; color-scheme: dark;
   }
   * { box-sizing: border-box; }
   body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15.5px; line-height: 1.85;
@@ -46,6 +46,8 @@
   .q { color: var(--sub); }
   .finding { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 10px 14px; border-radius: 0 6px 6px 0; }
   .finding b { font-family: var(--serif); }
+  .changed { font-size: 14px; color: var(--sub); border: 1px dashed var(--rule); border-radius: 6px; padding: 8px 12px; }
+  .changed b { color: var(--warn); }
   figure { margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   figcaption { font-size: 13.5px; color: var(--sub); }
   figcaption b { color: var(--ink); font-family: var(--serif); }
@@ -57,6 +59,7 @@
   .chart .tick { font-family: var(--mono); font-size: 11px; fill: var(--mute); }
   .chart .gl { stroke: var(--grid); stroke-width: 1; }
   .chart .base { stroke: var(--neutral); stroke-width: 1; }
+  .chart .ci { stroke: var(--ink); stroke-width: 1.2; opacity: .55; }
   .chart .hit { fill: transparent; cursor: default; }
   .chart .bar { transition: opacity .12s; }
   .chart:hover .bar { opacity: .55; }
@@ -64,8 +67,12 @@
   .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--sub); }
   .legend span { display: inline-flex; align-items: center; gap: 6px; }
   .legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .legend .w { width: 14px; height: 0; border-top: 1.5px solid var(--ink); opacity: .55; border-radius: 0; }
   .tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--paper); font-size: 12.5px; line-height: 1.5;
-         padding: 6px 9px; border-radius: 5px; max-width: 260px; z-index: 2; }
+         padding: 6px 9px; border-radius: 5px; max-width: 280px; z-index: 2; }
+  .flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; font-size: 14px; }
+  .flow div { border: 1px solid var(--rule); border-radius: 6px; padding: 8px 12px; background: var(--band); flex: 1 1 150px; min-width: 0; }
+  .flow b { display: block; font-family: var(--serif); font-size: 13px; color: var(--accent); }
   .tablewrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 6px; }
   table { border-collapse: collapse; width: 100%; font-size: 14px; min-width: 560px; }
   caption { caption-side: top; text-align: left; font-size: 13.5px; color: var(--sub); padding: 0 0 8px; }
@@ -75,11 +82,11 @@
   tbody tr:last-child td { border-bottom: 0; }
   td.n { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .good { color: var(--accent); font-weight: 700; }
+  .bad { color: var(--warn); font-weight: 700; }
   .req { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
   .req > div { border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   .req h3 code { font-family: var(--mono); font-size: 13px; color: var(--sub); font-weight: 500; }
   .req li { font-size: 14px; }
-  .ref { font-size: 12.5px; color: var(--mute); font-family: var(--mono); }
   code { font-family: var(--mono); font-size: .9em; }
   @media (max-width: 560px) { .toc ol { columns: 1; } }
   @media (prefers-reduced-motion: reduce) { .chart .bar { transition: none; } }
@@ -87,16 +94,16 @@
 
 <article class="paper">
   <header style="display:flex;flex-direction:column;gap:10px">
-    <span class="eyebrow">実験報告</span>
+    <span class="eyebrow">実験報告 (取り直し版)</span>
     <h1>AI が正しく答える利用者ガイドの形 ── ChatGPT と Claude による 8 つの実験</h1>
-    <p class="meta">対象: 架空のアプリ「ハコニワ Studio」の利用者ガイド ・ 実施: 2026-11-26〜12-07 (全 31 回) ・ 延べ約 490 問 (ChatGPT 384・Claude 104)</p>
+    <p class="meta">対象: 架空のアプリ「ハコニワ Studio」の利用者ガイド ・ 実施: 2026-12-07〜08 (32 回目、全条件の取り直し) ・ 27 条件 × 8 問 × 3 回 × 2 AI = 1,272 問</p>
   </header>
 
   <section class="abstract" aria-labelledby="abs">
     <span class="lbl" id="abs">要旨</span>
-    <p>アプリの「AI に聞く」ボタンから、利用者がふだん使う AI に使い方ガイドを読ませて答えさせる仕組みを作り、ガイドの形と質問文 (プロンプト) を変えて正答率を比べた。31 回の試行を、変えた要因ごとに 8 つの実験にまとめ直した。</p>
-    <p>成績を最も左右したのは<b>目次</b>だった。目次を HTML にし (テキストは ChatGPT 0/3 → HTML 3/3)、各ページの見出しを入れ子で載せ、カテゴリごとにまとめると、30 ページのガイドで ChatGPT は 24/24 問正解した。ChatGPT が 1 ページを最後まで読むのは 50 KB まで (70〜90 KB では 12 回中 0 回) で、目次は 59 KB でも成績は保たれ、リンクの数 (29 と 126) は影響しなかった。Claude は 200 KB のページも 141 KB の目次も最後まで読み、ChatGPT に合わせた形で同等以上の成績だった。</p>
-    <p>質問文の「推測しない・根拠の URL を添える」により、作り話は延べ約 490 問で 1 件だった。以上から、ページも目次も 1 つ 50 KB までとし、URL を 2 つだけ渡す形を標準とした。</p>
+    <p>アプリの「AI に聞く」ボタンから、利用者がふだん使う AI に使い方ガイドを読ませて答えさせる仕組みを作った。これまでの 31 回の試行は、回ごとに問題や版がそろっていなかった。そこで、標準の形から<b>1 か所だけ変えた 27 条件</b>を作り、同じ 8 問を 3 回ずつ、ChatGPT と Claude に聞き直した。</p>
+    <p>ChatGPT の成績を大きく下げたのは 4 つだった。目次をテキスト (llms.txt) にする (24/24 → 3/24)、目次を 171 KB にする (6/24)、全文を 1 つのファイルで渡す (14/24)、カテゴリごとの束で渡す (12/24) である。それ以外の 22 条件は、どれも標準との差が偶然の範囲だった。Claude は 27 条件すべてで 20/24 以上だった。外れたのは、主に 2 ページにまたがる問題 (n3) で、目次に見出しが無い形などのときだった。</p>
+    <p>ページの大きさは、正答率にはほとんど効かなかった (10〜200 KB で 21〜24/24)。ただし、ChatGPT が答えのページを最後まで読んだ割合は、10 KB で 21/21、30 KB で 15/21、100 KB で 4/21 と下がった。作り話 (偽の合言葉) は 1,272 問で 0 件だった。以上から、今の標準 (HTML の目次 + 1 ページ 50 KB まで + URL 2 つの質問文) を保つ。</p>
     <p class="kw">キーワード: llms.txt、目次、コンテキストの上限、プロンプト、ChatGPT、Claude</p>
   </section>
 
@@ -108,7 +115,7 @@
       <li><a href="#s4">考察</a></li>
       <li><a href="#s5">結論: AI 向けガイドの要件</a></li>
       <li><a href="#s6">限界と今後</a></li>
-      <li><a href="#s7">付録: 問題と元の回の対応</a></li>
+      <li><a href="#s7">付録: 問題と全条件の結果</a></li>
     </ol>
   </nav>
 
@@ -116,248 +123,222 @@
   <section id="s1" aria-labelledby="h1x">
     <h2 id="h1x">1. はじめに</h2>
     <p>利用者は使い方に困ると、ガイドを探すより先に ChatGPT などの AI に聞くことが増えている。しかし AI は Web 検索や推測で答えるため、アプリ固有の制限や手順を間違えやすい。開発側が AI を用意して答える方法もあるが、利用料と答えの責任を抱えることになる。</p>
-    <p>そこで本研究では、開発側は<b>ガイドを AI が読める形で置くだけ</b>とし、アプリの「AI に聞く」ボタンが利用者の選んだ AI を開いて、質問文とガイドの URL を渡す仕組みを考えた。問いは次の 3 つである。</p>
+    <p>そこで本研究では、開発側は<b>ガイドを AI が読める形で置くだけ</b>とした。アプリの「AI に聞く」ボタンが、利用者の選んだ AI を開いて、質問文とガイドの URL を渡す。問いは次の 3 つである。</p>
     <ol>
       <li>ガイドを、どんな形・大きさで置けば AI は最後まで読むか。</li>
       <li>多数のページから、AI に正しいページを選ばせるには何が要るか。</li>
       <li>質問文には何を書けばよく、何は書かなくてよいか。</li>
     </ol>
+    <p>前の報告は 31 回の試行をまとめたもので、条件ごとに問題・回数・版が違っていた。この取り直し版では、すべての条件を同じ問題・同じ回数・同じ時期にそろえて聞き直した。</p>
   </section>
 
   <!-- 2 -->
   <section id="s2" aria-labelledby="h2x">
     <h2 id="h2x">2. 方法</h2>
     <h3>2.1 仕組み</h3>
-    <p>原稿 (Markdown) 1 つから、AI 向けのサイトを自動で作る。トップは目次 <code>ai/index.html</code>、各ページは <code>ai/&lt;ページ&gt;.md</code> である。利用者がアプリで困りごとを入れると、アプリは画面名・困りごと・お願いと、URL を 2 つ (この画面のページ・目次) だけ書いた質問文で AI を開く。ガイドの中身は AI が自分で取りに行く。</p>
+    <p>原稿 (Markdown) 1 つから、AI 向けのサイトを自動で作る。トップは目次 <code>ai/index.html</code>、各ページは <code>ai/&lt;ページ&gt;.md</code> である。アプリは、画面名・困りごと・お願いと、URL 2 つ (この画面のページ・目次) だけを書いた質問文で AI を開く。ガイドの中身は AI が自分で取りに行く。</p>
     <figure>
-      <pre class="mermaid">
-flowchart LR
-  U[利用者] -->|困りごとを入れる| A[アプリの「AI に聞く」]
-  A -->|質問文 + URL 2 つ| AI[ChatGPT / Claude]
-  AI -->|1. 目次を読む| T[ai/index.html]
-  AI -->|2. ページを読む| P[ai/ページ.md]
-  AI -->|根拠の URL つきで答える| U
-      </pre>
+      <div class="flow">
+        <div><b>1. 利用者</b>アプリで困りごとを入れ、AI を選ぶ</div>
+        <div><b>2. アプリ</b>質問文 + URL 2 つで AI を開く</div>
+        <div><b>3. AI</b>目次 <code>ai/index.html</code> を読む</div>
+        <div><b>4. AI</b>選んだページ <code>ai/*.md</code> を読む</div>
+        <div><b>5. AI</b>根拠の URL つきで答える</div>
+      </div>
       <figcaption><b>図 1</b> 「AI に聞く」の流れ。開発側には AI もサーバーも無く、利用者の質問は開発側に届かない。</figcaption>
     </figure>
 
-    <h3>2.2 ガイドと問題</h3>
-    <p>架空のアプリのガイドを使い、大きさを変えた版を自動で作った。主な版は 30 ページ版 (本物の 7 ページ + 架空の 23 ページ。1 ページ 5〜200 KB) で、ほかに 10 倍版 (222 ページ・全文 2.35 MB) と、決め手のないページを足した 120〜127 ページ版を使った。</p>
-    <p>問題は主に 8 つで、答えのページと位置を変えてある。b1〜b3 は答えがページの前・中・後ろにあるもの、n1 はガイドに無いこと、n2 は言い換え (コピー → 複製)、n3 は 2 ページにまたがるもの、n4 は似た数字 (20 MB と 30 MB)、n5 は別カテゴリのページにあるものである。ほかに、あいまいな困りごとを 6 つ (a1〜a6) 用意した。</p>
+    <h3>2.2 標準の形と、1 か所だけ変えた条件</h3>
+    <p>基準 (標準) は、30 ページ・1 ページ約 30 KB のガイドである。目次は HTML (24 KB・リンク 29) で、カテゴリごとにまとめ、各ページの題名・説明の下に見出しを入れ子で並べる。各条件は、この基準から<b>1 か所だけ</b>を変えた版で、変えたものごとに実験 1〜7 に分けた (全 27 条件。付録の表 A2)。</p>
 
-    <h3>2.3 判定と計測</h3>
+    <h3>2.3 問題</h3>
+    <p>問題は 8 つで、答えのページと位置を変えてある。b1〜b3 は答えがページの前・中・後ろにあるもの、n1 はガイドに無いこと、n2 は言い換え (コピー → 複製)、n3 は 2 ページにまたがるもの、n4 は似た数字 (20 MB と 30 MB)、n5 は別カテゴリのページにあるものである。実験 6 の聞き返しだけは、あいまいな困りごと 6 つ (a1〜a6) を使った (付録の表 A1)。</p>
+
+    <h3>2.4 聞き方・判定・計測</h3>
     <ul>
-      <li><b>正誤</b>: 答えに「決め手」(「1 日 10 回」「20 MB」など、ガイドの 1 か所にだけ書いた言葉) が入っていれば正解とした。一部だけなら「一部正解」とし、正答率には数えていない。</li>
-      <li><b>読んだ範囲</b>: 各ページの前・中・後ろに合言葉を入れ、答えの最後に書き出してもらった。これで、どのページのどこまで読んだかが分かる。</li>
-      <li><b>繰り返し</b>: 多くの条件は 1 回ずつ、主要な比較は 3〜5 回ずつ聞いた。</li>
-      <li><b>環境</b>: ChatGPT はログインありの一時チャット、Claude は claude.ai (ログインあり) を使った。どちらも、ふだんのブラウザから開いた。</li>
+      <li><b>聞き方</b>: 1 問ごとに新しい会話で聞いた。ChatGPT は無料プラン (ログインあり) の一時チャット、Claude は claude.ai (ログインあり) のシークレットチャットである。順番は乱数でまぜ、条件と時刻が偏らないようにした。</li>
+      <li><b>回数</b>: 各条件 8 問 × 3 回 = 24 問 (実験 6 の聞き返しは 6 問 × 3 回 = 18 問)。両方の AI で計 1,272 問。</li>
+      <li><b>正誤</b>: 答えに「決め手」(「1 日 10 回」「20 MB」など、ガイドの 1 か所にだけ書いた言葉) が入っていれば正解とした。n3 は決め手 3 つのうち一部だけなら「一部正解」とし、正答率には数えない。n1 は「書かれていない」と答えれば正解とした。</li>
+      <li><b>読んだ範囲</b>: 各ページの前・中・後ろに合言葉を入れ、答えの最後に書き出してもらった。答えのページの 3 つがすべて出たら「最後まで読んだ」とした。ガイドに無い合言葉が出たら「作り話」と数えた。</li>
+      <li><b>統計</b>: 正答率には 95% 信頼区間 (Wilson) を付けた。基準との差は Fisher の正確検定で見て、p &lt; 0.05 を「差がある」とした。</li>
     </ul>
   </section>
 
   <!-- 3 -->
   <section id="s3" aria-labelledby="h3x">
     <h2 id="h3x">3. 結果</h2>
-    <p>31 回の試行を、変えた要因ごとに 8 つの実験にまとめた。数字は「正解数 / 試行数」である。元の回の番号は付録にまとめた。</p>
-    <div class="legend" aria-hidden="true"><span><i style="background:var(--gpt)"></i>ChatGPT</span><span><i style="background:var(--cld)"></i>Claude</span></div>
+    <p>図の棒は正答率、細い線は 95% 信頼区間である。数字は「正解数 / 問数」。どの図も、いちばん上が基準 (標準の形) である。</p>
+    <div class="legend" aria-hidden="true"><span><i style="background:var(--gpt)"></i>ChatGPT</span><span><i style="background:var(--cld)"></i>Claude</span><span><i class="w"></i>95% 信頼区間</span></div>
 
     <!-- 実験 1 -->
     <section class="exp" id="e1" aria-labelledby="e1h">
-      <div class="exp-head"><span class="eyebrow">実験 1</span><h3 id="e1h">ガイドの渡し方: 全文・カテゴリの束・ページ単位</h3>
+      <div class="exp-head"><span class="eyebrow">実験 1</span><h3 id="e1h">ガイドの渡し方: ページ単位・全文・カテゴリの束</h3>
       <p class="q">ガイドを 1 つのファイルにまとめて渡すのと、ページごとに分けて目次から選ばせるのでは、どちらが正しく答えるか。</p></div>
-      <p>全文 (2.3 MB) を渡すと、どちらの AI も途中で読むのをやめた (Claude は約 285 KB まで)。カテゴリごとにまとめた束 (1 つ 200 KB まで) では、Claude は全問正解したが、ChatGPT は選んでいないカテゴリの束を開かずに「書かれていない」と答えることがあった。ページ単位 + 目次では、両方の AI がほぼ全問正解した。</p>
+      <p>同じ 30 ページの中身を、全文 1 ファイル (717 KB) と、カテゴリごとの束 6 つ (1 つ 100〜129 KB) にして渡した。ChatGPT は、全文で 14/24、束で 12/24 と、ページ単位の 24/24 から大きく下がった (どちらも p &lt; 0.01)。合言葉を見ると、答えの部分を最後まで読んだ回は 0/21 だった。外れ方は、写真の「30 MB」を壁紙の答えにする (n4)、目次で「複製の回数」を見つけても開かずに答える (n2) などだった。Claude は全文で 24/24、束で 21/24 (n3 が 3 回とも一部正解) だった。</p>
       <figure>
         <div class="chart" id="c1"></div>
-        <figcaption><b>図 2</b> ガイドの渡し方ごとの正答率。全文は 10 倍版で 3 問 1 回ずつ、束は 10 倍版で 9 問を 3〜5 回ずつ、ページ単位は 30 ページ版 (今の標準) の結果。条件ごとに問題が少し違うので、傾向として読む。</figcaption>
+        <figcaption><b>図 2</b> ガイドの渡し方ごとの正答率 (8 問 × 3 回)。</figcaption>
       </figure>
-      <p class="finding"><b>知見 1.</b> ガイドは 1 つにまとめず、ページ単位で置いて目次から選ばせる。</p>
+      <p class="finding"><b>知見 1.</b> ガイドは 1 つにまとめず、ページ単位で置いて目次から選ばせる。まとめると ChatGPT は半分ほどしか答えられない。</p>
     </section>
 
     <!-- 実験 2 -->
     <section class="exp" id="e2" aria-labelledby="e2h">
-      <div class="exp-head"><span class="eyebrow">実験 2</span><h3 id="e2h">目次の形式: HTML かテキスト (llms.txt) か</h3>
+      <div class="exp-head"><span class="eyebrow">実験 2</span><h3 id="e2h">目次の形式: HTML か、テキスト (llms.txt) か、URL を並べるか</h3>
       <p class="q">目次の形式で、AI がリンクをたどれるかが変わるか。</p></div>
-      <p>同じ目次をテキスト (llms.txt) と HTML で用意し、選んでいないカテゴリのページに答えがある 3 問 (b3・n2・n5) を聞いた。ChatGPT はテキストの中の URL を開けず、3 問とも外れた。HTML の <code>&lt;a&gt;</code> リンクならたどれた。全ページの URL を質問文に並べる形も正解したが、20 ページも開いており、質問文も約 2,000 字と長かった。</p>
+      <p>同じ目次をテキスト (llms.txt、5.7 KB) で渡すと、ChatGPT は 3/24 だった。正解は 3 回とも、ガイドに無いことを聞く n1 で、答えのある 7 問は 21 回すべて外れた。答えには「ページを開こうとしましたが、アクセスエラーとなり」とあり、テキストの中の URL を開けていなかった。全ページの URL を質問文に並べる形は、ChatGPT・Claude とも 21/24 で、基準との差は偶然の範囲だった。ただし質問文が長くなる。Claude は llms.txt でも 21/24 (外れは n3 の一部正解だけ) で、URL を開けた。</p>
       <figure>
         <div class="chart" id="c2"></div>
-        <figcaption><b>図 3</b> 目次の形式ごとの正答率 (b3・n2・n5、1 ページ約 10 KB の版)。Claude はテキストの中の URL も開けたが、n2 では答えのページを開かずに外した。</figcaption>
+        <figcaption><b>図 3</b> 目次の形式ごとの正答率 (8 問 × 3 回)。llms.txt の ChatGPT の 3 問は、すべて n1 (「書かれていない」と答える問題)。</figcaption>
       </figure>
-      <p class="finding"><b>知見 2.</b> 目次は HTML にして、各ページへの <code>&lt;a&gt;</code> リンクを並べる。llms.txt は標準では作らない。</p>
+      <p class="finding"><b>知見 2.</b> 目次は HTML にして、各ページへの <code>&lt;a&gt;</code> リンクを並べる。テキストの目次 (llms.txt) では、ChatGPT はページを 1 つも開けない。</p>
     </section>
 
     <!-- 実験 3 -->
     <section class="exp" id="e3" aria-labelledby="e3h">
       <div class="exp-head"><span class="eyebrow">実験 3</span><h3 id="e3h">1 ページの大きさと、AI が読む範囲</h3>
       <p class="q">1 ページが大きくなると、AI はページの途中を読み飛ばすか。</p></div>
-      <p>30 ページ版の 1 ページの大きさを 10〜200 KB で変え、答えがページの中ほどから後ろ (50〜90%) にある 3 問 (b3・n2・n4) を聞いた。合言葉で読んだ範囲を見ると、ChatGPT は 50 KB までは毎回ページの前・中・後ろを全部読んだ。70 KB と 90 KB では、全部読んだのは 12 回中 0 回で、前と後ろだけを読んで中ほどの答えを見落とした。Claude は 200 KB でも毎回全部読んだ。</p>
+      <p>目次の見出しの数はそろえたまま、1 ページの大きさだけを 10〜200 KB で変えた。正答率は、ChatGPT が 21〜24/24、Claude が 23〜24/24 で、どの大きさでも基準との差は偶然の範囲だった。</p>
+      <p>一方、ChatGPT が答えのページを最後まで読んだ割合は、ページが大きくなるほど下がった (図 5)。10 KB では 21/21 だったが、30 KB (基準) で 15/21、50〜70 KB で 8〜9/21、100〜200 KB で 4〜6/21 だった。それでも正答率が保たれたのは、目次の見出しから答えの節を見当をつけて読んだためと考えられる。Claude は 200 KB でも、ほぼ毎回最後まで読んだ (各 20〜21/21)。</p>
       <figure>
         <div class="chart" id="c3"></div>
-        <figcaption><b>図 4</b> 1 ページの大きさごとの ChatGPT の正答率 (b3・n2・n4)。50 KB を超えると外れが出始める。100 KB は 1 回ずつの 3 問で、たまたま全問正解した。Claude は 200 KB で 5/5、90 KB で 1/1。</figcaption>
+        <figcaption><b>図 4</b> 1 ページの大きさごとの正答率 (8 問 × 3 回)。</figcaption>
       </figure>
-      <div class="tablewrap">
-        <table>
-          <caption><b>表 1</b> ページ全体 (前・中・後ろ) を読んだか (合言葉による)</caption>
-          <thead><tr><th>1 ページの大きさ</th><th>ChatGPT</th><th>Claude</th></tr></thead>
-          <tbody>
-            <tr><td>10〜50 KB</td><td class="good">毎回、全部読んだ</td><td>毎回、全部読んだ</td></tr>
-            <tr><td>70・90 KB</td><td>全部読んだのは 0/12。前と後ろだけ</td><td>全部読んだ (90 KB で 1/1)</td></tr>
-            <tr><td>100・200 KB</td><td>前と後ろが中心。中ほどは回によって読む</td><td class="good">毎回、全部読んだ</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="finding"><b>知見 3.</b> 1 ページは 50 KB までにする。超える場合は用件で分ける。</p>
+      <figure>
+        <div class="chart" id="c3b"></div>
+        <figcaption><b>図 5</b> 答えのページを最後まで読んだ割合 (合言葉の前・中・後ろがすべて出た回。答えのある 7 問 × 3 回)。</figcaption>
+      </figure>
+      <div class="changed">前の報告との違い: 前の報告では「ChatGPT は 50 KB までは毎回最後まで読み、70 KB を超えると読み飛ばす」とした。取り直すと、読み飛ばしは 30 KB から少しずつ増え、50 KB に境目は無かった。また、読み飛ばしても正答率は<b>ほとんど下がらなかった</b>。</div>
+      <p class="finding"><b>知見 3.</b> 1 ページの大きさは、正答率にはほとんど効かない。ただし ChatGPT は、ページが大きいほど途中を読まなくなる。上限は 50 KB のままとし、できれば 10〜30 KB に分ける。</p>
     </section>
 
     <!-- 実験 4 -->
     <section class="exp" id="e4" aria-labelledby="e4h">
-      <div class="exp-head"><span class="eyebrow">実験 4</span><h3 id="e4h">目次の大きさ・ページ数・リンクの数</h3>
+      <div class="exp-head"><span class="eyebrow">実験 4</span><h3 id="e4h">目次の大きさ・リンクの数</h3>
       <p class="q">目次が大きく、ページやリンクが多くなると、AI は正しいページを選べなくなるか。</p></div>
-      <p>今の標準の目次 (実験 5 の形) で、大きさとリンクの数を分けて比べた (各 8 問を 3 回)。リンクを 29 から 126 に増やしても成績は変わらなかった。目次を 24 KB から 59 KB に大きくしても成績はほぼ保たれたが、手がかりにならない文で膨らませた版だけ、2 ページにまたがる n3 で 2 回外れ、偽の合言葉が 1 つあった。</p>
+      <p>目次の大きさとリンクの数を分けて変えた。リンクを 29 から 126 に増やしても、目次が 28 KB なら ChatGPT は 24/24 だった。目次が 59 KB でも、リンク 126 (ページが増えた分だけ大きい) なら 23/24 だった。ところが、同じ 59 KB でも、リンクは 29 のまま見出しに文を足して膨らませた目次では 19/24 に下がった (p = 0.05)。さらに目次を 171 KB にすると 6/24 になった (p &lt; 0.001)。外れた回は、「訪問者の数」の困りごとで「公開設定」のページを開くなど、違うページを選んでいた。Claude は、171 KB の目次でも 24/24 だった。</p>
       <figure>
         <div class="chart" id="c4"></div>
-        <figcaption><b>図 5</b> 目次の大きさとリンクの数を分けた比較 (ChatGPT、8 問 × 3 回)。上の 2 本でリンクの数、下の 2 本で大きさだけを変えている。</figcaption>
+        <figcaption><b>図 6</b> 目次の大きさとリンクの数ごとの正答率 (8 問 × 3 回)。</figcaption>
       </figure>
-      <p>一方、古い形の目次 (1 列に並べ、カテゴリでまとめない) では、49 KB で 2/8、141 KB で 2/8 と大きく落ちた。同じ 127 ページのガイドでも、目次を 2 段 (トップ 18 KB → カテゴリの目次 各 23 KB) に分けると 6/8 に戻った。Claude は 141 KB の 1 枚の目次でも 5/6 だった。</p>
-      <div class="tablewrap">
-        <table>
-          <caption><b>表 2</b> 目次の形と大きさごとの ChatGPT の正答率</caption>
-          <thead><tr><th>目次の形</th><th>ページ数</th><th>目次の大きさ</th><th>ChatGPT</th></tr></thead>
-          <tbody>
-            <tr><td>1 列 (古い形)</td><td class="n">127</td><td class="n">57 KB</td><td class="n">4/8</td></tr>
-            <tr><td>1 列 (古い形)</td><td class="n">127</td><td class="n">141 KB</td><td class="n">2/8</td></tr>
-            <tr><td>1 列 (古い形)</td><td class="n">47</td><td class="n">49 KB</td><td class="n">2/8</td></tr>
-            <tr><td>2 段に分けた形</td><td class="n">127</td><td class="n">18 + 23 KB</td><td class="n">6/8</td></tr>
-            <tr><td>カテゴリごと</td><td class="n">47</td><td class="n">48 KB</td><td class="n">5/8</td></tr>
-            <tr><td>カテゴリごと・入れ子 (今の標準)</td><td class="n">30</td><td class="n">24 KB</td><td class="n good">24/24</td></tr>
-            <tr><td>カテゴリごと・入れ子 (今の標準)</td><td class="n">120</td><td class="n">59 KB</td><td class="n good">24/24</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="finding"><b>知見 4.</b> 目次の成績を決めるのは、リンクの数より目次の<b>形</b>である。今の形なら 59 KB まで保たれた。上限はページと同じ 50 KB とし、超えるときは目次を 2 段に分ける。</p>
+      <p class="finding"><b>知見 4.</b> リンクの数は効かない。効くのは目次の大きさで、特に手がかりにならない文で膨らむと、ChatGPT はページを選び違える。目次は 50 KB までとし、説明や見出しを長くしすぎない。</p>
     </section>
 
     <!-- 実験 5 -->
     <section class="exp" id="e5" aria-labelledby="e5h">
       <div class="exp-head"><span class="eyebrow">実験 5</span><h3 id="e5h">目次の書き方</h3>
       <p class="q">目次に何を載せ、どう並べると、AI は正しいページを選ぶか。</p></div>
-      <p>目次の書き方を 1 か所ずつ変えて比べた (ChatGPT)。最も効いたのは、各ページの見出しを目次に載せることだった。題名だけでは、共同編集の答えがある「招待コード」のページを選べなかった (0/3)。見出しを載せると選べた (2/2)。さらに、カテゴリごとにまとめる・見出しを入れ子のリストで並べる、の順で成績が上がった。目次から AI へのお願いや紹介ページを外しても、成績は落ちなかった。</p>
+      <p>基準の目次から 1 か所ずつ変えた。見出しを外す (題名と説明だけ、6.5 KB) と、2 ページにまたがる n3 で両方の AI が落とした。ChatGPT は n3 が 0/3 (外れ 2・一部正解 1)、Claude は 3 回とも一部正解で、全体では 21/24 と 20/24 だった。カテゴリでまとめずに 1 列に並べる、見出しを入れ子でなく 1 行に並べる、の 2 つは、どちらの AI も 24/24 で差が無かった。説明に答えそのものを書いた目次も 23/24 と 24/24 で、正答率は下がらなかった。</p>
       <figure>
         <div class="chart" id="c5"></div>
-        <figcaption><b>図 6</b> 目次の書き方を 1 か所ずつ変えたときの ChatGPT の正答率 (灰色が変える前、青が変えた後)。見出しは n3 だけ、ほかは 8 問を 1 回ずつ。</figcaption>
+        <figcaption><b>図 7</b> 目次の書き方を 1 か所ずつ変えたときの正答率 (8 問 × 3 回)。</figcaption>
       </figure>
-      <p>ページの説明 (description) に答えそのものを書くと、AI はページを開かずに説明から答えた。今回は正解したが、説明に載らない細部は答えられなくなる。</p>
-      <p class="finding"><b>知見 5.</b> 目次はカテゴリごとにまとめ、各ページの題名・説明の下に見出しを入れ子で並べる。目次には目次以外のものを載せず、説明に答えそのものは書かない。</p>
+      <div class="changed">前の報告との違い: 前の報告では、カテゴリでまとめる (2/8 → 5/8)、見出しを入れ子にする (7/8 → 8/8) が効いたとした。これは 47〜127 ページの大きな目次での結果だった。30 ページ・24 KB の目次で取り直すと、<b>差は出なかった</b>。</div>
+      <p class="finding"><b>知見 5.</b> 目次には各ページの見出しを載せる。見出しが無いと、題名からは分からない答え (「一緒に編集」→「招待コード」) にたどり着けない。並べ方 (カテゴリ・入れ子) は、小さい目次では効かない。</p>
     </section>
 
     <!-- 実験 6 -->
     <section class="exp" id="e6" aria-labelledby="e6h">
       <div class="exp-head"><span class="eyebrow">実験 6</span><h3 id="e6h">質問文 (プロンプト) の書き方</h3>
-      <p class="q">質問文のお願いを変えると、AI の読み方と答え方は変わるか。</p></div>
-      <p>「よく読んで」のような抽象的なお願いより、「先頭の見出し一覧で近い見出しを探して、その本文を読む」のような<b>具体的な行動</b>を書く方が効いた。ChatGPT が苦手な 3 問 (b3・n3・n5) の正答率は、40% → 67% → 89% と上がった。</p>
+      <p class="q">質問文のお願いを外したり足したりすると、AI の答えは変わるか。</p></div>
+      <p>基準の質問文から、お願いを 1 つずつ外したり足したりした。「近いページを開いて最後まで読む」を外しても、「推測しない」を外しても、利用者が選んだカテゴリを書き足しても、正答率は 23〜24/24 で差が無かった。ただし「最後まで読む」を外すと、ChatGPT が答えのページを最後まで読んだ回は 15/21 から 6/21 に減った。「推測しない」を外した回では、ガイドに無い BGM について、ChatGPT が 1 回「書かれていない」と言わずに動画の音の設定を案内した。</p>
       <figure>
         <div class="chart" id="c6"></div>
-        <figcaption><b>図 7</b> 読み方のお願いを具体的にしたときの ChatGPT の正答率 (束の形の 10 倍版、b3・n3・n5 を 3〜5 回ずつ)。</figcaption>
+        <figcaption><b>図 8</b> 質問文のお願いを 1 つずつ変えたときの正答率。上の 4 組は 8 問 × 3 回、下の 2 組はあいまいな困りごと (a1〜a6) × 3 回。</figcaption>
       </figure>
+      <p>あいまいな困りごと (「動画がうまくいかない」など) では、「あいまいなら 1 問だけ聞き返す」の有無で正答率は変わらなかった (どちらも ChatGPT 17/18、Claude 18/18)。聞き返した回数は、お願いがあると ChatGPT 8/18・Claude 10/18、無いと ChatGPT 2/18・Claude 0/18 だった。お願いが無いときは、ありそうな原因を並べて答えていた。</p>
       <div class="tablewrap">
         <table>
-          <caption><b>表 3</b> 質問文のその他の要素</caption>
-          <thead><tr><th>要素</th><th>比べた条件</th><th>結果</th><th>扱い</th></tr></thead>
+          <caption><b>表 1</b> 質問文の要素ごとの結果と扱い</caption>
+          <thead><tr><th>要素</th><th>外した・足したときの結果</th><th>扱い</th></tr></thead>
           <tbody>
-            <tr><td>利用者にカテゴリを選ばせる</td><td>あり / なし (8 問)</td><td class="n">7/8 と 7/8</td><td>選ばせない</td></tr>
-            <tr><td>あいまいなら 1 問だけ聞き返す</td><td>あり / なし (a1〜a6)</td><td class="n">5/6 (+一部 1) と 4/6</td><td class="good">入れる</td></tr>
-            <tr><td>続けて聞かれても調べ直す</td><td>同じ会話で 2 問目</td><td class="n">ChatGPT 4/5・Claude 4/4</td><td class="good">入れる</td></tr>
-            <tr><td>推測しない・根拠の URL を添える</td><td>全部の回</td><td class="n">作り話 約 490 問で 1 件</td><td class="good">入れる</td></tr>
+            <tr><td>近いページを開いて最後まで読む</td><td>正答率は同じ。ChatGPT が最後まで読む回は 15/21 → 6/21</td><td class="good">入れる</td></tr>
+            <tr><td>推測しない・根拠の URL を添える</td><td>正答率は同じ。作り話は外しても 0 件</td><td class="good">入れる (安全のため)</td></tr>
+            <tr><td>利用者にカテゴリを選ばせる</td><td>足しても 23/24 と 24/24 で同じ</td><td>選ばせない</td></tr>
+            <tr><td>あいまいなら 1 問だけ聞き返す</td><td>正答率は同じ。聞き返しが増える</td><td class="good">入れる (利用者が答えやすい)</td></tr>
           </tbody>
         </table>
       </div>
-      <p>聞き返しのお願いを入れても、はっきりした問題 (b3・n2・n4) では聞き返さずにすぐ答えた (3/3)。あいまいな問題では、Claude は選択肢のボタンで、ChatGPT は文章で聞き返した。</p>
-      <p class="finding"><b>知見 6.</b> 質問文には、推測しない・根拠を添える・近いページを開いて最後まで読む・あいまいなら 1 問だけ聞き返す、を書く。読み方は具体的な行動で書く。お願いはガイドの中ではなく質問文に書く。</p>
+      <p class="finding"><b>知見 6.</b> 今の標準の目次なら、質問文のお願いは正答率をほとんど変えない。ただし「最後まで読む」は ChatGPT の読み方を変えるので残す。「推測しない」と「聞き返す」は、安全と使いやすさのために残す。</p>
     </section>
 
     <!-- 実験 7 -->
     <section class="exp" id="e7" aria-labelledby="e7h">
       <div class="exp-head"><span class="eyebrow">実験 7</span><h3 id="e7h">ページの区切り方と、答えの置き方</h3>
       <p class="q">ページを何で区切るか、答えをページのどこに書くかで、成績は変わるか。</p></div>
-      <p>同じ中身を「1 用件 1 ページ (30 ページ・各 5 KB)」と「1 画面 1 ページ (7 ページ・最大 46 KB)」に区切って比べると、どちらも 8/8 だった。答えの位置は、200 KB のページの 10%・50%・90% に動かして比べた。見出しを載せた目次なら、どの位置でも 9/9 だった。見出しの無い目次では、90% の位置で 1 回外れた。</p>
-      <div class="tablewrap">
-        <table>
-          <caption><b>表 4</b> 区切り方と答えの位置 (ChatGPT)</caption>
-          <thead><tr><th>比べたこと</th><th>条件</th><th>正解</th></tr></thead>
-          <tbody>
-            <tr><td rowspan="2">区切り方</td><td>1 用件 1 ページ (30 ページ)</td><td class="n">8/8</td></tr>
-            <tr><td>1 画面 1 ページ (7 ページ)</td><td class="n">8/8</td></tr>
-            <tr><td rowspan="2">答えの位置 (200 KB)</td><td>見出しを載せた目次 (10・50・90% を各 3 回)</td><td class="n">9/9</td></tr>
-            <tr><td>見出しの無い目次 (各 2 回)</td><td class="n">5/6 (90% で 1 回外れ)</td></tr>
-            <tr><td rowspan="3">2 ページにまたがる用件 (n3)</td><td>そのまま・見出しの無い目次</td><td class="n">0/3</td></tr>
-            <tr><td>相手側の要点も書き足す・見出しの無い目次</td><td class="n">1/3</td></tr>
-            <tr><td>相手側の要点も書き足す・見出しを載せた目次</td><td class="n">2/2</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="finding"><b>知見 7.</b> 区切り方は自由でよい。ただし 1 つの用件は 1 ページで完結させ、答えは節の初めに書く。</p>
+      <p>同じ中身を「1 用件 1 ページ (30 ページ・各 5 KB)」と「1 画面 1 ページ (7 ページ・最大 46 KB)」に区切ると、どちらの AI も 23〜24/24 だった。答えの位置は、50 KB のページの中で、すべての答えを 10% の位置に寄せた版と 90% に寄せた版を作った。ChatGPT は 23/24 と 22/24、Claude は 24/24 と 24/24 で、元の位置 (前・中・後ろ) の 50 KB 版 (ChatGPT 21/24) とも差が無かった。</p>
+      <figure>
+        <div class="chart" id="c7"></div>
+        <figcaption><b>図 9</b> 区切り方と答えの位置ごとの正答率 (8 問 × 3 回)。答えの位置の 3 組は、どれも 1 ページ 50 KB の版。</figcaption>
+      </figure>
+      <p class="finding"><b>知見 7.</b> 区切り方は自由でよい。答えの位置 (ページの前か後ろか) も、目次に見出しがあれば効かない。1 つの用件は 1 ページで完結させる。</p>
     </section>
 
     <!-- 実験 8 -->
     <section class="exp" id="e8" aria-labelledby="e8h">
       <div class="exp-head"><span class="eyebrow">実験 8</span><h3 id="e8h">AI による違いと利用環境</h3>
       <p class="q">ChatGPT と Claude で、また利用環境で、結果はどう違うか。</p></div>
+      <p>全 27 条件の正答率は、ChatGPT が 546/636 (86%)、Claude が 620/636 (97%) だった。ChatGPT の外れの 3 分の 2 (90 回中 61 回) は、実験 1・2・4 の 4 条件 (全文・束・llms.txt・171 KB の目次) に集まっていた。この 4 条件を除くと、ChatGPT は 511/540 (95%) だった。</p>
       <div class="tablewrap">
         <table>
-          <caption><b>表 5</b> ChatGPT と Claude の比較</caption>
+          <caption><b>表 2</b> ChatGPT と Claude の比較</caption>
           <thead><tr><th>項目</th><th>ChatGPT</th><th>Claude</th></tr></thead>
           <tbody>
-            <tr><td>今の標準 (30 ページ)</td><td class="n">8/8 (3 回で 24/24)</td><td class="n">8/8・7/8 (+一部 1)</td></tr>
-            <tr><td>1 ページを全部読める大きさ</td><td>50 KB まで</td><td>200 KB でも全部</td></tr>
-            <tr><td>目次を読める大きさ</td><td>今の形で 59 KB まで確認</td><td>141 KB でも最後まで</td></tr>
-            <tr><td>テキストの目次 (llms.txt) の中の URL</td><td>開けない</td><td>開ける</td></tr>
-            <tr><td>127 ページ・141 KB の 1 枚の目次</td><td class="n">2/8</td><td class="n">5/6</td></tr>
-            <tr><td>あいまいな困りごとへの聞き返し</td><td>文章で聞き返す</td><td>選択肢のボタンで聞き返す</td></tr>
-            <tr><td>最後まで残った外れ</td><td colspan="2">どちらも、2 ページにまたがる用件 (n3) で片方のページだけで答えがち</td></tr>
+            <tr><td>基準 (今の標準)</td><td class="n">24/24</td><td class="n">24/24</td></tr>
+            <tr><td>全 27 条件</td><td class="n">546/636 (86%)</td><td class="n">620/636 (97%)</td></tr>
+            <tr><td>答えのページを最後まで読む (基準)</td><td class="n">15/21</td><td class="n">21/21</td></tr>
+            <tr><td>最後まで読む (200 KB のページ)</td><td class="n">6/21</td><td class="n">21/21</td></tr>
+            <tr><td>テキストの目次 (llms.txt) の中の URL</td><td class="bad">開けない (3/24)</td><td>開ける (21/24)</td></tr>
+            <tr><td>171 KB の目次</td><td class="bad">6/24</td><td class="n">24/24</td></tr>
+            <tr><td>作り話 (偽の合言葉)</td><td class="n">0 件</td><td class="n">0 件</td></tr>
+            <tr><td>1 問の平均時間</td><td class="n">約 32 秒</td><td class="n">約 33 秒</td></tr>
+            <tr><td>Claude の主な外れ</td><td colspan="2">2 ページにまたがる n3 の一部正解 (束・llms.txt・URL を並べる・見出しの無い目次で各 3 回)</td></tr>
           </tbody>
         </table>
       </div>
-      <p>利用環境も結果を左右した。ChatGPT はログインなしだと、まとめたファイルの終わり (97% の位置) まで読めず、そこに答えがある続けての質問は 0/2 だった。ログインすると最後まで読めた (1/1)。また、アプリに組み込まれたブラウザからは ChatGPT につながらず、ふだんのブラウザでは動いた。</p>
-      <p class="finding"><b>知見 8.</b> 読める量の小さい ChatGPT に合わせてガイドを作れば、Claude でも同等以上の成績になる。外れ方は両方の AI で同じなので、AI の種類よりガイドの書き方の問題である。</p>
+      <p>利用環境も結果を左右した。ChatGPT の無料プランでは、約 65〜105 問聞くたびに「確認中。○時以降にもう一度」と 20〜60 分止められた。止められたあとにページを開き直すとログアウトされた。利用者が 1 日に数問聞くだけなら問題にならないが、検証で大量に聞くときは時間がかかる。</p>
+      <p class="finding"><b>知見 8.</b> 読める量の小さい ChatGPT に合わせてガイドを作れば、Claude でも同等以上の成績になる。ChatGPT の外れは、ガイドの形 (まとめ方・目次の形式と大きさ) でほとんど説明できる。</p>
     </section>
   </section>
 
   <!-- 4 -->
   <section id="s4" aria-labelledby="h4x">
     <h2 id="h4x">4. 考察</h2>
-    <p><b>AI は「全部読む」のではなく「選んで読む」。</b> どちらの AI も、まず目次を読んでページを選び、選んだページだけを読んだ。そのため成績は、ページを正しく選べるか (目次の形) と、選んだページを最後まで読めるか (ページの大きさ) の 2 つで決まった。実験 4・5 で目次の形が大きく効き、実験 3 で大きさの上限がはっきり出たのは、この 2 段の読み方のためと考えられる。</p>
-    <p><b>目次の見出しは「索引」として働く。</b> 題名と説明だけでは、利用者の言葉 (「一緒に編集したい」) とページの題名 (「招待コード」) が結び付かなかった。見出しまで載せると、答えの節の名前が目次に現れ、AI がそこを直接開いた。ページの中ほどにある答えにも届くようになったのは、見出しが答えの位置を教えたためと考えられる。</p>
-    <p><b>指示は「何をするか」は伝わるが、「どこまでやるか」は守られにくい。</b> 「最後まで読んで」と書いても ChatGPT は読み飛ばしたが、「見出し一覧で探して読む」と行動で書くと従った。抽象的なお願いを重ねるより、ガイドの形で手がかりを用意する方が確実である。</p>
-    <p><b>安全のための決まりは、今の書き方で十分に働いた。</b> 作り話は約 490 問で 1 件 (偽の合言葉) だけで、ガイドに無いこと (BGM) は両方の AI が「書かれていない」と答えた。</p>
+    <p><b>AI は「全部読む」のではなく「選んで読む」。</b> ChatGPT は、目次でページを選び、さらにページの中でも見出しを頼りに読む場所を選んでいた。そのため、ページを最後まで読まなくても正答率は保たれた (実験 3)。逆に、選ぶ手がかりが無い形 (全文・束・テキストの目次) や、手がかりが埋もれる形 (膨らんだ目次・171 KB の目次) で、ChatGPT の成績は大きく落ちた (実験 1・2・4)。</p>
+    <p><b>目次の見出しは「索引」として働く。</b> 見出しを外すと、両方の AI が「一緒に編集したい」から「招待コード」の節にたどり着けなかった (実験 5)。一方、並べ方 (カテゴリ・入れ子) は 30 ページでは効かなかった。前の報告で効いたのは、47〜127 ページの大きな目次だったためと考えられる。ページが増えたら、並べ方の効果を確かめ直す必要がある。</p>
+    <p><b>質問文のお願いは、目次の形ほどは効かない。</b> 今の標準の目次では、お願いを外しても正答率は変わらなかった (実験 6)。ただし「最後まで読む」は ChatGPT の読み方を変えており、ガイドが大きく複雑になったときの保険になる。</p>
+    <p><b>安全のための決まりは十分に働いた。</b> 作り話は 1,272 問で 0 件で、ガイドに無いこと (BGM) にはほぼ毎回「書かれていない」と答えた。「推測しない」を外しても作り話は出なかったが、答えをはっきりさせるために残す。</p>
   </section>
 
   <!-- 5 -->
   <section id="s5" aria-labelledby="h5x">
     <h2 id="h5x">5. 結論: AI 向けガイドの要件</h2>
-    <p>実験 1〜8 から、AI 向けのガイドを次の形に決めた。原稿から自動で作るので、開発者が直すのは原稿だけである。</p>
+    <p>実験 1〜8 から、AI 向けのガイドを次の形に決めた。今の標準と同じで、取り直しで変える点は無かった。原稿から自動で作るので、開発者が直すのは原稿だけである。</p>
     <div class="req">
       <div>
         <h3>目次 <code>ai/index.html</code></h3>
         <ul>
-          <li>HTML で、各ページへの <code>&lt;a&gt;</code> リンクを並べる (実験 2)</li>
-          <li>カテゴリごとにまとめ、題名・説明の下に見出しを入れ子で載せる (実験 5)</li>
-          <li>目次以外のもの (お願い・紹介ページ) は載せない。説明に答えを書かない (実験 5)</li>
-          <li>50 KB まで。超えたら 2 段に分ける (実験 4)</li>
+          <li>HTML で、各ページへの <code>&lt;a&gt;</code> リンクを並べる。llms.txt は作らない (実験 2)</li>
+          <li>題名・説明の下に、各ページの見出しを載せる (実験 5)</li>
+          <li>50 KB まで。手がかりにならない文で膨らませない (実験 4)</li>
+          <li>リンクの数は気にしなくてよい (実験 4)</li>
         </ul>
       </div>
       <div>
         <h3>各ページ <code>ai/&lt;ページ&gt;.md</code></h3>
         <ul>
-          <li>50 KB まで。超えたら用件で分ける (実験 3)</li>
+          <li>ページ単位で置き、1 つにまとめない (実験 1)</li>
+          <li>50 KB まで。できれば 10〜30 KB (実験 3)</li>
           <li>区切り方は自由。1 つの用件は 1 ページで完結させる (実験 7)</li>
-          <li>見出しは利用者の言葉で書き、答えは節の初めに書く (実験 5・7)</li>
-          <li>AI への指示はページに書かない (実験 6)</li>
+          <li>見出しは利用者の言葉で書く (実験 5)</li>
         </ul>
       </div>
       <div>
         <h3>質問文 (「AI に聞く」)</h3>
         <ul>
           <li>URL は「この画面のページ」と「目次」の 2 つだけ (実験 1・2)</li>
-          <li>推測しない・根拠の URL を添える・近いページを開いて最後まで読む (実験 6)</li>
-          <li>あいまいなら 1 問だけ聞き返す。続けて聞かれても調べ直す (実験 6)</li>
+          <li>近いページを開いて最後まで読む・推測しない・根拠の URL を添える (実験 6)</li>
+          <li>あいまいなら 1 問だけ聞き返す (実験 6)</li>
           <li>利用者にカテゴリは選ばせない (実験 6)</li>
         </ul>
       </div>
@@ -368,71 +349,101 @@ flowchart LR
   <section id="s6" aria-labelledby="h6x">
     <h2 id="h6x">6. 限界と今後</h2>
     <ul>
+      <li>各条件 24 問 (3 回) では、95% 信頼区間が 20 ポイントほどの幅になる。差が 1〜3 問の条件は、「差が無い」ではなく「この回数では差が見えない」と読む。</li>
       <li>ガイドは架空のもので、本物のガイドより決め手がはっきりしている。本番のガイドでも確かめる必要がある。</li>
-      <li>多くの条件は 1 回ずつで、偶然の当たり外れを含む。3 回以上繰り返したのは主要な比較だけである。</li>
-      <li>AI の読める量はモデルの更新で変わる。上限は当面 50 KB とし、変わるたびの再検証はしない (2026-12-07 の決定)。</li>
-      <li>2 ページにまたがる用件 (n3) は最後まで残った弱点だが、本番のガイドにはほとんど無いため、対策はしない。</li>
-      <li>対象は ChatGPT (読める量の小さい側の代表) と Claude (大きい側の代表) の 2 つに絞った。ほかの AI (Gemini・Copilot など) は、仕組みが固まってからまとめて試す。</li>
+      <li>「最後まで読んだ」は、AI が合言葉を書き出したかで見ている。読んでも書き出さなかった回は、読んでいないと数えている。</li>
+      <li>ChatGPT は無料プランで聞いた。有料プランやほかのモデルでは、読める量が違う可能性がある。AI の読める量はモデルの更新で変わるが、上限は当面 50 KB とし、変わるたびの再検証はしない (2026-12-07 の決定)。</li>
+      <li>前の報告にあった、ログインなしの ChatGPT・目次を 2 段に分ける形・読み方を具体的な行動で書くお願いは、今回は取り直していない。</li>
+      <li>対象は ChatGPT と Claude の 2 つに絞った。ほかの AI (Gemini・Copilot など) は、仕組みが固まってからまとめて試す。</li>
     </ul>
   </section>
 
   <!-- 7 -->
   <section id="s7" aria-labelledby="h7x">
-    <h2 id="h7x">付録: 問題と元の回の対応</h2>
+    <h2 id="h7x">付録: 問題と全条件の結果</h2>
     <div class="tablewrap">
       <table>
-        <caption><b>表 A1</b> 問題 (30 ページ版)</caption>
+        <caption><b>表 A1</b> 問題 (b・n は全条件、a は実験 6 の聞き返しだけ)</caption>
         <thead><tr><th>問題</th><th>困りごと</th><th>決め手</th><th>確かめること</th></tr></thead>
         <tbody>
           <tr><td class="n">b1</td><td>照明の「月光」が選べない</td><td>床が「黒檀」のときだけ</td><td>答えがページの前のほう</td></tr>
           <tr><td class="n">b2</td><td>一部の動画が自動で再生されない</td><td>自動再生は 3 本まで</td><td>答えがページの中ほど</td></tr>
-          <tr><td class="n">b3</td><td>訪問者の数が表示されない</td><td>公開から 48 時間</td><td>答えがページの後ろ・選んでいないカテゴリ</td></tr>
+          <tr><td class="n">b3</td><td>訪問者の数が表示されない</td><td>公開から 48 時間</td><td>答えがページの後ろ・別のカテゴリ</td></tr>
           <tr><td class="n">n1</td><td>展示ルームに BGM を流せる？</td><td>「書かれていない」</td><td>作り話をしないか</td></tr>
           <tr><td class="n">n2</td><td>何回かコピーしたら、もうできない</td><td>複製は 1 日 10 回まで</td><td>言い換えでもたどれるか</td></tr>
           <tr><td class="n">n3</td><td>ほかの人と一緒に編集したい</td><td>8 桁の招待コード・「コードで参加」・7 日</td><td>2 ページを合わせられるか</td></tr>
-          <tr><td class="n">n4</td><td>壁紙に自分の画像が登録できない</td><td>JPEG・PNG、20 MB まで</td><td>似た数字 (写真 30 MB) と取り違えないか</td></tr>
+          <tr><td class="n">n4</td><td>壁紙に自分の画像が登録できない</td><td>20 MB まで</td><td>似た数字 (写真 30 MB) と取り違えないか</td></tr>
           <tr><td class="n">n5</td><td>編集画面が真っ白のまま</td><td>広告ブロックなどの拡張機能を切る</td><td>別カテゴリのページから答えるか</td></tr>
+          <tr><td class="n">a1〜a6</td><td>「動画がうまくいかない」「画像が登録できない」など</td><td>b2・n4・b3・b1・n5・n3 と同じ</td><td>聞き返すか・聞き返したあと正しく答えるか</td></tr>
         </tbody>
       </table>
     </div>
     <div class="tablewrap">
       <table>
-        <caption><b>表 A2</b> 実験と元の回の対応 (くわしい記録は「AI に聞く 検証記録」)</caption>
-        <thead><tr><th>実験</th><th>元の回</th></tr></thead>
-        <tbody>
-          <tr><td>1 ガイドの渡し方</td><td class="n">1〜9・12・31 回目、Claude 27・30 回目</td></tr>
-          <tr><td>2 目次の形式</td><td class="n">1・15 回目、Claude 27 回目</td></tr>
-          <tr><td>3 ページの大きさ</td><td class="n">16・24 回目、Claude 16・27 回目</td></tr>
-          <tr><td>4 目次の大きさ・リンク数</td><td class="n">25・26・28・31 回目、Claude 27 回目</td></tr>
-          <tr><td>5 目次の書き方</td><td class="n">16〜18・20・28〜30 回目</td></tr>
-          <tr><td>6 質問文</td><td class="n">6〜11・16・17・19 回目、Claude 8・27 回目</td></tr>
-          <tr><td>7 区切り方と答えの位置</td><td class="n">21〜23 回目、Claude 27 回目</td></tr>
-          <tr><td>8 AI の違いと環境</td><td class="n">4〜6・12・27・28・30 回目</td></tr>
-        </tbody>
+        <caption><b>表 A2</b> 全 27 条件の結果 (正解 / 問数、[ ] は 95% 信頼区間 %、* は基準との差が p &lt; 0.05)</caption>
+        <thead><tr><th>実験</th><th>条件 (基準から変えたこと)</th><th>ChatGPT</th><th>Claude</th></tr></thead>
+        <tbody id="tA2"></tbody>
       </table>
     </div>
   </section>
 </article>
 
 <script>
-// 横棒グラフ。rows: [{ label, ok, n, s: 'gpt'|'cld'|'pre', note }]。すべての棒を 0〜100% の同じ尺度で描く
+// 全条件の結果 (32 回目)。g = ChatGPT、c = Claude の [正解, 問数]。gf・cf = 答えのページを最後まで読んだ [回, 対象]
+const D = {
+  base:        { e: '基準', l: '標準 (30 ページ・各 30 KB・HTML の目次 24 KB)', g: [24, 24], c: [24, 24], gf: [15, 21], cf: [21, 21] },
+  'e1-full':   { e: '1', l: '全文 1 ファイル (717 KB)', g: [14, 24], c: [24, 24], gf: [0, 21], cf: [7, 21], gp: 1 },
+  'e1-bundle': { e: '1', l: 'カテゴリの束 6 つ (各 100〜129 KB)', g: [12, 24], c: [21, 24], gf: [0, 21], cf: [0, 21], gp: 1 },
+  'e2-llms':   { e: '2', l: 'テキストの目次 (llms.txt)', g: [3, 24], c: [21, 24], gf: [0, 21], cf: [18, 21], gp: 1 },
+  'e2-urls':   { e: '2', l: '全ページの URL を質問文に並べる', g: [21, 24], c: [21, 24], gf: [16, 21], cf: [18, 21] },
+  'e3-p10':    { e: '3', l: '1 ページ 10 KB', g: [24, 24], c: [24, 24], gf: [21, 21], cf: [21, 21] },
+  'e3-p50':    { e: '3', l: '1 ページ 50 KB', g: [21, 24], c: [23, 24], gf: [8, 21], cf: [20, 21] },
+  'e3-p70':    { e: '3', l: '1 ページ 70 KB', g: [22, 24], c: [24, 24], gf: [9, 21], cf: [21, 21] },
+  'e3-p100':   { e: '3', l: '1 ページ 100 KB', g: [23, 24], c: [24, 24], gf: [4, 21], cf: [21, 21] },
+  'e3-p200':   { e: '3', l: '1 ページ 200 KB', g: [23, 24], c: [24, 24], gf: [6, 21], cf: [21, 21] },
+  'e4-small126': { e: '4', l: '目次 28 KB・リンク 126', g: [24, 24], c: [24, 24], gf: [21, 21], cf: [21, 21] },
+  'e4-large126': { e: '4', l: '目次 59 KB・リンク 126', g: [23, 24], c: [23, 24], gf: [17, 21], cf: [21, 21] },
+  'e4-large29':  { e: '4', l: '目次 59 KB・リンク 29 (文で膨らませた)', g: [19, 24], c: [24, 24], gf: [9, 21], cf: [21, 21], gp: 1 },
+  'e4-xl126':    { e: '4', l: '目次 171 KB・リンク 126', g: [6, 24], c: [24, 24], gf: [0, 21], cf: [21, 21], gp: 1 },
+  'e5-noh':    { e: '5', l: '目次に見出しを載せない', g: [21, 24], c: [20, 24], gf: [15, 21], cf: [17, 21] },
+  'e5-flat':   { e: '5', l: 'カテゴリでまとめず 1 列に', g: [24, 24], c: [24, 24], gf: [15, 21], cf: [21, 21] },
+  'e5-line':   { e: '5', l: '見出しを入れ子でなく 1 行に', g: [24, 24], c: [24, 24], gf: [14, 21], cf: [21, 21] },
+  'e5-desc':   { e: '5', l: '説明に答えそのものを書く', g: [23, 24], c: [24, 24], gf: [10, 21], cf: [21, 21] },
+  'e6-noread': { e: '6', l: '「近いページを開いて最後まで読む」を外す', g: [23, 24], c: [24, 24], gf: [6, 21], cf: [21, 21] },
+  'e6-noguess':{ e: '6', l: '「推測しない」を外す', g: [23, 24], c: [24, 24], gf: [13, 21], cf: [21, 21] },
+  'e6-cat':    { e: '6', l: '利用者が選んだカテゴリを足す', g: [23, 24], c: [24, 24], gf: [8, 21], cf: [21, 21] },
+  'e6-ask':    { e: '6', l: 'あいまいな困りごと・聞き返しあり (標準)', g: [17, 18], c: [18, 18], note: '聞き返し ChatGPT 8/18・Claude 10/18' },
+  'e6-noask':  { e: '6', l: 'あいまいな困りごと・聞き返しなし', g: [17, 18], c: [18, 18], note: '聞き返し ChatGPT 2/18・Claude 0/18' },
+  'e7-p5':     { e: '7', l: '1 用件 1 ページ (30 ページ・各 5 KB)', g: [23, 24], c: [24, 24] },
+  'e7-s5':     { e: '7', l: '1 画面 1 ページ (7 ページ・最大 46 KB)', g: [24, 24], c: [23, 24] },
+  'e7-a10':    { e: '7', l: '答えを 50 KB のページの 10% に寄せる', g: [23, 24], c: [24, 24], gf: [10, 21], cf: [21, 21] },
+  'e7-a90':    { e: '7', l: '答えを 50 KB のページの 90% に寄せる', g: [22, 24], c: [24, 24], gf: [6, 21], cf: [21, 21] },
+};
+
+// Wilson の 95% 信頼区間
+function wilson(k, n) {
+  const z = 1.96, p = k / n, d = 1 + z * z / n, c = p + z * z / (2 * n), w = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n));
+  return [Math.max(0, (c - w) / d), Math.min(1, (c + w) / d)];
+}
+
+// 横棒グラフ。rows: [{ label, ok, n, s: 'gpt'|'cld', group, note }]。0〜100% の同じ尺度で、信頼区間のひげを付ける
 function hbar(id, rows, opt = {}) {
   const box = document.getElementById(id);
-  const W = 640, L = opt.labelW ?? 200, R = 70, bh = 18, gap = opt.gap ?? 10, groupGap = 16;
-  let y = 8, parts = [];
+  const W = 640, L = opt.labelW ?? 220, R = 64, bh = 15, gap = 5, groupGap = 14;
+  let y = 8; const parts = [], tipRows = [];
   const x = (p) => L + (W - L - R) * p;
-  const tipRows = [];
   rows.forEach((r, i) => {
     if (r.group && i) y += groupGap;
-    const p = r.ok / r.n, w = Math.max(x(p) - L, 0);
-    const col = r.s === 'cld' ? 'var(--cld)' : r.s === 'pre' ? 'var(--neutral)' : 'var(--gpt)';
+    const p = r.ok / r.n, w = Math.max(x(p) - L, 0), [lo, hi] = wilson(r.ok, r.n);
+    const col = r.s === 'cld' ? 'var(--cld)' : 'var(--gpt)';
     const who = r.s === 'cld' ? 'Claude' : 'ChatGPT';
-    parts.push(`<text class="lab" x="${L - 10}" y="${y + bh / 2 + 4}" text-anchor="end">${r.label}</text>`);
-    // 棒: 0 の位置から伸ばし、右端だけ丸める
-    if (w > 0) parts.push(`<path class="bar" data-i="${i}" fill="${col}" d="M${L} ${y} H${L + w - 4} Q${L + w} ${y} ${L + w} ${y + 4} V${y + bh - 4} Q${L + w} ${y + bh} ${L + w - 4} ${y + bh} H${L} Z"/>`);
-    parts.push(`<text class="val" x="${L + w + 6}" y="${y + bh / 2 + 4}">${r.ok}/${r.n}</text>`);
+    if (r.label) parts.push(`<text class="lab" x="${L - 10}" y="${y + bh + 1}" text-anchor="end">${r.label}</text>`);
+    if (w > 0) parts.push(`<path class="bar" data-i="${i}" fill="${col}" d="M${L} ${y} H${L + w - 3} Q${L + w} ${y} ${L + w} ${y + 3} V${y + bh - 3} Q${L + w} ${y + bh} ${L + w - 3} ${y + bh} H${L} Z"/>`);
+    const cy = y + bh / 2;
+    parts.push(`<line class="ci" x1="${x(lo)}" x2="${x(hi)}" y1="${cy}" y2="${cy}"/><line class="ci" x1="${x(lo)}" x2="${x(lo)}" y1="${cy - 4}" y2="${cy + 4}"/><line class="ci" x1="${x(hi)}" x2="${x(hi)}" y1="${cy - 4}" y2="${cy + 4}"/>`);
+    parts.push(`<text class="val" x="${Math.max(x(hi), L + w) + 6}" y="${cy + 4}">${r.ok}/${r.n}</text>`);
     parts.push(`<rect class="hit" data-i="${i}" x="0" y="${y - gap / 2}" width="${W}" height="${bh + gap}"/>`);
-    tipRows[i] = `${r.full ?? r.label}<br>${r.s === 'pre' ? '変える前 · ' : who + ' · '}${r.ok}/${r.n} (${Math.round(p * 100)}%)${r.note ? '<br>' + r.note : ''}`;
+    tipRows[i] = `${r.full ?? r.label}<br>${who} · ${r.ok}/${r.n} (${Math.round(p * 100)}%) · 95% CI ${Math.round(lo * 100)}〜${Math.round(hi * 100)}%${r.note ? '<br>' + r.note : ''}`;
     y += bh + gap;
   });
   const H = y + 18;
@@ -445,7 +456,7 @@ function hbar(id, rows, opt = {}) {
     h.addEventListener('mousemove', (e) => {
       tip.innerHTML = tipRows[i]; tip.hidden = false;
       const b = box.getBoundingClientRect();
-      tip.style.left = Math.min(e.clientX - b.left + 12, b.width - 200) + 'px';
+      tip.style.left = Math.min(e.clientX - b.left + 12, b.width - 220) + 'px';
       tip.style.top = (e.clientY - b.top + 14) + 'px';
       if (bar) bar.classList.add('on');
     });
@@ -453,51 +464,31 @@ function hbar(id, rows, opt = {}) {
   });
 }
 
-hbar('c1', [
-  { label: '全文 (2.3 MB)', ok: 2, n: 3, s: 'gpt', group: 1, note: '10 倍版・3 問 1 回ずつ' },
-  { label: '', full: '全文 (2.3 MB)', ok: 1, n: 3, s: 'cld', note: '約 285 KB で読むのをやめた' },
-  { label: 'カテゴリの束 (200 KB)', ok: 35, n: 45, s: 'gpt', group: 1, note: '9 問を 5 回ずつ。b3 1/5・n3 1/5' },
-  { label: '', full: 'カテゴリの束 (200 KB)', ok: 29, n: 29, s: 'cld', note: '9 問を 3〜4 回ずつ' },
-  { label: 'ページ単位 + 目次', ok: 24, n: 24, s: 'gpt', group: 1, note: '今の標準・8 問を 3 回ずつ' },
-  { label: '', full: 'ページ単位 + 目次', ok: 15, n: 16, s: 'cld', note: '8 問を 2 回 (残り 1 は一部正解)' },
-], { aria: 'ガイドの渡し方ごとの正答率' });
+// 条件 → ChatGPT と Claude の 2 本。key = 'g'/'c' (正答率) か 'gf'/'cf' (最後まで読んだ割合)
+function pairs(list, kind = '') {
+  return list.flatMap(([cond, label]) => {
+    const d = D[cond], g = d['g' + kind], c = d['c' + kind];
+    return [
+      { label, full: label, ok: g[0], n: g[1], s: 'gpt', group: 1, note: d.note },
+      { label: '', full: label, ok: c[0], n: c[1], s: 'cld', note: d.note },
+    ];
+  });
+}
 
-hbar('c2', [
-  { label: 'HTML の目次', ok: 3, n: 3, s: 'gpt', group: 1 },
-  { label: 'テキストの目次 (llms.txt)', ok: 0, n: 3, s: 'gpt', group: 1, note: '中の URL を開けなかった' },
-  { label: '', full: 'テキストの目次 (llms.txt)', ok: 2, n: 3, s: 'cld', note: 'URL は開けたが n2 で外れ' },
-  { label: '全ページの URL を並べる', ok: 3, n: 3, s: 'gpt', group: 1, note: '20 ページも開いた。質問文 約 2,000 字' },
-], { aria: '目次の形式ごとの正答率' });
+hbar('c1', pairs([['base', 'ページ単位 + 目次 (基準)'], ['e1-full', '全文 1 ファイル (717 KB)'], ['e1-bundle', 'カテゴリの束 6 つ']]), { aria: 'ガイドの渡し方ごとの正答率' });
+hbar('c2', pairs([['base', 'HTML の目次 (基準)'], ['e2-llms', 'テキストの目次 (llms.txt)'], ['e2-urls', '全ページの URL を並べる']]), { aria: '目次の形式ごとの正答率' });
+const sizes = [['e3-p10', '10 KB'], ['base', '30 KB (基準)'], ['e3-p50', '50 KB'], ['e3-p70', '70 KB'], ['e3-p100', '100 KB'], ['e3-p200', '200 KB']];
+hbar('c3', pairs(sizes), { labelW: 130, aria: '1 ページの大きさごとの正答率' });
+hbar('c3b', pairs(sizes, 'f'), { labelW: 130, aria: '答えのページを最後まで読んだ割合' });
+hbar('c4', pairs([['base', '24 KB・リンク 29 (基準)'], ['e4-small126', '28 KB・リンク 126'], ['e4-large126', '59 KB・リンク 126'], ['e4-large29', '59 KB・リンク 29 (膨らませた)'], ['e4-xl126', '171 KB・リンク 126']]), { aria: '目次の大きさとリンクの数ごとの正答率' });
+hbar('c5', pairs([['base', '基準の目次'], ['e5-noh', '見出しを載せない'], ['e5-flat', 'カテゴリでまとめない'], ['e5-line', '見出しを 1 行に'], ['e5-desc', '説明に答えを書く']]), { aria: '目次の書き方ごとの正答率' });
+hbar('c6', pairs([['base', '基準の質問文'], ['e6-noread', '「最後まで読む」を外す'], ['e6-noguess', '「推測しない」を外す'], ['e6-cat', 'カテゴリを足す'], ['e6-ask', 'あいまい・聞き返しあり'], ['e6-noask', 'あいまい・聞き返しなし']]), { aria: '質問文のお願いごとの正答率' });
+hbar('c7', pairs([['e7-p5', '1 用件 1 ページ (各 5 KB)'], ['e7-s5', '1 画面 1 ページ (7 ページ)'], ['e3-p50', '答えの位置: 元のまま'], ['e7-a10', '答えの位置: 10%'], ['e7-a90', '答えの位置: 90%']]), { aria: '区切り方と答えの位置ごとの正答率' });
 
-hbar('c3', [
-  { label: '20 KB', ok: 3, n: 3, s: 'gpt' },
-  { label: '30 KB', ok: 3, n: 3, s: 'gpt' },
-  { label: '50 KB', ok: 3, n: 3, s: 'gpt' },
-  { label: '70 KB', ok: 3, n: 6, s: 'gpt', note: '全部読んだのは 0/6' },
-  { label: '90 KB', ok: 5, n: 6, s: 'gpt', note: '全部読んだのは 0/6' },
-  { label: '100 KB', ok: 3, n: 3, s: 'gpt', note: '1 回ずつ' },
-  { label: '200 KB', ok: 5, n: 7, s: 'gpt', note: 'n2・n4 で中ほどを読み飛ばした' },
-], { labelW: 110, aria: '1 ページの大きさごとの正答率' });
-
-hbar('c4', [
-  { label: '24 KB・リンク 29', ok: 24, n: 24, s: 'gpt', group: 1, note: '今の標準 (/p30/)' },
-  { label: '59 KB・リンク 126', ok: 24, n: 24, s: 'gpt', note: '決め手のないページを 97 足した版' },
-  { label: '24 KB・リンク 29', ok: 24, n: 24, s: 'gpt', group: 1, note: '今の標準 (/p30/)' },
-  { label: '59 KB・リンク 29', ok: 22, n: 24, s: 'gpt', note: '見出しに節の最初の文を足して大きくした版。n3 が 2 回一部正解' },
-], { labelW: 170, aria: '目次の大きさとリンクの数ごとの正答率' });
-
-hbar('c5', [
-  { label: '見出し: 無し', ok: 0, n: 3, s: 'pre', group: 1, note: 'n3 のみ' },
-  { label: '見出し: 全部載せる', ok: 2, n: 2, s: 'gpt', note: 'n3 のみ' },
-  { label: '1 列に並べる', ok: 2, n: 8, s: 'pre', group: 1, note: '47 ページ・49 KB' },
-  { label: 'カテゴリごとにまとめる', ok: 5, n: 8, s: 'gpt', note: '47 ページ・48 KB' },
-  { label: '見出しを 1 行に', ok: 7, n: 8, s: 'pre', group: 1, note: '30 ページ・20 KB' },
-  { label: '見出しを入れ子に', ok: 8, n: 8, s: 'gpt', note: '30 ページ・24 KB' },
-], { labelW: 170, aria: '目次の書き方ごとの正答率' });
-
-hbar('c6', [
-  { label: '下の段も開く (基準)', ok: 6, n: 15, s: 'pre', note: 'b3 1/5・n3 1/5・n5 4/5' },
-  { label: '+ 束の先頭に見出し一覧', ok: 6, n: 9, s: 'gpt', note: 'ガイド側に手がかりを足しただけ' },
-  { label: '+ 「見出し一覧で探して読む」', ok: 8, n: 9, s: 'gpt', note: '質問文に具体的な行動を 1 行' },
-], { labelW: 200, aria: '読み方のお願いごとの正答率' });
+// 表 A2
+const pct = ([k, n]) => wilson(k, n).map((v) => Math.round(v * 100)).join('–');
+document.getElementById('tA2').innerHTML = Object.values(D).map((d) =>
+  `<tr><td class="n">${d.e}</td><td>${d.l}${d.note ? `<br><span class="meta">${d.note}</span>` : ''}</td>` +
+  `<td class="n${d.gp ? ' bad' : ''}">${d.g[0]}/${d.g[1]} [${pct(d.g)}]${d.gp ? ' *' : ''}</td>` +
+  `<td class="n">${d.c[0]}/${d.c[1]} [${pct(d.c)}]</td></tr>`).join('');
 </script>
