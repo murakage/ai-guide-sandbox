@@ -15,8 +15,8 @@
 //      (window.__x34rounds = { 条件: 巡の数 } で、入れ直さずに変えられる)
 //   3. 同じ段の条件どうしで問題を混ぜて流す。1 巡 = 段の全条件 × 問題を 1 回ずつ、乱数でまぜた順。
 //      巡を 1 つ聞き終えてから次の巡に進むので、途中で止まっても条件ごとの欠けが偏らない
-//   4. ChatGPT の間を変える。ふだんは 30 秒、「No response from ChatGPT」が出たら倍に広げ (最大 8 分)、
-//      続けて 5 問答えたら半分に戻す (最小 30 秒)
+//   4. ChatGPT の間を変える。ふだんは 10 秒 (2026-12-10 にユーザーが 30 秒から縮めた)、「No response from ChatGPT」が出たら倍に広げ (最大 8 分)、
+//      続けて 5 問答えたら半分に戻す (最小 10 秒)
 window.__x34 = (() => {
 const SITE = 'https://murakage.github.io/ai-guide-sandbox/x34/';
 
@@ -115,7 +115,17 @@ const CFG = () => Object.assign(isGPT
       busy: '[data-is-streaming="true"], button[aria-label^="Stop"], button[aria-label*="停止"]',
       send: 'button[aria-label="Send message"], button[aria-label*="送信"]' }, window.__x34cfg || {});
 const ed = () => document.querySelector(CFG().ed);
-const msgs = () => [...document.querySelectorAll(CFG().msg)];
+// ChatGPT (2026-12-10〜) は、答えの要素に決まった目印が無い。答えの下に出る「Copy」ボタンの数を答えの数とし、
+// 答えの文は、画面 (main) の文のうち、最後に送った文の最後の行より後ろを切り出す
+let lastSent = '';
+const gptText = () => {
+  const t = document.querySelector('main')?.innerText ?? '';
+  const i = lastSent ? t.lastIndexOf(lastSent) : -1;
+  return (i >= 0 ? t.slice(i + lastSent.length) : t).split('ChatGPT can make mistakes')[0].trim()
+    .replace(/^(Show (more|less)\s*)?(Analyzed\s*)?(ChatGPT said:\s*)?/, ''); // 送った文の折りたたみと、答えの見出しの文字を外す
+};
+const msgs = () => isGPT ? [...document.querySelectorAll('main button[aria-label="Copy"]')].map(() => ({ get innerText() { return gptText(); } }))
+  : [...document.querySelectorAll(CFG().msg)];
 const busy = () => !!document.querySelector(CFG().busy);
 async function newChat() {
   if (!isGPT) {
@@ -132,6 +142,7 @@ async function newChat() {
 }
 async function send(text) {
   const e = ed(); if (!e) return false;
+  lastSent = text.trim().split('\n').pop().trim();
   e.focus(); document.execCommand('selectAll'); document.execCommand('delete'); document.execCommand('insertText', false, text);
   await sleep(1000);
   for (let i = 0; i < 20; i++) { const b = document.querySelector(CFG().send); if (b && !b.disabled) { b.click(); return true; } await sleep(500); }
@@ -146,7 +157,7 @@ async function waitAnswer(nBefore) {
     if (isGPT && NORESP.test(document.body.innerText.slice(-2000))) return '[NORESP]';
     const m = msgs();
     if (m.length > nBefore && !busy()) {
-      const txt = m.slice(nBefore).map((x) => x.innerText).join('\n');
+      const txt = isGPT ? gptText() : m.slice(nBefore).map((x) => x.innerText).join('\n');
       if (txt === last && txt.length > 20) { if (++stable >= 2) return txt; } else stable = 0;
       last = txt;
     }
@@ -160,7 +171,7 @@ async function loggedIn() {
 }
 
 // ---------- 聞き取り ----------
-const GAP_MIN = 30000, GAP_MAX = 480000;
+const GAP_MIN = 10000, GAP_MAX = 480000;
 const state = { running: false, round: 0, done: 0, err: 0, cur: null, msg: '', gap: isGPT ? GAP_MIN : 5000, okRun: 0 };
 const LIMIT = /usage limit|Usage credits|Stopped by|reached your|上限に達し/i;
 const keyOf = (r) => `__x34r:${AI}:${r.id}`;
