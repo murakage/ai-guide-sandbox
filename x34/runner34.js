@@ -194,7 +194,9 @@ async function ask(r) {
     if (f === '[NORESP]') throw new Error('noresp');
   }
   if (f && f.length < 400 && LIMIT.test(f)) throw new Error('limit');
-  return { a, f, ms: Date.now() - t0, at: new Date().toISOString(), path: location.pathname };
+  // links: 画面の中のガイドへのリンクの行き先。ChatGPT は答えの URL をリンクにして名前だけを見せるので、画面の文 (a) には URL が残らない (2026-12-10)
+  const links = [...new Set([...document.querySelectorAll('main a[href*="ai-guide-sandbox"]')].map((x) => x.href))];
+  return { a, f, links, ms: Date.now() - t0, at: new Date().toISOString(), path: location.pathname };
 }
 async function run(shard = 0, n = 1) {
   if (state.running) return 'already running';
