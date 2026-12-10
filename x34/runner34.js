@@ -155,6 +155,8 @@ async function waitAnswer(nBefore, prev = null) {
   while (Date.now() - t0 < 720000) {
     await sleep(3000);
     if (isGPT && NORESP.test(document.body.innerText.slice(-2000))) return '[NORESP]';
+    // ChatGPT が送った質問を受け付けないと、会話の URL が local-chatgpt のまま「Thinking」で止まる (2026-12-10)。2 分たったら止まったと見なす
+    if (isGPT && location.pathname.includes('local-chatgpt') && Date.now() - t0 > 120000) return '[NORESP]';
     const m = msgs();
     // prev: 聞き返しへの返事を送る前の、最後の答えの文。Claude (2026-12-10〜) は答えの要素を 1 つしか置かないので、数ではなく文が変わったことで見分ける
     if ((m.length > nBefore || (prev !== null && m.length && m[m.length - 1].innerText !== prev)) && !busy()) {
