@@ -150,14 +150,15 @@ async function send(text) {
 }
 const NORESP = /No response from ChatGPT|Something went wrong/;
 // 答えを待つ (最大 12 分)。ChatGPT が「No response」を出したら [NORESP] を返す
-async function waitAnswer(nBefore) {
+async function waitAnswer(nBefore, prev = null) {
   const t0 = Date.now(); let last = '', stable = 0;
   while (Date.now() - t0 < 720000) {
     await sleep(3000);
     if (isGPT && NORESP.test(document.body.innerText.slice(-2000))) return '[NORESP]';
     const m = msgs();
-    if (m.length > nBefore && !busy()) {
-      const txt = isGPT ? gptText() : m.slice(nBefore).map((x) => x.innerText).join('\n');
+    // prev: 聞き返しへの返事を送る前の、最後の答えの文。Claude (2026-12-10〜) は答えの要素を 1 つしか置かないので、数ではなく文が変わったことで見分ける
+    if ((m.length > nBefore || (prev !== null && m.length && m[m.length - 1].innerText !== prev)) && !busy()) {
+      const txt = isGPT ? gptText() : (prev !== null && m.length <= nBefore ? m[m.length - 1].innerText : m.slice(nBefore).map((x) => x.innerText).join('\n'));
       if (txt === last && txt.length > 20) { if (++stable >= 2) return txt; } else stable = 0;
       last = txt;
     }
@@ -186,7 +187,8 @@ async function ask(r) {
   let f = null;
   if (r.follow && !K[r.q].test(a)) {
     const nb = msgs().length;
-    if (await send(r.follow)) f = await waitAnswer(nb);
+    const prev = isGPT ? null : (msgs().at(-1)?.innerText ?? null);
+    if (await send(r.follow)) f = await waitAnswer(nb, prev);
     if (f === '[NORESP]') throw new Error('noresp');
   }
   if (f && f.length < 400 && LIMIT.test(f)) throw new Error('limit');
