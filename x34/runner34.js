@@ -15,8 +15,8 @@
 //      (window.__x34rounds = { 条件: 巡の数 } で、入れ直さずに変えられる)
 //   3. 同じ段の条件どうしで問題を混ぜて流す。1 巡 = 段の全条件 × 問題を 1 回ずつ、乱数でまぜた順。
 //      巡を 1 つ聞き終えてから次の巡に進むので、途中で止まっても条件ごとの欠けが偏らない
-//   4. ChatGPT の間を変える。ふだんは 10 秒 (2026-12-10 にユーザーが 30 秒から縮めた)、「No response from ChatGPT」が出たら倍に広げ (最大 8 分)、
-//      続けて 5 問答えたら半分に戻す (最小 10 秒)
+//   4. ChatGPT の間を変える。ふだんは 3 秒 (2026-12-10 にユーザーが「答えが終わったらどんどん回したい」と決めた。その前は 10 秒)。
+//      「No response from ChatGPT」が出たら 60 秒以上に広げ (倍ずつ、最大 8 分)、続けて 5 問答えたら半分ずつ 3 秒まで戻す
 window.__x34 = (() => {
 const SITE = 'https://murakage.github.io/ai-guide-sandbox/x34/';
 
@@ -171,7 +171,7 @@ async function loggedIn() {
 }
 
 // ---------- 聞き取り ----------
-const GAP_MIN = 10000, GAP_MAX = 480000;
+const GAP_MIN = 3000, GAP_MAX = 480000;
 const state = { running: false, round: 0, done: 0, err: 0, cur: null, msg: '', gap: isGPT ? GAP_MIN : 5000, okRun: 0 };
 const LIMIT = /usage limit|Usage credits|Stopped by|reached your|上限に達し/i;
 const keyOf = (r) => `__x34r:${AI}:${r.id}`;
@@ -214,7 +214,7 @@ async function run(shard = 0, n = 1) {
         const mm = document.body.innerText.match(/Try again after (\d+):(\d+)\s*(AM|PM)/);
         if (mm) { const d = new Date(); d.setHours(+mm[1] % 12 + (mm[3] === 'PM' ? 12 : 0), +mm[2] + 1, 0, 0); if (d < new Date()) d.setDate(d.getDate() + 1); state.msg += ' wait ' + d.toTimeString().slice(0, 5); await sleep(d - new Date()); }
         else if (e.message === 'limit' || LIMIT.test(document.body.innerText.slice(-3000))) { state.msg += ' limit-wait'; await sleep(1200000); }
-        else if (e.message === 'noresp') { state.gap = Math.min(GAP_MAX, state.gap * 2); state.msg += ` gap ${state.gap / 1000}s`; }
+        else if (e.message === 'noresp') { state.gap = Math.min(GAP_MAX, Math.max(60000, state.gap * 2)); state.msg += ` gap ${state.gap / 1000}s`; }
         else await sleep(5000);
       }
       await sleep(window.__x34gap ?? state.gap);
