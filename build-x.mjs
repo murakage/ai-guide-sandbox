@@ -18,6 +18,7 @@ const BUILDS = [
   ['p30s49', 'content-p30', ['--toc-sum', '--toc-sum-max', '8']],  // 33 回目: 同じく 49 KB
   ['p30h', 'content-p30h', ['--llms']],                        // 33 回目: 難しい問題 (h1〜h7) を足した基準。目次の書き換え (index-noh など) もここ
   ['p50h', 'content-p50h', ['--toc-h-max', '26']],             // 33 回目: 同じく 1 ページ 50 KB
+  ['p30he', 'content-p30h-e30', ['--llms', '--toc-h-max', '22']], // 33 回目: 60 ページ (本番の見込み)。カテゴリでまとめた目次 (index.html, 46 KB) と 1 列 (index-flat.html) を比べる
   // 実験 3 は、目次の見出しを 1 ページ 26 個 (p30 と同じ数) にそろえ、ページの大きさだけを変える
   ['p10', 'content-p10', ['--toc-h-max', '26']],                // 実験 3: 1 ページの大きさ
   ['p50', 'content-p50', ['--toc-h-max', '26']],
