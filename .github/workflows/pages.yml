@@ -69,6 +69,8 @@ jobs:
       # 33 回目: 難しい問題 (h1〜h7) の決め手を足した版の原稿
       - run: node gen-pages.mjs 30000 --hard && node gen-pages.mjs 50000 --hard && node gen-pages.mjs 30000 --hard --extra 30
       - run: node build-x.mjs "${{ steps.pages.outputs.base_url }}/"
+      # 34 回目: 原稿 (content-x34/) から、土台 (/x34/base/) と、土台から 1 か所ずつ変えた版を /x34/ の下に作る (build-x34.mjs)
+      - run: node build-x34.mjs "${{ steps.pages.outputs.base_url }}/"
       # ChatGPT の読み込みを試す小さなページ (サイトの一番上に置く)
       - run: cp test.html public/test.html
       - uses: actions/upload-pages-artifact@v3

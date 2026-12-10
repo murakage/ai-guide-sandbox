@@ -1,0 +1,8 @@
+[
+  { "id": "start", "label": "はじめる", "pages": ["usage-environment", "sign-up", "login", "plans", "profile", "editor-basics"] },
+  { "id": "rooms", "label": "展示ルームを作る・管理する", "pages": ["create-room", "room-shapes", "templates", "rename-room", "duplicate-room", "sort-search", "co-editing", "delete-room", "trash"] },
+  { "id": "media", "label": "写真・動画", "pages": ["upload-photos", "upload-videos", "organize-materials", "hang-photos", "place-videos", "replace-media", "video-playback"] },
+  { "id": "look", "label": "見た目を整える", "pages": ["room-theme", "wallpaper", "floor", "ceiling", "lighting", "frames", "caption", "cases", "entrance", "signboard"] },
+  { "id": "publish", "label": "公開する", "pages": ["visibility", "publish-room", "room-intro", "public-path", "share-link", "embed", "qr-code", "edit-published", "visitor-count", "unpublish"] },
+  { "id": "trouble", "label": "困ったとき", "pages": ["editor-not-showing", "cannot-login", "cannot-save", "upload-stops", "cannot-create", "missing-materials", "layout-broken", "slow", "link-not-open", "payment-fails"] }
+]
