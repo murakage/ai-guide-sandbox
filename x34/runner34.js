@@ -119,26 +119,33 @@ const CFG = () => Object.assign(isGPT
   : { ed: '.ProseMirror[contenteditable="true"]', msg: '[data-is-streaming]',
       busy: '[data-is-streaming="true"], button[aria-label^="Stop"], button[aria-label*="停止"]',
       send: 'button[aria-label="Send message"], button[aria-label*="送信"]' }, window.__x34cfg || {});
-const ed = () => document.querySelector(CFG().ed);
+// 見えている要素だけを選ぶ (ChatGPT は前の会話の編集欄や送信ボタンも見えないまま残す。2026-12-14)
+const vis = (sel) => [...document.querySelectorAll(sel)].find((e) => e.offsetParent !== null) || null;
+const ed = () => vis(CFG().ed);
 // ChatGPT (2026-12-10〜) は、答えの要素に決まった目印が無い。答えの下に出る「Copy」ボタンの数を答えの数とし、
 // 答えの文は、画面 (main) の文のうち、最後に送った文の最後の行より後ろを切り出す
+// ChatGPT (2026-12-14〜) は、前の会話の画面 (main) を見えないまま残す。見えている main だけを見る
+const vmain = () => [...document.querySelectorAll('main')].find((m) => m.offsetParent !== null) || document.querySelector('main');
 let lastSent = '';
 const gptText = () => {
-  const t = document.querySelector('main')?.innerText ?? '';
+  const t = vmain()?.innerText ?? '';
   const i = lastSent ? t.lastIndexOf(lastSent) : -1;
   return (i >= 0 ? t.slice(i + lastSent.length) : t).split('ChatGPT can make mistakes')[0].trim()
     .replace(/^(Show (more|less)\s*)?(Analyzed\s*)?(ChatGPT said:\s*)?/, ''); // 送った文の折りたたみと、答えの見出しの文字を外す
 };
-const msgs = () => isGPT ? [...document.querySelectorAll('main button[aria-label="Copy"]')].map(() => ({ get innerText() { return gptText(); } }))
+const msgs = () => isGPT ? [...(vmain()?.querySelectorAll('button[aria-label="Copy"]') ?? [])].map(() => ({ get innerText() { return gptText(); } }))
   : [...document.querySelectorAll(CFG().msg)];
-const busy = () => !!document.querySelector(CFG().busy);
+const busy = () => !!vis(CFG().busy);
+// Claude の画面は英語か日本語 (2026-12-14 に日本語になっていた)
+const EXIT_INC = 'button[aria-label="Exit incognito"], button[aria-label="シークレットモードを終了"]';
+const USE_INC = 'a[aria-label="Use incognito"], a[aria-label="シークレットモードを使用"]';
 async function newChat() {
   if (!isGPT) {
-    const ex = document.querySelector('button[aria-label="Exit incognito"]');
+    const ex = document.querySelector(EXIT_INC);
     if (ex) { ex.click(); for (let i = 0; i < 20 && document.querySelector('[data-is-streaming]'); i++) await sleep(500); }
-    let inc; for (let i = 0; i < 20 && !(inc = document.querySelector('a[aria-label="Use incognito"]')); i++) await sleep(500);
+    let inc; for (let i = 0; i < 20 && !(inc = document.querySelector(USE_INC)); i++) await sleep(500);
     if (!inc) return false; inc.click();
-    for (let i = 0; i < 30; i++) { await sleep(500); if (document.querySelector('button[aria-label="Exit incognito"]') && ed() && !document.querySelector('[data-is-streaming]')) { await sleep(1000); return true; } }
+    for (let i = 0; i < 30; i++) { await sleep(500); if (document.querySelector(EXIT_INC) && ed() && !document.querySelector('[data-is-streaming]')) { await sleep(1000); return true; } }
     return false;
   }
   history.pushState({}, '', CFG().newUrl); dispatchEvent(new PopStateEvent('popstate', { state: {} }));
@@ -150,7 +157,7 @@ async function send(text) {
   lastSent = text.trim().split('\n').pop().trim();
   e.focus(); document.execCommand('selectAll'); document.execCommand('delete'); document.execCommand('insertText', false, text);
   await sleep(1000);
-  for (let i = 0; i < 20; i++) { const b = document.querySelector(CFG().send); if (b && !b.disabled) { b.click(); return true; } await sleep(500); }
+  for (let i = 0; i < 20; i++) { const b = vis(CFG().send); if (b && !b.disabled) { b.click(); return true; } await sleep(500); }
   return false;
 }
 const NORESP = /No response from ChatGPT|Something went wrong/;
@@ -200,7 +207,7 @@ async function ask(r) {
   }
   if (f && f.length < 400 && LIMIT.test(f)) throw new Error('limit');
   // links: 画面の中のガイドへのリンクの行き先。ChatGPT は答えの URL をリンクにして名前だけを見せるので、画面の文 (a) には URL が残らない (2026-12-10)
-  const links = [...new Set([...document.querySelectorAll('main a[href*="ai-guide-sandbox"]')].map((x) => x.href))];
+  const links = [...new Set([...(vmain()?.querySelectorAll('a[href*="ai-guide-sandbox"]') ?? [])].map((x) => x.href))];
   return { a, f, links, ms: Date.now() - t0, at: new Date().toISOString(), path: location.pathname };
 }
 async function run(shard = 0, n = 1) {
