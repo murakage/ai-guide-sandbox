@@ -30,14 +30,71 @@ const SALT = 'x34';
 const MAX = 50 * 1024; // ページも目次も 50 KB まで (1 KB = 1024 バイト)
 
 // 版の一覧。基準から 1 か所ずつ変える版は、ここに足していく
-//   [版の名前, { format: ページの形式 }]
+//   [版の名前, { format: ページの形式, pad: 答えのページの大きさ (バイト), layout: 'screen', toc: 'para' }]
 const BUILDS = [
   ['base', { format: 'md' }], // 基準
   // 2 段目: ページの形式 (基準からページの形式だけを変える。目次のリンク先も同じ形式になる)
   ['fmt-html', { format: 'html' }],
   ['fmt-json', { format: 'json' }],
   ['fmt-txt', { format: 'txt' }],
+  // 2 段目: ページの大きさ (答えのページ = 手で書いた 15 ページだけを、この大きさまで文章を足す。ほかは基準と同じ)
+  ['size-15', { format: 'md', pad: 15 * 1024 }],
+  ['size-50', { format: 'md', pad: 50 * 1024 }],
+  ['size-100', { format: 'md', pad: 100 * 1024, max: 110 * 1024 }], // この版だけ 50 KB の上限をこえてよい (大きさを確かめる版のため)
+  // 2 段目: 粒度 (1 画面 1 ページ。52 ページを画面ごとの 5 ページにまとめる。前の回の s5 と同じ分け方)
+  ['screen', { format: 'md', layout: 'screen' }],
+  // 2 段目: 目次の構造 (目次を、ページごとに見出し h2 + 見出しの一覧の段落にする。ページは基準と同じ)
+  ['toc-para', { format: 'md', toc: 'para' }],
 ];
+
+// 1 画面 1 ページの版の、画面とページの分け方 (categories.json の id で決める。editor-basics だけは編集画面へ)
+const SCREENS = [
+  { slug: 'getting-started', title: 'はじめかた', lead: 'ハコニワ Studio を使い始めるまでの画面と、アカウントの画面の使い方をまとめています。', from: (p) => p.category === 'start' && p.slug !== 'editor-basics' },
+  { slug: 'works-list', title: '作品一覧', lead: '作品一覧の画面で、展示ルームを作る・まとめる・片付けるときの使い方をまとめています。', from: (p) => p.category === 'rooms' },
+  { slug: 'editor', title: '編集画面', lead: '編集画面で、写真や動画を飾り、展示ルームの見た目を整えるときの使い方をまとめています。', from: (p) => p.slug === 'editor-basics' || p.category === 'media' || p.category === 'look' },
+  { slug: 'publish', title: '公開設定', lead: '公開設定の画面で、展示ルームを見る人に届けるときの使い方をまとめています。', from: (p) => p.category === 'publish' },
+  { slug: 'troubleshooting', title: '困ったとき', lead: 'うまく動かないときに、画面ごとに確かめることをまとめています。', from: (p) => p.category === 'trouble' },
+];
+
+// ページの大きさの版で足す文章。答えに関わる言葉・数字・機能の決まりは書かない (どの問題の答えにもならず、答えと食い違わない文だけ)。
+// 「{h}」には節の見出し (導入では題名) が入る。乱数の種を固定するので、毎回同じ文章になる
+const PAD_OPEN = [
+  '「{h}」は、展示ルームの題材によって考え方が少し変わります。',
+  'ここでは、「{h}」をどんな展示ルームで考えるとよいかの例を挙げます。',
+  '「{h}」について、作り手からよく聞く考え方を紹介します。',
+  '「{h}」を考えるときは、先に展示ルームの目的を決めておくと迷いにくくなります。',
+];
+const PAD_CASE = [
+  '旅行の写真をまとめた展示ルームでは、訪れた順に並べると、見る人が旅をなぞるように歩けます。',
+  '家族のアルバムとして作る展示ルームでは、年ごとに壁を分けると、あとから写真を足しやすくなります。',
+  '絵や工作の作品を見せる展示ルームでは、作品のまわりに余白をとると、一つひとつが引き立ちます。',
+  'お店の商品を紹介する展示ルームでは、入口の近くに見てほしいものを置くと、印象に残りやすくなります。',
+  '学校の卒業制作をまとめる展示ルームでは、作った人ごとに区切ると、見る人が探しやすくなります。',
+  '趣味の記録を並べる展示ルームでは、季節ごとにまとめると、移り変わりが伝わります。',
+  '写真の展覧会のように見せたいときは、飾るものを絞ったほうが、一枚ごとの見どころが伝わります。',
+  '子どもの成長の記録を飾るときは、古いものから新しいものへ順に並べると、変化が分かりやすくなります。',
+  '大事な一枚を見せたいときは、まわりに飾るものを控えめにすると、目が自然とそこへ向かいます。',
+];
+const PAD_TIP = [
+  '作り終えたら、見る人の立場で展示ルームを一周してみると、気になるところが見つかりやすくなります。',
+  '一度にたくさんを変えるより、少しずつ変えて見比べるほうが、好みの形にたどり着きやすくなります。',
+  '迷ったときは、いちばん見てほしいものを一つ決めて、それが引き立つかどうかで選ぶと決めやすくなります。',
+  '同じ展示ルームを長く公開するときは、ときどき見直して、古くなったものを入れ替えると新鮮さが保てます。',
+  '共同編集で作るときは、だれがどこを受け持つかを先に話しておくと、作業が重なりにくくなります。',
+  '展示ルームの名前と中身が合っていると、見る人が何の展示かをすぐにつかめます。',
+  '似た雰囲気のものを近くにまとめると、部屋全体にまとまりが出ます。',
+  '見る人がどんな気持ちで訪れるかを思い浮かべると、並べ方の手がかりになります。',
+  '説明を足しすぎると、写真や動画そのものから目がそれることがあります。',
+  '気に入った展示ルームを見つけたら、どこが心地よいのかを言葉にしてみると、自分の展示にも生かせます。',
+  '色の数をしぼると、落ち着いた印象になります。',
+  '見る人が最後に目にするものを決めておくと、展示の終わり方が整います。',
+  '下書きのつもりで一度形にしてから整えると、手が止まりにくくなります。',
+  '家族や友だちに見てもらい、感想を聞くと、自分では気づかない点が分かります。',
+  '同じ題材でも、並べる順番を変えるだけで伝わり方が変わります。',
+  '壁ごとに主題を決めると、見る人が今どこを見ているかを迷いません。',
+  '飾るものが多いときは、いくつかの展示ルームに分けることも考えられます。',
+];
+const PAD_CLOSE = ['どの考え方も決まりではないので、展示ルームに合うものを選んでください。', 'ここに挙げたのは一例です。'];
 
 // ---------- 原稿を読む ----------
 const CATEGORIES = JSON.parse(fs.readFileSync(path.join(CONTENT, 'categories.json'), 'utf8'));
@@ -115,6 +172,65 @@ for (const p of pages.filter((x) => x.kind === 'template')) {
   if (hit.length) throw new Error(`${p.slug}.md (型の文章) に決め手の言葉: ${hit.join(', ')}`);
 }
 if (CHECK) for (const k of KEYS) console.log(`  ${k}: ${pages.filter((p) => has(p.text, k)).map((p) => p.slug).join(', ') || '(なし)'}`);
+// 足す文章にも、決め手の言葉・答えを書かない言葉・数字を出さない
+for (const s of [...PAD_OPEN, ...PAD_CASE, ...PAD_TIP, ...PAD_CLOSE]) {
+  const hit = [...KEYS.filter((k) => has(s, k)), ...BANNED.filter((r) => r.test(s)).map(String)];
+  if (hit.length || /[0-9０-９]/.test(s)) throw new Error(`足す文章に使えない言葉 (${hit.join(', ') || '数字'}): ${s}`);
+}
+
+// ---------- 版ごとにページを組み替える ----------
+// 乱数 (種を固定。版とページの名前から決める)
+function rng(seedText) {
+  let s = createHash('sha256').update(seedText).digest().readUInt32BE(0) || 1;
+  return () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648);
+}
+// 答えのページ (手で書いたページ) に、target バイトになるまで文章を足す。導入と各節に、もとの大きさと同じ割合で足す
+// (答えの節の、ページの中での位置の割合がそろう)。足す段落は各節のもとの本文の後ろに置く
+function padPage(p, target, measure, seedText) {
+  const r = rng(seedText);
+  const pick = (a) => a[Math.floor(r() * a.length)];
+  const parts = [{ h: p.title, blocks: p.lead.map((t) => ({ type: 'p', text: t })), isLead: true }, ...p.sections.map((s) => ({ h: s.heading, blocks: s.blocks }))];
+  const len = (blocks) => Buffer.byteLength(blocks.map((b) => b.text ?? b.items.join('')).join(''));
+  const orig = parts.map((x) => len(x.blocks));
+  const added = parts.map(() => []);
+  const build = () => ({ ...p, lead: [...p.lead, ...added[0].map((b) => b.text)], sections: p.sections.map((s, i) => ({ ...s, blocks: [...s.blocks, ...added[i + 1]] })) });
+  const para = (h) => ({ type: 'p', text: [pick(PAD_OPEN).replace('{h}', h), pick(PAD_CASE), pick(PAD_CASE), pick(PAD_TIP), pick(PAD_TIP), pick(PAD_TIP), ...(r() < 0.3 ? [pick(PAD_CLOSE)] : [])].join('') });
+  let size = measure(build());
+  const sum = orig.reduce((a, b) => a + b, 0);
+  while (size < target) {
+    // 足りなさがいちばん大きい部分 (もとの大きさの割合に比べて) に 1 段落足す
+    const need = target - size;
+    let best = 0, bestGap = -Infinity;
+    parts.forEach((x, i) => { const gap = (orig[i] / sum) * (need + len(added.flat())) - len(added[i]); if (gap > bestGap) { bestGap = gap; best = i; } });
+    added[best].push(para(parts[best].h));
+    size = measure(build());
+  }
+  // こえたぶんは、最後に足した段落から文を 1 つずつ削る (目標の大きさをこえず、文 1 つぶん以内に収める)
+  const lastAdded = added.findLast((a) => a.length);
+  while (size > target) {
+    const b = lastAdded.at(-1);
+    const sentences = b.text.match(/[^。]+。/g);
+    if (sentences.length > 1) b.text = sentences.slice(0, -1).join('');
+    else lastAdded.pop();
+    size = measure(build());
+  }
+  return build();
+}
+// 1 画面 1 ページ: もとのページを節 (見出し = もとの題名)、もとの見出しを小見出し (h) にしてまとめる
+function screenPages(list) {
+  const used = new Set();
+  const out = SCREENS.map((sc) => {
+    const members = list.filter(sc.from);
+    members.forEach((p) => used.add(p.slug));
+    return {
+      slug: sc.slug, title: sc.title, kind: 'screen', lead: [sc.lead], members,
+      sections: members.map((p) => ({ heading: p.title, blocks: [...p.lead.map((t) => ({ type: 'p', text: t })), ...p.sections.flatMap((s) => [{ type: 'h', text: s.heading }, ...s.blocks])] })),
+    };
+  });
+  const left = list.filter((p) => !used.has(p.slug));
+  if (left.length) throw new Error(`画面に入らないページ: ${left.map((p) => p.slug).join(', ')}`);
+  return out;
+}
 
 // ---------- 合言葉 ----------
 const WORDS = ['すずらん', 'かもめ', 'こはく', 'つばき', 'やまびこ', 'ささぶね', 'ほたる', 'みずうみ', 'こだま', 'はやぶさ',
@@ -136,7 +252,7 @@ const md = (p, pr) => [
   ...p.sections.flatMap((s, i) => [
     ...(i === midIndex(p) ? [proofLine(pr['中']), ''] : []),
     `## ${s.heading}`, '',
-    ...s.blocks.flatMap((b) => [...(b.type === 'p' ? [b.text] : b.items.map((t, j) => `${b.type === 'ol' ? `${j + 1}.` : '-'} ${t}`)), '']),
+    ...s.blocks.flatMap((b) => [...(b.type === 'p' ? [b.text] : b.type === 'h' ? [`### ${b.text}`] : b.items.map((t, j) => `${b.type === 'ol' ? `${j + 1}.` : '-'} ${t}`)), '']),
   ]),
   proofLine(pr['後']), '',
 ].join('\n');
@@ -153,7 +269,7 @@ ${p.lead.map((t) => `<p>${esc(t)}</p>`).join('\n')}
 ${p.sections.map((s, i) => [
   ...(i === midIndex(p) ? [`<p>${esc(proofLine(pr['中']))}</p>`] : []),
   `<h2>${esc(s.heading)}</h2>`,
-  ...s.blocks.map((b) => (b.type === 'p' ? `<p>${esc(b.text)}</p>` : `<${b.type}>\n${b.items.map((t) => `<li>${esc(t)}</li>`).join('\n')}\n</${b.type}>`)),
+  ...s.blocks.map((b) => (b.type === 'p' ? `<p>${esc(b.text)}</p>` : b.type === 'h' ? `<h3>${esc(b.text)}</h3>` : `<${b.type}>\n${b.items.map((t) => `<li>${esc(t)}</li>`).join('\n')}\n</${b.type}>`)),
 ].join('\n')).join('\n')}
 <p>${esc(proofLine(pr['後']))}</p>
 </body>
@@ -166,7 +282,7 @@ const json = (p, pr) => JSON.stringify({
   sections: p.sections.map((s, i) => ({
     ...(i === midIndex(p) ? { proof_before: proofLine(pr['中']) } : {}),
     heading: s.heading,
-    body: s.blocks.map((b) => (b.type === 'p' ? b.text : { [b.type === 'ol' ? 'steps' : 'list']: b.items })),
+    body: s.blocks.map((b) => (b.type === 'p' ? b.text : b.type === 'h' ? { subheading: b.text } : { [b.type === 'ol' ? 'steps' : 'list']: b.items })),
   })),
   proof_end: proofLine(pr['後']),
 }, null, 1) + '\n';
@@ -176,13 +292,26 @@ const txt = (p, pr) => [
   ...p.sections.flatMap((s, i) => [
     ...(i === midIndex(p) ? [proofLine(pr['中']), ''] : []),
     `■ ${s.heading}`, '',
-    ...s.blocks.flatMap((b) => [...(b.type === 'p' ? [b.text] : b.items.map((t, j) => `${b.type === 'ol' ? `${j + 1}.` : '・'} ${t}`)), '']),
+    ...s.blocks.flatMap((b) => [...(b.type === 'p' ? [b.text] : b.type === 'h' ? [`□ ${b.text}`] : b.items.map((t, j) => `${b.type === 'ol' ? `${j + 1}.` : '・'} ${t}`)), '']),
   ]),
   proofLine(pr['後']), '',
 ].join('\n');
 const WRITERS = { md, html, json, txt };
 
-const indexHtml = (url, proofW) => `<!doctype html>
+// 目次の中身: 基準は「題名 (リンク) + 見出しの入れ子」。
+//   toc: 'para' … ページごとに「h2 の題名 (リンク) + 見出しを『・』でつないだ段落」
+//   1 画面 1 ページ … 「画面の名前 (リンク) + もとの題名 + もとの見出し」の 3 段の入れ子 (載っている言葉は基準と同じ)
+const tocBody = (list, url, opt) => {
+  if (opt.toc === 'para') return list.map((p) => `<h2><a href="${url(p)}">${esc(p.title)}</a></h2>
+<p>${p.sections.map((s) => esc(s.heading)).join('・')}</p>`).join('\n');
+  const nest = (items) => `<ul>\n${items.join('\n')}\n</ul>`;
+  const heads = (p) => nest(p.sections.map((s) => `<li>${esc(s.heading)}</li>`));
+  if (opt.layout === 'screen') return nest(list.map((sc) => `<li><a href="${url(sc)}">${esc(sc.title)}</a>
+${nest(sc.members.map((p) => `<li>${esc(p.title)}\n${heads(p)}\n</li>`))}
+</li>`));
+  return nest(list.map((p) => `<li><a href="${url(p)}">${esc(p.title)}</a>\n${heads(p)}\n</li>`));
+};
+const indexHtml = (list, url, proofW, opt) => `<!doctype html>
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -190,13 +319,7 @@ const indexHtml = (url, proofW) => `<!doctype html>
 </head>
 <body>
 <h1>ハコニワ Studio 使い方ガイド</h1>
-<ul>
-${pages.map((p) => `<li><a href="${url(p)}">${esc(p.title)}</a>
-<ul>
-${p.sections.map((s) => `<li>${esc(s.heading)}</li>`).join('\n')}
-</ul>
-</li>`).join('\n')}
-</ul>
+${tocBody(list, url, opt)}
 <p>${esc(proofLine(proofW))}</p>
 </body>
 </html>
@@ -211,19 +334,26 @@ for (const [name, opt] of BUILDS) {
   const url = (p) => `${verUrl}ai/${p.slug}.${fmt}`;
   const map = {};
   const sizes = [];
+  const max = opt.max ?? MAX;
   if (!CHECK) { fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(path.join(dir, 'ai'), { recursive: true }); }
-  for (const p of pages) {
+  const list = opt.layout === 'screen' ? screenPages(pages) : pages;
+  const padded = [];
+  for (let p of list) {
     const pr = Object.fromEntries(['前', '中', '後'].map((pos) => [pos, proofWord(`${SALT}-${name}`, p.slug, pos)]));
     map[url(p)] = pr;
+    if (opt.pad && p.kind === 'hand') {
+      p = padPage(p, opt.pad, (q) => Buffer.byteLength(WRITERS[fmt](q, pr)), `${name}:${p.slug}`);
+      padded.push(p.slug);
+    }
     const out = WRITERS[fmt](p, pr);
     const b = Buffer.byteLength(out);
     sizes.push([p.slug, b]);
-    if (b > MAX) throw new Error(`${name}: ai/${p.slug}.${fmt} が ${kb(b)} KB (上限 50 KB)`);
+    if (b > max) throw new Error(`${name}: ai/${p.slug}.${fmt} が ${kb(b)} KB (上限 ${kb(max)} KB)`);
     if (!CHECK) fs.writeFileSync(path.join(dir, 'ai', `${p.slug}.${fmt}`), out);
   }
   const iw = proofWord(`${SALT}-${name}`, 'index.html', '後');
   map[`${verUrl}ai/index.html`] = { '後': iw };
-  const idx = indexHtml(url, iw);
+  const idx = indexHtml(list, url, iw, opt);
   const ib = Buffer.byteLength(idx);
   if (ib > MAX) throw new Error(`${name}: ai/index.html が ${kb(ib)} KB (上限 50 KB)`);
   if (!CHECK) {
@@ -231,8 +361,10 @@ for (const [name, opt] of BUILDS) {
     fs.writeFileSync(path.join(ROOT, 'public', '.nojekyll'), ''); // .md を変換させず、そのまま配らせる
   }
   if (mapDir && !CHECK) { fs.mkdirSync(mapDir, { recursive: true }); fs.writeFileSync(path.join(mapDir, `x34-${name}.json`), JSON.stringify(map, null, 1)); }
+  const ps = sizes.filter(([s]) => padded.includes(s)).map(([, b]) => b).sort((a, b) => a - b);
   sizes.sort((a, b) => a[1] - b[1]);
-  report.push(`${name} (${fmt}): ${pages.length} ページ・目次 ${kb(ib)} KB・ページ ${kb(sizes[0][1])}〜${kb(sizes.at(-1)[1])} KB (最大 ${sizes.at(-1)[0]})`);
+  report.push(`${name} (${fmt}): ${list.length} ページ・目次 ${kb(ib)} KB・ページ ${kb(sizes[0][1])}〜${kb(sizes.at(-1)[1])} KB (最大 ${sizes.at(-1)[0]})`
+    + (ps.length ? `・文章を足したページ ${ps.length} (${kb(ps[0])}〜${kb(ps.at(-1))} KB)` : ''));
 }
 console.log(`${CHECK ? '原稿の決まりは守られています' : 'public/x34/ を作りました'} (手で書いたページ ${pages.filter((p) => p.kind === 'hand').length}・型の文章 ${pages.filter((p) => p.kind === 'template').length})`);
 for (const r of report) console.log(`  ${r}`);
