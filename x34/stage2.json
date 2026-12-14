@@ -1,0 +1,133 @@
+{
+ "name": "段 2 ページの大きさ・粒度・目次の構造・ページの形式",
+ "conds": [
+  {
+   "id": "size-15",
+   "build": "size-15",
+   "label": "答えのページ 15 KB",
+   "qs": [
+    "q1",
+    "q3",
+    "q5",
+    "q6",
+    "q10",
+    "q12",
+    "qD",
+    "qB"
+   ],
+   "rounds": 3
+  },
+  {
+   "id": "size-50",
+   "build": "size-50",
+   "label": "答えのページ 50 KB",
+   "qs": [
+    "q1",
+    "q3",
+    "q5",
+    "q6",
+    "q10",
+    "q12",
+    "qD",
+    "qB"
+   ],
+   "rounds": 3
+  },
+  {
+   "id": "size-100",
+   "build": "size-100",
+   "label": "答えのページ 100 KB",
+   "qs": [
+    "q1",
+    "q3",
+    "q5",
+    "q6",
+    "q10",
+    "q12",
+    "qD",
+    "qB"
+   ],
+   "rounds": 3
+  },
+  {
+   "id": "screen",
+   "build": "screen",
+   "label": "1 画面 1 ページ",
+   "qs": [
+    "q1",
+    "q3",
+    "q5",
+    "q6",
+    "q10",
+    "q12",
+    "qD",
+    "qB"
+   ],
+   "rounds": 3
+  },
+  {
+   "id": "toc-para",
+   "build": "toc-para",
+   "label": "目次: 見出しと段落",
+   "qs": [
+    "q1",
+    "q3",
+    "q5",
+    "q6",
+    "q10",
+    "q12",
+    "qD",
+    "qB"
+   ],
+   "rounds": 3
+  },
+  {
+   "id": "fmt-html",
+   "build": "fmt-html",
+   "label": "ページの形式 html",
+   "qs": [
+    "q1",
+    "q3",
+    "q5",
+    "q6",
+    "q10",
+    "q12",
+    "qD",
+    "qB"
+   ],
+   "rounds": 3
+  },
+  {
+   "id": "fmt-json",
+   "build": "fmt-json",
+   "label": "ページの形式 json",
+   "qs": [
+    "q1",
+    "q3",
+    "q5",
+    "q6",
+    "q10",
+    "q12",
+    "qD",
+    "qB"
+   ],
+   "rounds": 3
+  },
+  {
+   "id": "fmt-txt",
+   "build": "fmt-txt",
+   "label": "ページの形式 txt",
+   "qs": [
+    "q1",
+    "q3",
+    "q5",
+    "q6",
+    "q10",
+    "q12",
+    "qD",
+    "qB"
+   ],
+   "rounds": 3
+  }
+ ]
+}

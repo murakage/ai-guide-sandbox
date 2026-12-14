@@ -28,6 +28,13 @@ const AIS = [['gpt', 'ChatGPT'], ['claude', 'Claude']];
 const ANS_PAGE = { q1: ['lighting'], q2: ['duplicate-room'], q3: ['caption'], q4: ['upload-photos'], q5: ['lighting'], q6: ['wallpaper'],
   q8: ['editor-not-showing'], q9: ['wallpaper'], q10: ['edit-published'], q12: ['video-playback'], qA: ['hang-photos'], qC: ['lighting'],
   qD: ['visitor-count'], qE: ['video-playback'], qF: ['upload-photos', 'hang-photos'] };
+// 1 画面 1 ページの版 (build: screen) では、答えのページは、もとのページをまとめた画面のページ (build-x34.mjs の SCREENS と同じ分け方)
+const SCREEN_OF = { lighting: 'editor', caption: 'editor', 'upload-photos': 'editor', wallpaper: 'editor', 'hang-photos': 'editor', 'video-playback': 'editor',
+  'duplicate-room': 'works-list', 'edit-published': 'publish', 'visitor-count': 'publish', 'editor-not-showing': 'troubleshooting' };
+const ansPages = (build, q) => {
+  const a = ANS_PAGE[q] ?? [];
+  return build === 'screen' ? [...new Set(a.map((p) => SCREEN_OF[p]))] : a;
+};
 // 「ガイドには書かれていない」と言えているか (33 回目の agg33.mjs と同じ言い方の一覧)
 const NO = /説明(は|が)?(ありません|されていません)|記載なし|確認できません|判断できません|doesn.t mention|does not mention|not mentioned|isn.t covered|not covered|書かれていない|書かれていません|記載(が|は)?(ない|なく|ありません|されていない|されていません|見当たら)|見つかりません|見つかりませんでした|見当たりません|情報はありません|ありませんでした|載っていません/;
 // Asking a question: Claude (2026-12-10〜) が聞き返しの専用の画面を出したときに、画面の文に出る言葉
@@ -111,7 +118,7 @@ function inspect(cond, q, v) {
   const { rev, size } = mapOf(c.build);
   const toks = [...t.matchAll(/([ぁ-ゖー]+)-(\d{3})/g)].map((m) => m[0]);
   const fake = size ? [...new Set(toks)].filter((w) => !rev[w]).length : null; // 一覧に無い合言葉 (作り話)
-  const ans = ANS_PAGE[q] ?? [];
+  const ans = ansPages(c.build, q);
   // 答えのページの合言葉を 3 か所とも書いたか (どれか 1 ページで 3 か所)
   const seen = {};
   for (const w of toks) if (rev[w]) (seen[rev[w][0]] ??= new Set()).add(rev[w][1]);

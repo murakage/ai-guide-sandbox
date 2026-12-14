@@ -80,9 +80,14 @@ function prompt(cond, q) {
 // ---------- 段の条件 ----------
 // { id: 条件, build: 版 (/x34/<版>/), toc: 目次のファイル, v: 質問文の変え方, qs: 聞く問題, rounds: 何巡まで, ai: 'gpt' | 'claude' (省略で両方) }
 // 最初の段は基準だけを 5 巡。比べる段では、条件を足し、qs と rounds をユーザーと決めて入れる
-const CONDS = window.__x34CONDS || [
-  { id: 'base', build: 'base', qs: ALL, rounds: 5 },
-];
+// どの段を聞くかは window.__x34stage (省略で最新の段)。段 1 の欠けを聞き直すときは __x34stage = 1
+// 段 2 の問題 (2026-12-14 にユーザーが決めた 8 問): 1・3・5・6・10・12・D・B。比べる段は 3 巡まで (2 巡のあとで 3 巡目を省くかを決める)
+const Q2 = ['q1', 'q3', 'q5', 'q6', 'q10', 'q12', 'qD', 'qB'];
+const STAGES = {
+  1: [{ id: 'base', build: 'base', qs: ALL, rounds: 5 }],
+  2: ['size-15', 'size-50', 'size-100', 'screen', 'toc-para', 'fmt-html', 'fmt-json', 'fmt-txt'].map((b) => ({ id: b, build: b, qs: Q2, rounds: 3 })),
+};
+const CONDS = window.__x34CONDS || STAGES[window.__x34stage || Math.max(...Object.keys(STAGES).map(Number))];
 const roundsOf = (c) => (window.__x34rounds || {})[c.id] ?? c.rounds;
 
 const isGPT = location.host.includes('chatgpt'), AI = isGPT ? 'gpt' : 'claude';
