@@ -83,9 +83,12 @@ function prompt(cond, q) {
 // どの段を聞くかは window.__x34stage (省略で最新の段)。段 1 の欠けを聞き直すときは __x34stage = 1
 // 段 2 の問題 (2026-12-14 にユーザーが決めた 8 問): 1・3・5・6・10・12・D・B。比べる段は 3 巡まで (2 巡のあとで 3 巡目を省くかを決める)
 const Q2 = ['q1', 'q3', 'q5', 'q6', 'q10', 'q12', 'qD', 'qB'];
+// 段 3 の問題 (2026-12-16 にユーザーが決めた 8 問。6 と 12 は題名に質問の言葉がそのまま出るので、題名と言葉の違う 2 と 4 に入れ替える): 1・2・3・4・5・10・D・B
+const Q3 = ['q1', 'q2', 'q3', 'q4', 'q5', 'q10', 'qD', 'qB'];
 const STAGES = {
   1: [{ id: 'base', build: 'base', qs: ALL, rounds: 5 }],
   2: ['size-15', 'size-50', 'size-100', 'screen', 'toc-para', 'fmt-html', 'fmt-json', 'fmt-txt'].map((b) => ({ id: b, build: b, qs: Q2, rounds: 3 })),
+  3: ['toc-title', 'toc-desc', 'toc-desc-head', 'toc-40', 'toc-50', 'toc-cat', 'pages-100'].map((b) => ({ id: b, build: b, qs: Q3, rounds: 3 })),
 };
 const CONDS = window.__x34CONDS || STAGES[window.__x34stage || Math.max(...Object.keys(STAGES).map(Number))];
 const roundsOf = (c) => (window.__x34rounds || {})[c.id] ?? c.rounds;

@@ -19,6 +19,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { EXTRA_PAGES, EXTRA_TROUBLE } from './x34-extra-pages.mjs';
 
 const ROOT = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
 const CONTENT = path.join(ROOT, 'content-x34');
@@ -45,6 +46,17 @@ const BUILDS = [
   ['screen', { format: 'md', layout: 'screen' }],
   // 2 段目: 目次の構造 (目次を、ページごとに見出し h2 + 見出しの一覧の段落にする。ページは基準と同じ)
   ['toc-para', { format: 'md', toc: 'para' }],
+  // 3 段目: 目次に載せるもの (基準は題名 + 見出し。説明は content-x34/descriptions.json。ページは基準と同じ)
+  ['toc-title', { format: 'md', toc: 'title' }],
+  ['toc-desc', { format: 'md', toc: 'desc' }],
+  ['toc-desc-head', { format: 'md', toc: 'desc-head' }],
+  // 3 段目: 目次の大きさ (型の文章のページの見出しの横に、その節の文を足して膨らませる。答えのあるページ = 手で書いたページには足さない)
+  ['toc-40', { format: 'md', tocPad: 40 * 1024 }],
+  ['toc-50', { format: 'md', tocPad: 50 * 1024 }],
+  // 3 段目: カテゴリ (基準の目次を、カテゴリの見出し h2 でまとめる)
+  ['toc-cat', { format: 'md', toc: 'cat' }],
+  // 3 段目: 100 ページ (決め手の無い 48 ページを、カテゴリごとに 52 ページの間へ足す。目次の形は基準と同じ)
+  ['pages-100', { format: 'md', extra: true }],
 ];
 
 // 1 画面 1 ページの版の、画面とページの分け方 (categories.json の id で決める。editor-basics だけは編集画面へ)
@@ -104,8 +116,8 @@ const BANNED = [/入場料/, /入館料/, /文字の大きさ/, /文字サイズ
 // 見出しに使わない言葉
 const BANNED_HEADINGS = [/補足/, /その他/];
 
-function parsePage(slug, category) {
-  const file = path.join(CONTENT, 'pages', `${slug}.md`);
+function parsePage(slug, category, sub = 'pages') {
+  const file = path.join(CONTENT, sub, `${slug}.md`);
   const raw = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
   const m = raw.match(/^---\n([\s\S]*?)\n---\n/);
   if (!m) throw new Error(`${slug}.md: 前置き (---) がありません`);
@@ -161,17 +173,34 @@ const missing = files.filter((f) => !pages.some((p) => p.slug === f));
 if (missing.length) throw new Error(`categories.json に無いページ: ${missing.join(', ')}`);
 if (new Set(pages.map((p) => p.slug)).size !== pages.length) throw new Error('categories.json に同じページが 2 回あります');
 
+// 100 ページの版: 足す 48 ページを、カテゴリの中に等しい間で散らして入れる (もとのページどうしの順は変えない)
+const extraPages = [...EXTRA_PAGES, ...EXTRA_TROUBLE].map((x) => parsePage(x.slug, x.category, 'pages-100'));
+const pages100 = CATEGORIES.flatMap((c) => {
+  const a = pages.filter((p) => p.category === c.id), b = extraPages.filter((p) => p.category === c.id);
+  return [...a.map((p, i) => [(i + 0.5) / a.length, p]), ...b.map((p, i) => [(i + 0.75) / b.length, p])].sort((x, y) => x[0] - y[0]).map((x) => x[1]);
+});
+if (new Set(pages100.map((p) => p.slug)).size !== 100 || new Set(pages100.map((p) => p.title)).size !== 100) throw new Error(`100 ページの版の名前か題名が重なっているか、数が違います (${pages100.length})`);
+// 目次の説明。すべてのページにあること
+const DESC = JSON.parse(fs.readFileSync(path.join(CONTENT, 'descriptions.json'), 'utf8'));
+const noDesc = pages.filter((p) => !DESC[p.slug]).map((p) => p.slug);
+if (noDesc.length) throw new Error(`descriptions.json に説明の無いページ: ${noDesc.join(', ')}`);
+
 // 決め手の言葉が、どのページに出るか (答えのページのほかに出ていないかを目で確かめる用)
 const KEYS = ['黒檀', '月光', '10 回', '80 文字', '4096', '18 時', '20 MB', '30 MB', '5 MB', '5 分', '3 本', 'タップ', '固定ピン', '48 時間', '素材パネル', '拡張機能', 'WebP'];
 // 数字で始まる言葉は、前に別の数字が無いときだけ数える (「15 分」は「5 分」にしない)
 // (KEYS には正規表現の特別な記号が無いので、そのまま使う)
 const has = (text, k) => new RegExp(`(?<![0-9０-９])${k}`).test(text);
 // 型の文章のページには、決め手の言葉を出さない (答えのページを 1 つにするため)
-for (const p of pages.filter((x) => x.kind === 'template')) {
+for (const p of pages100.filter((x) => x.kind === 'template')) {
   const hit = KEYS.filter((k) => has(p.text, k));
   if (hit.length) throw new Error(`${p.slug}.md (型の文章) に決め手の言葉: ${hit.join(', ')}`);
 }
 if (CHECK) for (const k of KEYS) console.log(`  ${k}: ${pages.filter((p) => has(p.text, k)).map((p) => p.slug).join(', ') || '(なし)'}`);
+// 説明には、決め手の言葉・答えを書かない言葉・数字の値を出さない (「もう 1 つ」の 1 だけはよい)
+for (const [slug, s] of Object.entries(DESC)) {
+  const hit = [...KEYS.filter((k) => has(s, k)), ...BANNED.filter((r) => r.test(s)).map(String)];
+  if (hit.length || /[0-9０-９]/.test(s.replace('もう 1 つ', ''))) throw new Error(`説明に使えない言葉 (${hit.join(', ') || '数字'}): ${slug}: ${s}`);
+}
 // 足す文章にも、決め手の言葉・答えを書かない言葉・数字を出さない
 for (const s of [...PAD_OPEN, ...PAD_CASE, ...PAD_TIP, ...PAD_CLOSE]) {
   const hit = [...KEYS.filter((k) => has(s, k)), ...BANNED.filter((r) => r.test(s)).map(String)];
@@ -301,17 +330,43 @@ const WRITERS = { md, html, json, txt };
 // 目次の中身: 基準は「題名 (リンク) + 見出しの入れ子」。
 //   toc: 'para' … ページごとに「h2 の題名 (リンク) + 見出しを『・』でつないだ段落」
 //   1 画面 1 ページ … 「画面の名前 (リンク) + もとの題名 + もとの見出し」の 3 段の入れ子 (載っている言葉は基準と同じ)
-const tocBody = (list, url, opt) => {
+//   toc: 'title' … 題名だけ / 'desc' … 題名 + 説明 / 'desc-head' … 題名 + 説明 + 見出し / 'cat' … カテゴリの見出し h2 ごとに、基準と同じ入れ子
+//   notes (tocPad の版) … 「ページの名前|見出しの番号」→ 見出しの横に足す文
+const tocBody = (list, url, opt, notes = new Map()) => {
   if (opt.toc === 'para') return list.map((p) => `<h2><a href="${url(p)}">${esc(p.title)}</a></h2>
 <p>${p.sections.map((s) => esc(s.heading)).join('・')}</p>`).join('\n');
   const nest = (items) => `<ul>\n${items.join('\n')}\n</ul>`;
-  const heads = (p) => nest(p.sections.map((s) => `<li>${esc(s.heading)}</li>`));
+  const heads = (p) => nest(p.sections.map((s, i) => { const n = notes.get(`${p.slug}|${i}`); return `<li>${esc(s.heading)}${n ? `: ${esc(n)}` : ''}</li>`; }));
+  const link = (p) => `<a href="${url(p)}">${esc(p.title)}</a>`;
+  if (opt.toc === 'title') return nest(list.map((p) => `<li>${link(p)}</li>`));
+  if (opt.toc === 'desc') return nest(list.map((p) => `<li>${link(p)}: ${esc(DESC[p.slug])}</li>`));
+  if (opt.toc === 'desc-head') return nest(list.map((p) => `<li>${link(p)}: ${esc(DESC[p.slug])}\n${heads(p)}\n</li>`));
+  if (opt.toc === 'cat') return CATEGORIES.map((c) => `<h2>${esc(c.label)}</h2>\n${nest(list.filter((p) => p.category === c.id).map((p) => `<li>${link(p)}\n${heads(p)}\n</li>`))}`).join('\n');
   if (opt.layout === 'screen') return nest(list.map((sc) => `<li><a href="${url(sc)}">${esc(sc.title)}</a>
 ${nest(sc.members.map((p) => `<li>${esc(p.title)}\n${heads(p)}\n</li>`))}
 </li>`));
   return nest(list.map((p) => `<li><a href="${url(p)}">${esc(p.title)}</a>\n${heads(p)}\n</li>`));
 };
-const indexHtml = (list, url, proofW, opt) => `<!doctype html>
+// 目次を target バイトまで膨らませる文。型の文章のページの見出しごとに、その節の文を 1 つ目、2 つ目…の順に足す。
+// 同じ順目の中では、足す見出しを乱数でまぜる (目次の前のほうだけが長くならないように)
+function tocNotes(list, target, measure, seedText) {
+  const r = rng(seedText), notes = new Map();
+  const slots = list.filter((p) => p.kind === 'template').flatMap((p) => p.sections.map((s, i) =>
+    [`${p.slug}|${i}`, s.blocks.flatMap((b) => (b.items ?? [b.text]).flatMap((t) => t.match(/[^。]+。?/g))).map((t) => (t.endsWith('。') ? t : `${t}。`))]));
+  let size = measure(notes);
+  for (let k = 0; k < Math.max(...slots.map(([, s]) => s.length)); k++) {
+    const order = slots.map((x) => [r(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+    for (const [key, s] of order) {
+      if (!s[k]) continue;
+      const before = notes.get(key) ?? '', add = Buffer.byteLength(esc(s[k])) + (before ? 0 : 2);
+      if (size + add > target) return notes;
+      notes.set(key, before + s[k]);
+      size += add;
+    }
+  }
+  throw new Error(`${seedText}: 目次を ${target} バイトまで膨らませる文が足りません`);
+}
+const indexHtml = (list, url, proofW, opt, notes) => `<!doctype html>
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -319,7 +374,7 @@ const indexHtml = (list, url, proofW, opt) => `<!doctype html>
 </head>
 <body>
 <h1>ハコニワ Studio 使い方ガイド</h1>
-${tocBody(list, url, opt)}
+${tocBody(list, url, opt, notes)}
 <p>${esc(proofLine(proofW))}</p>
 </body>
 </html>
@@ -336,7 +391,7 @@ for (const [name, opt] of BUILDS) {
   const sizes = [];
   const max = opt.max ?? MAX;
   if (!CHECK) { fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(path.join(dir, 'ai'), { recursive: true }); }
-  const list = opt.layout === 'screen' ? screenPages(pages) : pages;
+  const list = opt.layout === 'screen' ? screenPages(pages) : opt.extra ? pages100 : pages;
   const padded = [];
   for (let p of list) {
     const pr = Object.fromEntries(['前', '中', '後'].map((pos) => [pos, proofWord(`${SALT}-${name}`, p.slug, pos)]));
@@ -353,7 +408,8 @@ for (const [name, opt] of BUILDS) {
   }
   const iw = proofWord(`${SALT}-${name}`, 'index.html', '後');
   map[`${verUrl}ai/index.html`] = { '後': iw };
-  const idx = indexHtml(list, url, iw, opt);
+  const notes = opt.tocPad ? tocNotes(list, opt.tocPad, (n) => Buffer.byteLength(indexHtml(list, url, iw, opt, n)), `${name}:toc`) : undefined;
+  const idx = indexHtml(list, url, iw, opt, notes);
   const ib = Buffer.byteLength(idx);
   if (ib > MAX) throw new Error(`${name}: ai/index.html が ${kb(ib)} KB (上限 50 KB)`);
   if (!CHECK) {

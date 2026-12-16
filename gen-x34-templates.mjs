@@ -5,6 +5,7 @@
 // 決め手の言葉 (黒檀・月光・回数や大きさの値・素材パネル・固定ピンなど) と、答えを書かない言葉は使わない (build-x34.mjs が確かめる)
 import fs from 'node:fs';
 import path from 'node:path';
+import { EXTRA_PAGES, EXTRA_TROUBLE } from './x34-extra-pages.mjs'; // 100 ページの版で足す 48 ページ (content-x34/pages-100/ に書く)
 
 const ROOT = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
 const DIR = path.join(ROOT, 'content-x34', 'pages');
@@ -287,7 +288,9 @@ const TROUBLE = [
 
 const lines = (...xs) => xs.flat().join('\n');
 const out = [];
-for (const p of PAGES) {
+const DIR100 = path.join(ROOT, 'content-x34', 'pages-100');
+fs.mkdirSync(DIR100, { recursive: true });
+for (const p of [...PAGES, ...EXTRA_PAGES]) {
   out.push([p.slug, lines(
     '---', `title: ${p.title}`, 'kind: template', '---',
     p.lead, '',
@@ -300,7 +303,7 @@ for (const p of PAGES) {
     ...p.cannot.map((c) => `- ${c}`), '', ASK, ''),
   ]);
 }
-for (const p of TROUBLE) {
+for (const p of [...TROUBLE, ...EXTRA_TROUBLE]) {
   out.push([p.slug, lines(
     '---', `title: ${p.title}`, 'kind: template', '---',
     `${p.lead}表示されたメッセージや、画面の様子に近い見出しを見てください。`, '',
@@ -313,11 +316,12 @@ for (const p of TROUBLE) {
     '返事は、アカウントのメールアドレスに届きます。', ''),
   ]);
 }
+const extra = new Set([...EXTRA_PAGES, ...EXTRA_TROUBLE].map((p) => p.slug));
 let n = 0;
 for (const [slug, text] of out) {
-  const file = path.join(DIR, `${slug}.md`);
+  const file = path.join(extra.has(slug) ? DIR100 : DIR, `${slug}.md`);
   if (fs.existsSync(file) && !/^kind: template$/m.test(fs.readFileSync(file, 'utf8'))) throw new Error(`${slug}.md は手で書いたページです (上書きしません)`);
   fs.writeFileSync(file, text);
   n++;
 }
-console.log(`content-x34/pages/ に型の文章のページを ${n} 書きました`);
+console.log(`content-x34/ に型の文章のページを ${n} 書きました (うち pages-100/ に ${extra.size})`);

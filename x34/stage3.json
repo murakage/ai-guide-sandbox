@@ -1,0 +1,117 @@
+{
+ "name": "段 3 目次に載せるもの・目次の大きさ・カテゴリ・100 ページ",
+ "conds": [
+  {
+   "id": "toc-title",
+   "build": "toc-title",
+   "label": "目次: 題名だけ",
+   "qs": [
+    "q1",
+    "q2",
+    "q3",
+    "q4",
+    "q5",
+    "q10",
+    "qD",
+    "qB"
+   ],
+   "rounds": 3
+  },
+  {
+   "id": "toc-desc",
+   "build": "toc-desc",
+   "label": "目次: 題名と説明",
+   "qs": [
+    "q1",
+    "q2",
+    "q3",
+    "q4",
+    "q5",
+    "q10",
+    "qD",
+    "qB"
+   ],
+   "rounds": 3
+  },
+  {
+   "id": "toc-desc-head",
+   "build": "toc-desc-head",
+   "label": "目次: 題名・説明・見出し",
+   "qs": [
+    "q1",
+    "q2",
+    "q3",
+    "q4",
+    "q5",
+    "q10",
+    "qD",
+    "qB"
+   ],
+   "rounds": 3
+  },
+  {
+   "id": "toc-40",
+   "build": "toc-40",
+   "label": "目次 40 KB",
+   "qs": [
+    "q1",
+    "q2",
+    "q3",
+    "q4",
+    "q5",
+    "q10",
+    "qD",
+    "qB"
+   ],
+   "rounds": 3
+  },
+  {
+   "id": "toc-50",
+   "build": "toc-50",
+   "label": "目次 50 KB",
+   "qs": [
+    "q1",
+    "q2",
+    "q3",
+    "q4",
+    "q5",
+    "q10",
+    "qD",
+    "qB"
+   ],
+   "rounds": 3
+  },
+  {
+   "id": "toc-cat",
+   "build": "toc-cat",
+   "label": "目次: カテゴリでまとめる",
+   "qs": [
+    "q1",
+    "q2",
+    "q3",
+    "q4",
+    "q5",
+    "q10",
+    "qD",
+    "qB"
+   ],
+   "rounds": 3
+  },
+  {
+   "id": "pages-100",
+   "build": "pages-100",
+   "label": "100 ページ",
+   "qs": [
+    "q1",
+    "q2",
+    "q3",
+    "q4",
+    "q5",
+    "q10",
+    "qD",
+    "qB"
+   ],
+   "rounds": 3
+  }
+ ]
+}
