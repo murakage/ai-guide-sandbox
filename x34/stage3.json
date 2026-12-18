@@ -50,6 +50,38 @@
    "rounds": 3
   },
   {
+   "id": "toc-24",
+   "build": "toc-24",
+   "label": "目次 24 KB",
+   "qs": [
+    "q1",
+    "q2",
+    "q3",
+    "q4",
+    "q5",
+    "q10",
+    "qD",
+    "qB"
+   ],
+   "rounds": 3
+  },
+  {
+   "id": "toc-30",
+   "build": "toc-30",
+   "label": "目次 30 KB",
+   "qs": [
+    "q1",
+    "q2",
+    "q3",
+    "q4",
+    "q5",
+    "q10",
+    "qD",
+    "qB"
+   ],
+   "rounds": 3
+  },
+  {
    "id": "toc-40",
    "build": "toc-40",
    "label": "目次 40 KB",

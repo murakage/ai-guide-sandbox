@@ -51,6 +51,8 @@ const BUILDS = [
   ['toc-desc', { format: 'md', toc: 'desc' }],
   ['toc-desc-head', { format: 'md', toc: 'desc-head' }],
   // 3 段目: 目次の大きさ (型の文章のページの見出しの横に、その節の文を足して膨らませる。答えのあるページ = 手で書いたページには足さない)
+  ['toc-24', { format: 'md', tocPad: 24 * 1024 }],
+  ['toc-30', { format: 'md', tocPad: 30 * 1024 }],
   ['toc-40', { format: 'md', tocPad: 40 * 1024 }],
   ['toc-50', { format: 'md', tocPad: 50 * 1024 }],
   // 3 段目: カテゴリ (基準の目次を、カテゴリの見出し h2 でまとめる)
@@ -421,6 +423,57 @@ for (const [name, opt] of BUILDS) {
   sizes.sort((a, b) => a[1] - b[1]);
   report.push(`${name} (${fmt}): ${list.length} ページ・目次 ${kb(ib)} KB・ページ ${kb(sizes[0][1])}〜${kb(sizes.at(-1)[1])} KB (最大 ${sizes.at(-1)[0]})`
     + (ps.length ? `・文章を足したページ ${ps.length} (${kb(ps[0])}〜${kb(ps.at(-1))} KB)` : ''));
+}
+
+// ---------- 2 段の目次 (元のサイト = pages-100 の版。ページも目次の文も変えず、目次の切り方だけを変える) ----------
+// 1 段目 ai/index.html: カテゴリの名前 (カテゴリのページへのリンク) と、中のページの題名 (リンクなし)
+// 2 段目 ai/cat/<カテゴリ>.html: pages-100 の 1 段の目次のうち、そのカテゴリの部分をそのまま。最後に戻り道のリンク
+// 3 段目: pages-100 の md のページそのもの (URL も合言葉も pages-100 と同じ)
+for (const [name, from] of [['pages-100-2lv', 'pages-100']]) {
+  const verUrl = `${ROOT_URL}x34/${name}/`, top = `${verUrl}ai/index.html`;
+  const url = (p) => `${ROOT_URL}x34/${from}/ai/${p.slug}.md`;
+  const catUrl = (c) => `${verUrl}ai/cat/${c.id}.html`;
+  const map = {};
+  for (const p of pages100) map[url(p)] = Object.fromEntries(['前', '中', '後'].map((pos) => [pos, proofWord(`${SALT}-${from}`, p.slug, pos)]));
+  const page = (title, body, w) => `<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>${esc(title)}</title>
+</head>
+<body>
+<h1>${esc(title)}</h1>
+${body}
+<p>${esc(proofLine(w))}</p>
+</body>
+</html>
+`;
+  const out = {};
+  const tw = proofWord(`${SALT}-${name}`, 'index.html', '後');
+  map[top] = { '後': tw };
+  out['index.html'] = page('ハコニワ Studio 使い方ガイド', CATEGORIES.map((c) => `<h2><a href="${catUrl(c)}">${esc(c.label)}</a></h2>
+<ul>
+${pages100.filter((p) => p.category === c.id).map((p) => `<li>${esc(p.title)}</li>`).join('\n')}
+</ul>`).join('\n'), tw);
+  for (const c of CATEGORIES) {
+    const w = proofWord(`${SALT}-${name}`, `cat/${c.id}.html`, '後');
+    map[catUrl(c)] = { '後': w };
+    const others = CATEGORIES.filter((x) => x !== c).map((x) => `<a href="${catUrl(x)}">${esc(x.label)}</a>`).join('・');
+    out[`cat/${c.id}.html`] = page(`ハコニワ Studio 使い方ガイド: ${c.label}`, `${tocBody(pages100.filter((p) => p.category === c.id), url, {})}
+<p>ほかのカテゴリ: ${others}</p>
+<p><a href="${top}">目次の最初に戻る</a></p>`, w);
+  }
+  // 2 段目をつなぐと、元の 1 段の目次の本文とまったく同じになることを確かめる
+  if (tocBody(pages100, url, {}).split('\n').slice(1, -1).join('\n') !== CATEGORIES.map((c) => tocBody(pages100.filter((p) => p.category === c.id), url, {}).split('\n').slice(1, -1).join('\n')).join('\n')) throw new Error(`${name}: 2 段目をつないでも元の目次と同じになりません`);
+  const sizes = Object.entries(out).map(([f, t]) => [f, Buffer.byteLength(t)]);
+  for (const [f, b] of sizes) if (b > MAX) throw new Error(`${name}: ai/${f} が ${kb(b)} KB (上限 50 KB)`);
+  if (!CHECK) {
+    const dir = path.join(ROOT, 'public', 'x34', name);
+    fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(path.join(dir, 'ai', 'cat'), { recursive: true });
+    for (const [f, t] of Object.entries(out)) fs.writeFileSync(path.join(dir, 'ai', f), t);
+    if (mapDir) fs.writeFileSync(path.join(mapDir, `x34-${name}.json`), JSON.stringify(map, null, 1));
+  }
+  report.push(`${name} (2 段・ページは ${from}): 1 段目 ${kb(sizes[0][1])} KB・2 段目 ${sizes.slice(1).map(([f, b]) => `${f.slice(4, -5)} ${kb(b)}`).join('・')} KB`);
 }
 console.log(`${CHECK ? '原稿の決まりは守られています' : 'public/x34/ を作りました'} (手で書いたページ ${pages.filter((p) => p.kind === 'hand').length}・型の文章 ${pages.filter((p) => p.kind === 'template').length})`);
 for (const r of report) console.log(`  ${r}`);

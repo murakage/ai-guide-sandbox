@@ -88,7 +88,10 @@ const Q3 = ['q1', 'q2', 'q3', 'q4', 'q5', 'q10', 'qD', 'qB'];
 const STAGES = {
   1: [{ id: 'base', build: 'base', qs: ALL, rounds: 5 }],
   2: ['size-15', 'size-50', 'size-100', 'screen', 'toc-para', 'fmt-html', 'fmt-json', 'fmt-txt'].map((b) => ({ id: b, build: b, qs: Q2, rounds: 3 })),
-  3: ['toc-title', 'toc-desc', 'toc-desc-head', 'toc-40', 'toc-50', 'toc-cat', 'pages-100'].map((b) => ({ id: b, build: b, qs: Q3, rounds: 3 })),
+  3: ['toc-title', 'toc-desc', 'toc-desc-head', 'toc-24', 'toc-30', 'toc-40', 'toc-50', 'toc-cat', 'pages-100'].map((b) => ({ id: b, build: b, qs: Q3, rounds: 3 })),
+  // 2 段の目次 (2026-12-18 にユーザーが決めた比べ方): 元のサイト pages-100 の 1 段の目次と 2 段の目次。
+  // 足す 2 問 (C・E) は、質問の言葉から思いつくカテゴリと答えのカテゴリが違う問題。1 段の版にも聞く (段 3 の 8 問の答えはある)
+  4: [{ id: 'pages-100-2lv', build: 'pages-100-2lv', qs: [...Q3, 'qC', 'qE'], rounds: 3 }, { id: 'pages-100', build: 'pages-100', qs: ['qC', 'qE'], rounds: 3 }],
 };
 const CONDS = window.__x34CONDS || STAGES[window.__x34stage || Math.max(...Object.keys(STAGES).map(Number))];
 const roundsOf = (c) => (window.__x34rounds || {})[c.id] ?? c.rounds;
