@@ -36,6 +36,24 @@
     "qE"
    ],
    "rounds": 3
+  },
+  {
+   "id": "pages-100-2lv-link",
+   "build": "pages-100-2lv-link",
+   "label": "2 段の目次・題名にリンク (100 ページ)",
+   "qs": [
+    "q1",
+    "q2",
+    "q3",
+    "q4",
+    "q5",
+    "q10",
+    "qD",
+    "qB",
+    "qC",
+    "qE"
+   ],
+   "rounds": 3
   }
  ]
 }

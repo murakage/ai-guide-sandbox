@@ -429,7 +429,8 @@ for (const [name, opt] of BUILDS) {
 // 1 段目 ai/index.html: カテゴリの名前 (カテゴリのページへのリンク) と、中のページの題名 (リンクなし)
 // 2 段目 ai/cat/<カテゴリ>.html: pages-100 の 1 段の目次のうち、そのカテゴリの部分をそのまま。最後に戻り道のリンク
 // 3 段目: pages-100 の md のページそのもの (URL も合言葉も pages-100 と同じ)
-for (const [name, from] of [['pages-100-2lv', 'pages-100']]) {
+// pages-100-2lv-link は、1 段目の題名にもカテゴリのページへのリンクを付ける (ほかは同じ。リンクのない題名を ChatGPT が URL を推測して開こうとしたため)
+for (const [name, from, titleLink] of [['pages-100-2lv', 'pages-100', false], ['pages-100-2lv-link', 'pages-100', true]]) {
   const verUrl = `${ROOT_URL}x34/${name}/`, top = `${verUrl}ai/index.html`;
   const url = (p) => `${ROOT_URL}x34/${from}/ai/${p.slug}.md`;
   const catUrl = (c) => `${verUrl}ai/cat/${c.id}.html`;
@@ -453,7 +454,7 @@ ${body}
   map[top] = { '後': tw };
   out['index.html'] = page('ハコニワ Studio 使い方ガイド', CATEGORIES.map((c) => `<h2><a href="${catUrl(c)}">${esc(c.label)}</a></h2>
 <ul>
-${pages100.filter((p) => p.category === c.id).map((p) => `<li>${esc(p.title)}</li>`).join('\n')}
+${pages100.filter((p) => p.category === c.id).map((p) => (titleLink ? `<li><a href="${catUrl(c)}">${esc(p.title)}</a></li>` : `<li>${esc(p.title)}</li>`)).join('\n')}
 </ul>`).join('\n'), tw);
   for (const c of CATEGORIES) {
     const w = proofWord(`${SALT}-${name}`, `cat/${c.id}.html`, '後');
