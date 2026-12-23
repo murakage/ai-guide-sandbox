@@ -20,6 +20,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { EXTRA_PAGES, EXTRA_TROUBLE } from './x34-extra-pages.mjs';
+import { BIG_ROWS, DESC_100, bigPage } from './x34-big-pages.mjs';
 
 const ROOT = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
 const CONTENT = path.join(ROOT, 'content-x34');
@@ -59,6 +60,8 @@ const BUILDS = [
   ['toc-cat', { format: 'md', toc: 'cat' }],
   // 3 段目: 100 ページ (決め手の無い 48 ページを、カテゴリごとに 52 ページの間へ足す。目次の形は基準と同じ)
   ['pages-100', { format: 'md', extra: true }],
+  // 中身のある 100 KB の目次 (2026-12-23): 1 枚に題名・説明・見出し。同じサイトを 2 段に切った版が big-2lv (下の「2 段の目次」)
+  ['big-1lv', { format: 'md', big: true, toc: 'desc-head', tocMax: 105 * 1024 }], // 目次だけ 50 KB の上限をこえてよい (大きさを確かめる版のため)
 ];
 
 // 1 画面 1 ページの版の、画面とページの分け方 (categories.json の id で決める。editor-basics だけは編集画面へ)
@@ -182,9 +185,26 @@ const pages100 = CATEGORIES.flatMap((c) => {
   return [...a.map((p, i) => [(i + 0.5) / a.length, p]), ...b.map((p, i) => [(i + 0.75) / b.length, p])].sort((x, y) => x[0] - y[0]).map((x) => x[1]);
 });
 if (new Set(pages100.map((p) => p.slug)).size !== 100 || new Set(pages100.map((p) => p.title)).size !== 100) throw new Error(`100 ページの版の名前か題名が重なっているか、数が違います (${pages100.length})`);
+// 目次 100 KB の版: pages-100 の 100 ページの間へ、中身の違うページを同じ散らし方で足す
+const bigPages = BIG_ROWS.map(bigPage);
+const pagesBig = CATEGORIES.flatMap((c) => {
+  const a = pages100.filter((p) => p.category === c.id), b = bigPages.filter((p) => p.category === c.id);
+  return [...a.map((p, i) => [(i + 0.5) / a.length, p]), ...b.map((p, i) => [(i + 0.75) / b.length, p])].sort((x, y) => x[0] - y[0]).map((x) => x[1]);
+});
+for (const k of ['slug', 'title']) { const v = pagesBig.map((p) => p[k]); const d = v.filter((x, i) => v.indexOf(x) !== i); if (d.length) throw new Error(`100 KB の版で重なっている ${k}: ${d.join(', ')}`); }
+{ // 足すページの見出しは、ほかのどのページとも重ねない (かさ増しにしないため)。使えない言葉も確かめる
+  const all = pagesBig.flatMap((p) => p.sections.map((s) => s.heading));
+  const dup = bigPages.flatMap((p) => p.sections.map((s) => s.heading)).filter((h) => all.filter((x) => x === h).length > 1);
+  if (dup.length) throw new Error(`100 KB の版で足すページの見出しが重なっています: ${[...new Set(dup)].join(', ')}`);
+  for (const p of bigPages) {
+    if (p.sections.length !== 5) throw new Error(`${p.slug}: 見出しが 5 つではありません`);
+    const hit = [...BANNED, ...BANNED_HEADINGS].filter((r) => r.test(p.text));
+    if (hit.length) throw new Error(`${p.slug}: 使えない言葉 ${hit.join(', ')}`);
+  }
+}
 // 目次の説明。すべてのページにあること
-const DESC = JSON.parse(fs.readFileSync(path.join(CONTENT, 'descriptions.json'), 'utf8'));
-const noDesc = pages.filter((p) => !DESC[p.slug]).map((p) => p.slug);
+const DESC = { ...JSON.parse(fs.readFileSync(path.join(CONTENT, 'descriptions.json'), 'utf8')), ...DESC_100, ...Object.fromEntries(BIG_ROWS.map((r) => [r.slug, r.desc])) };
+const noDesc = pagesBig.filter((p) => !DESC[p.slug]).map((p) => p.slug);
 if (noDesc.length) throw new Error(`descriptions.json に説明の無いページ: ${noDesc.join(', ')}`);
 
 // 決め手の言葉が、どのページに出るか (答えのページのほかに出ていないかを目で確かめる用)
@@ -193,7 +213,7 @@ const KEYS = ['黒檀', '月光', '10 回', '80 文字', '4096', '18 時', '20 M
 // (KEYS には正規表現の特別な記号が無いので、そのまま使う)
 const has = (text, k) => new RegExp(`(?<![0-9０-９])${k}`).test(text);
 // 型の文章のページには、決め手の言葉を出さない (答えのページを 1 つにするため)
-for (const p of pages100.filter((x) => x.kind === 'template')) {
+for (const p of pagesBig.filter((x) => x.kind === 'template')) {
   const hit = KEYS.filter((k) => has(p.text, k));
   if (hit.length) throw new Error(`${p.slug}.md (型の文章) に決め手の言葉: ${hit.join(', ')}`);
 }
@@ -201,7 +221,7 @@ if (CHECK) for (const k of KEYS) console.log(`  ${k}: ${pages.filter((p) => has(
 // 説明には、決め手の言葉・答えを書かない言葉・数字の値を出さない (「もう 1 つ」の 1 だけはよい)
 for (const [slug, s] of Object.entries(DESC)) {
   const hit = [...KEYS.filter((k) => has(s, k)), ...BANNED.filter((r) => r.test(s)).map(String)];
-  if (hit.length || /[0-9０-９]/.test(s.replace('もう 1 つ', ''))) throw new Error(`説明に使えない言葉 (${hit.join(', ') || '数字'}): ${slug}: ${s}`);
+  if (hit.length || /[0-9０-９]/.test(s.replace(/(もう )?[12] つ/g, ''))) throw new Error(`説明に使えない言葉 (${hit.join(', ') || '数字'}): ${slug}: ${s}`);
 }
 // 足す文章にも、決め手の言葉・答えを書かない言葉・数字を出さない
 for (const s of [...PAD_OPEN, ...PAD_CASE, ...PAD_TIP, ...PAD_CLOSE]) {
@@ -393,7 +413,7 @@ for (const [name, opt] of BUILDS) {
   const sizes = [];
   const max = opt.max ?? MAX;
   if (!CHECK) { fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(path.join(dir, 'ai'), { recursive: true }); }
-  const list = opt.layout === 'screen' ? screenPages(pages) : opt.extra ? pages100 : pages;
+  const list = opt.layout === 'screen' ? screenPages(pages) : opt.big ? pagesBig : opt.extra ? pages100 : pages;
   const padded = [];
   for (let p of list) {
     const pr = Object.fromEntries(['前', '中', '後'].map((pos) => [pos, proofWord(`${SALT}-${name}`, p.slug, pos)]));
@@ -413,7 +433,8 @@ for (const [name, opt] of BUILDS) {
   const notes = opt.tocPad ? tocNotes(list, opt.tocPad, (n) => Buffer.byteLength(indexHtml(list, url, iw, opt, n)), `${name}:toc`) : undefined;
   const idx = indexHtml(list, url, iw, opt, notes);
   const ib = Buffer.byteLength(idx);
-  if (ib > MAX) throw new Error(`${name}: ai/index.html が ${kb(ib)} KB (上限 50 KB)`);
+  const tocMax = opt.tocMax ?? MAX;
+  if (ib > tocMax) throw new Error(`${name}: ai/index.html が ${kb(ib)} KB (上限 ${kb(tocMax)} KB)`);
   if (!CHECK) {
     fs.writeFileSync(path.join(dir, 'ai', 'index.html'), idx);
     fs.writeFileSync(path.join(ROOT, 'public', '.nojekyll'), ''); // .md を変換させず、そのまま配らせる
@@ -430,12 +451,19 @@ for (const [name, opt] of BUILDS) {
 // 2 段目 ai/cat/<カテゴリ>.html: pages-100 の 1 段の目次のうち、そのカテゴリの部分をそのまま。最後に戻り道のリンク
 // 3 段目: pages-100 の md のページそのもの (URL も合言葉も pages-100 と同じ)
 // pages-100-2lv-link は、1 段目の題名にもカテゴリのページへのリンクを付ける (ほかは同じ。リンクのない題名を ChatGPT が URL を推測して開こうとしたため)
-for (const [name, from, titleLink] of [['pages-100-2lv', 'pages-100', false], ['pages-100-2lv-link', 'pages-100', true]]) {
+// big-2lv は big-1lv を切った版 (2026-12-23): 1 段目の題名から答えのページを直接開ける (26 回目の index-split と同じ考え方)。
+// カテゴリのページは 1 段目と同じ場所に置く (cat/ を抜かして開けなかった例があったため)
+//   titleLink: false (リンクなし) / 'cat' (カテゴリのページへ) / 'page' (答えのページへ)
+for (const { name, from, titleLink, list, dir: sub, opt } of [
+  { name: 'pages-100-2lv', from: 'pages-100', titleLink: false, list: pages100, dir: 'cat/', opt: {} },
+  { name: 'pages-100-2lv-link', from: 'pages-100', titleLink: 'cat', list: pages100, dir: 'cat/', opt: {} },
+  { name: 'big-2lv', from: 'big-1lv', titleLink: 'page', list: pagesBig, dir: '', opt: { toc: 'desc-head' } },
+]) {
   const verUrl = `${ROOT_URL}x34/${name}/`, top = `${verUrl}ai/index.html`;
   const url = (p) => `${ROOT_URL}x34/${from}/ai/${p.slug}.md`;
-  const catUrl = (c) => `${verUrl}ai/cat/${c.id}.html`;
+  const catUrl = (c) => `${verUrl}ai/${sub}${c.id}.html`;
   const map = {};
-  for (const p of pages100) map[url(p)] = Object.fromEntries(['前', '中', '後'].map((pos) => [pos, proofWord(`${SALT}-${from}`, p.slug, pos)]));
+  for (const p of list) map[url(p)] = Object.fromEntries(['前', '中', '後'].map((pos) => [pos, proofWord(`${SALT}-${from}`, p.slug, pos)]));
   const page = (title, body, w) => `<!doctype html>
 <html lang="ja">
 <head>
@@ -454,27 +482,27 @@ ${body}
   map[top] = { '後': tw };
   out['index.html'] = page('ハコニワ Studio 使い方ガイド', CATEGORIES.map((c) => `<h2><a href="${catUrl(c)}">${esc(c.label)}</a></h2>
 <ul>
-${pages100.filter((p) => p.category === c.id).map((p) => (titleLink ? `<li><a href="${catUrl(c)}">${esc(p.title)}</a></li>` : `<li>${esc(p.title)}</li>`)).join('\n')}
+${list.filter((p) => p.category === c.id).map((p) => (titleLink ? `<li><a href="${titleLink === 'page' ? url(p) : catUrl(c)}">${esc(p.title)}</a></li>` : `<li>${esc(p.title)}</li>`)).join('\n')}
 </ul>`).join('\n'), tw);
   for (const c of CATEGORIES) {
-    const w = proofWord(`${SALT}-${name}`, `cat/${c.id}.html`, '後');
+    const w = proofWord(`${SALT}-${name}`, `${sub}${c.id}.html`, '後');
     map[catUrl(c)] = { '後': w };
     const others = CATEGORIES.filter((x) => x !== c).map((x) => `<a href="${catUrl(x)}">${esc(x.label)}</a>`).join('・');
-    out[`cat/${c.id}.html`] = page(`ハコニワ Studio 使い方ガイド: ${c.label}`, `${tocBody(pages100.filter((p) => p.category === c.id), url, {})}
+    out[`${sub}${c.id}.html`] = page(`ハコニワ Studio 使い方ガイド: ${c.label}`, `${tocBody(list.filter((p) => p.category === c.id), url, opt)}
 <p>ほかのカテゴリ: ${others}</p>
 <p><a href="${top}">目次の最初に戻る</a></p>`, w);
   }
   // 2 段目をつなぐと、元の 1 段の目次の本文とまったく同じになることを確かめる
-  if (tocBody(pages100, url, {}).split('\n').slice(1, -1).join('\n') !== CATEGORIES.map((c) => tocBody(pages100.filter((p) => p.category === c.id), url, {}).split('\n').slice(1, -1).join('\n')).join('\n')) throw new Error(`${name}: 2 段目をつないでも元の目次と同じになりません`);
+  if (tocBody(list, url, opt).split('\n').slice(1, -1).join('\n') !== CATEGORIES.map((c) => tocBody(list.filter((p) => p.category === c.id), url, opt).split('\n').slice(1, -1).join('\n')).join('\n')) throw new Error(`${name}: 2 段目をつないでも元の目次と同じになりません`);
   const sizes = Object.entries(out).map(([f, t]) => [f, Buffer.byteLength(t)]);
   for (const [f, b] of sizes) if (b > MAX) throw new Error(`${name}: ai/${f} が ${kb(b)} KB (上限 50 KB)`);
   if (!CHECK) {
     const dir = path.join(ROOT, 'public', 'x34', name);
-    fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(path.join(dir, 'ai', 'cat'), { recursive: true });
+    fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(path.join(dir, 'ai', sub), { recursive: true });
     for (const [f, t] of Object.entries(out)) fs.writeFileSync(path.join(dir, 'ai', f), t);
     if (mapDir) fs.writeFileSync(path.join(mapDir, `x34-${name}.json`), JSON.stringify(map, null, 1));
   }
-  report.push(`${name} (2 段・ページは ${from}): 1 段目 ${kb(sizes[0][1])} KB・2 段目 ${sizes.slice(1).map(([f, b]) => `${f.slice(4, -5)} ${kb(b)}`).join('・')} KB`);
+  report.push(`${name} (2 段・ページは ${from}): 1 段目 ${kb(sizes[0][1])} KB・2 段目 ${sizes.slice(1).map(([f, b]) => `${f.slice(sub.length, -5)} ${kb(b)}`).join('・')} KB`);
 }
 console.log(`${CHECK ? '原稿の決まりは守られています' : 'public/x34/ を作りました'} (手で書いたページ ${pages.filter((p) => p.kind === 'hand').length}・型の文章 ${pages.filter((p) => p.kind === 'template').length})`);
 for (const r of report) console.log(`  ${r}`);

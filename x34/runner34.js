@@ -94,6 +94,8 @@ const STAGES = {
   4: [{ id: 'pages-100-2lv', build: 'pages-100-2lv', qs: [...Q3, 'qC', 'qE'], rounds: 3 }, { id: 'pages-100', build: 'pages-100', qs: ['qC', 'qE'], rounds: 3 }],
   // 2 段の目次の直し: 1 段目の題名に、カテゴリのページへのリンクを付ける (2026-12-23)
   5: [{ id: 'pages-100-2lv-link', build: 'pages-100-2lv-link', qs: [...Q3, 'qC', 'qE'], rounds: 3 }],
+  // 中身のある 100 KB の目次 (2026-12-23): 1 枚 (big-1lv) と、同じサイトを 2 段に切った版 (big-2lv。1 段目の題名から答えのページを直接開ける)
+  6: ['big-1lv', 'big-2lv'].map((b) => ({ id: b, build: b, qs: [...Q3, 'qC', 'qE'], rounds: 3 })),
 };
 const CONDS = window.__x34CONDS || STAGES[window.__x34stage || Math.max(...Object.keys(STAGES).map(Number))];
 const roundsOf = (c) => (window.__x34rounds || {})[c.id] ?? c.rounds;
