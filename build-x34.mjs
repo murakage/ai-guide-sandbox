@@ -60,6 +60,16 @@ const BUILDS = [
   ['toc-cat', { format: 'md', toc: 'cat' }],
   // 3 段目: 100 ページ (決め手の無い 48 ページを、カテゴリごとに 52 ページの間へ足す。目次の形は基準と同じ)
   ['pages-100', { format: 'md', extra: true }],
+  // 4 段目 (2026-12-23): 目次の説明を症状に置き換える (比べる相手は toc-desc。長さをほぼそろえてある。content-x34/symptoms.json)
+  ['toc-symptom', { format: 'md', toc: 'desc', desc: 'symptom' }],
+  // 4 段目: ページの最後に関連ページへのリンク (content-x34/related.json。目次は基準と同じ)
+  ['related', { format: 'md', related: true }],
+  // 4 段目: 目次のリンクを相対にする (URL が短くなる分だけ目次は小さくなる)
+  ['rel-link', { format: 'md', rel: true }],
+  // 4 段目: アプリの説明と画面の一覧。目次の冒頭 / 独立したページ (目次の最初に載せる) / 画面の一覧だけを目次の冒頭
+  ['intro-top', { format: 'md', intro: 'top' }],
+  ['intro-page', { format: 'md', introPage: true }],
+  ['intro-screens', { format: 'md', intro: 'screens' }],
   // 中身のある 100 KB の目次 (2026-12-23): 1 枚に題名・説明・見出し。同じサイトを 2 段に切った版が big-2lv (下の「2 段の目次」)
   ['big-1lv', { format: 'md', big: true, toc: 'desc-head', tocMax: 105 * 1024 }], // 目次だけ 50 KB の上限をこえてよい (大きさを確かめる版のため)
 ];
@@ -207,19 +217,28 @@ const DESC = { ...JSON.parse(fs.readFileSync(path.join(CONTENT, 'descriptions.js
 const noDesc = pagesBig.filter((p) => !DESC[p.slug]).map((p) => p.slug);
 if (noDesc.length) throw new Error(`descriptions.json に説明の無いページ: ${noDesc.join(', ')}`);
 
+// 4 段目の原稿: 症状・関連ページ・アプリの説明
+const readJson = (f) => JSON.parse(fs.readFileSync(path.join(CONTENT, f), 'utf8'));
+const SYMPTOM = readJson('symptoms.json'), RELATED = readJson('related.json');
+const ABOUT = parsePage('about', 'start', 'pages-intro');
+for (const p of pages) {
+  if (!SYMPTOM[p.slug]) throw new Error(`symptoms.json に無いページ: ${p.slug}`);
+  if (!RELATED[p.slug]?.length || RELATED[p.slug].some((s) => s === p.slug || !pages.some((q) => q.slug === s))) throw new Error(`related.json のおかしいページ: ${p.slug}`);
+}
+
 // 決め手の言葉が、どのページに出るか (答えのページのほかに出ていないかを目で確かめる用)
 const KEYS = ['黒檀', '月光', '10 回', '80 文字', '4096', '18 時', '20 MB', '30 MB', '5 MB', '5 分', '3 本', 'タップ', '固定ピン', '48 時間', '素材パネル', '拡張機能', 'WebP'];
 // 数字で始まる言葉は、前に別の数字が無いときだけ数える (「15 分」は「5 分」にしない)
 // (KEYS には正規表現の特別な記号が無いので、そのまま使う)
 const has = (text, k) => new RegExp(`(?<![0-9０-９])${k}`).test(text);
 // 型の文章のページには、決め手の言葉を出さない (答えのページを 1 つにするため)
-for (const p of pagesBig.filter((x) => x.kind === 'template')) {
+for (const p of [...pagesBig, ABOUT].filter((x) => x.kind === 'template')) {
   const hit = KEYS.filter((k) => has(p.text, k));
   if (hit.length) throw new Error(`${p.slug}.md (型の文章) に決め手の言葉: ${hit.join(', ')}`);
 }
 if (CHECK) for (const k of KEYS) console.log(`  ${k}: ${pages.filter((p) => has(p.text, k)).map((p) => p.slug).join(', ') || '(なし)'}`);
 // 説明には、決め手の言葉・答えを書かない言葉・数字の値を出さない (「もう 1 つ」の 1 だけはよい)
-for (const [slug, s] of Object.entries(DESC)) {
+for (const [slug, s] of [...Object.entries(DESC), ...Object.entries(SYMPTOM)]) {
   const hit = [...KEYS.filter((k) => has(s, k)), ...BANNED.filter((r) => r.test(s)).map(String)];
   if (hit.length || /[0-9０-９]/.test(s.replace(/(もう )?[12] つ/g, ''))) throw new Error(`説明に使えない言葉 (${hit.join(', ') || '数字'}): ${slug}: ${s}`);
 }
@@ -305,6 +324,7 @@ const md = (p, pr) => [
     `## ${s.heading}`, '',
     ...s.blocks.flatMap((b) => [...(b.type === 'p' ? [b.text] : b.type === 'h' ? [`### ${b.text}`] : b.items.map((t, j) => `${b.type === 'ol' ? `${j + 1}.` : '-'} ${t}`)), '']),
   ]),
+  ...(p.related ? ['## 関連するページ', '', ...p.related.map((x) => `- [${x.title}](${x.url})`), ''] : []),
   proofLine(pr['後']), '',
 ].join('\n');
 const html = (p, pr) => `<!doctype html>
@@ -361,7 +381,7 @@ const tocBody = (list, url, opt, notes = new Map()) => {
   const heads = (p) => nest(p.sections.map((s, i) => { const n = notes.get(`${p.slug}|${i}`); return `<li>${esc(s.heading)}${n ? `: ${esc(n)}` : ''}</li>`; }));
   const link = (p) => `<a href="${url(p)}">${esc(p.title)}</a>`;
   if (opt.toc === 'title') return nest(list.map((p) => `<li>${link(p)}</li>`));
-  if (opt.toc === 'desc') return nest(list.map((p) => `<li>${link(p)}: ${esc(DESC[p.slug])}</li>`));
+  if (opt.toc === 'desc') return nest(list.map((p) => `<li>${link(p)}: ${esc((opt.desc === 'symptom' ? SYMPTOM : DESC)[p.slug])}</li>`));
   if (opt.toc === 'desc-head') return nest(list.map((p) => `<li>${link(p)}: ${esc(DESC[p.slug])}\n${heads(p)}\n</li>`));
   if (opt.toc === 'cat') return CATEGORIES.map((c) => `<h2>${esc(c.label)}</h2>\n${nest(list.filter((p) => p.category === c.id).map((p) => `<li>${link(p)}\n${heads(p)}\n</li>`))}`).join('\n');
   if (opt.layout === 'screen') return nest(list.map((sc) => `<li><a href="${url(sc)}">${esc(sc.title)}</a>
@@ -388,6 +408,12 @@ function tocNotes(list, target, measure, seedText) {
   }
   throw new Error(`${seedText}: 目次を ${target} バイトまで膨らませる文が足りません`);
 }
+// アプリの説明と画面の一覧 (目次の冒頭に置く版)。文は about.md の導入と「使う画面」の節から取る
+const introHtml = (kind) => (kind ? `${kind === 'top' ? ABOUT.lead.map((t) => `<p>${esc(t)}</p>\n`).join('') : ''}<p>使う画面</p>
+<ul>
+${ABOUT.sections.find((s) => s.heading === '使う画面').blocks[0].items.map((t) => `<li>${esc(t)}</li>`).join('\n')}
+</ul>
+` : '');
 const indexHtml = (list, url, proofW, opt, notes) => `<!doctype html>
 <html lang="ja">
 <head>
@@ -396,7 +422,7 @@ const indexHtml = (list, url, proofW, opt, notes) => `<!doctype html>
 </head>
 <body>
 <h1>ハコニワ Studio 使い方ガイド</h1>
-${tocBody(list, url, opt, notes)}
+${introHtml(opt.intro)}${tocBody(list, url, opt, notes)}
 <p>${esc(proofLine(proofW))}</p>
 </body>
 </html>
@@ -413,7 +439,7 @@ for (const [name, opt] of BUILDS) {
   const sizes = [];
   const max = opt.max ?? MAX;
   if (!CHECK) { fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(path.join(dir, 'ai'), { recursive: true }); }
-  const list = opt.layout === 'screen' ? screenPages(pages) : opt.big ? pagesBig : opt.extra ? pages100 : pages;
+  const list = opt.layout === 'screen' ? screenPages(pages) : opt.big ? pagesBig : opt.extra ? pages100 : opt.introPage ? [ABOUT, ...pages] : pages;
   const padded = [];
   for (let p of list) {
     const pr = Object.fromEntries(['前', '中', '後'].map((pos) => [pos, proofWord(`${SALT}-${name}`, p.slug, pos)]));
@@ -422,6 +448,7 @@ for (const [name, opt] of BUILDS) {
       p = padPage(p, opt.pad, (q) => Buffer.byteLength(WRITERS[fmt](q, pr)), `${name}:${p.slug}`);
       padded.push(p.slug);
     }
+    if (opt.related) p = { ...p, related: RELATED[p.slug].map((s) => { const q = pages.find((x) => x.slug === s); return { title: q.title, url: url(q) }; }) };
     const out = WRITERS[fmt](p, pr);
     const b = Buffer.byteLength(out);
     sizes.push([p.slug, b]);
@@ -431,7 +458,7 @@ for (const [name, opt] of BUILDS) {
   const iw = proofWord(`${SALT}-${name}`, 'index.html', '後');
   map[`${verUrl}ai/index.html`] = { '後': iw };
   const notes = opt.tocPad ? tocNotes(list, opt.tocPad, (n) => Buffer.byteLength(indexHtml(list, url, iw, opt, n)), `${name}:toc`) : undefined;
-  const idx = indexHtml(list, url, iw, opt, notes);
+  const idx = indexHtml(list, opt.rel ? (p) => `${p.slug}.${fmt}` : url, iw, opt, notes);
   const ib = Buffer.byteLength(idx);
   const tocMax = opt.tocMax ?? MAX;
   if (ib > tocMax) throw new Error(`${name}: ai/index.html が ${kb(ib)} KB (上限 ${kb(tocMax)} KB)`);

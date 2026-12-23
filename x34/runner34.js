@@ -92,6 +92,8 @@ const STAGES = {
   // 2 段の目次 (2026-12-18 にユーザーが決めた比べ方): 元のサイト pages-100 の 1 段の目次と 2 段の目次。
   // 足す 2 問 (C・E) は、質問の言葉から思いつくカテゴリと答えのカテゴリが違う問題。1 段の版にも聞く (段 3 の 8 問の答えはある)
   4: [{ id: 'pages-100-2lv', build: 'pages-100-2lv', qs: [...Q3, 'qC', 'qE'], rounds: 3 }, { id: 'pages-100', build: 'pages-100', qs: ['qC', 'qE'], rounds: 3 }],
+  // 段 4 の比べ (2026-12-23 にユーザーが、報告の前に進めてよいと決めた)。番号は 7 (4〜6 は 2 段の目次で使った)
+  7: ['toc-symptom', 'related', 'rel-link', 'intro-top', 'intro-page', 'intro-screens'].map((b) => ({ id: b, build: b, qs: Q3, rounds: 2 })),
   // 2 段の目次の直し: 1 段目の題名に、カテゴリのページへのリンクを付ける (2026-12-23)
   5: [{ id: 'pages-100-2lv-link', build: 'pages-100-2lv-link', qs: [...Q3, 'qC', 'qE'], rounds: 3 }],
   // 中身のある 100 KB の目次 (2026-12-23): 1 枚 (big-1lv) と、同じサイトを 2 段に切った版 (big-2lv。1 段目の題名から答えのページを直接開ける)

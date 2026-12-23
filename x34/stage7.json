@@ -1,0 +1,101 @@
+{
+ "name": "段 4 症状・関連リンク・相対リンク・アプリの説明",
+ "conds": [
+  {
+   "id": "toc-symptom",
+   "build": "toc-symptom",
+   "label": "目次: 題名と症状",
+   "qs": [
+    "q1",
+    "q2",
+    "q3",
+    "q4",
+    "q5",
+    "q10",
+    "qD",
+    "qB"
+   ],
+   "rounds": 3
+  },
+  {
+   "id": "related",
+   "build": "related",
+   "label": "関連ページへのリンク",
+   "qs": [
+    "q1",
+    "q2",
+    "q3",
+    "q4",
+    "q5",
+    "q10",
+    "qD",
+    "qB"
+   ],
+   "rounds": 3
+  },
+  {
+   "id": "rel-link",
+   "build": "rel-link",
+   "label": "目次のリンクを相対に",
+   "qs": [
+    "q1",
+    "q2",
+    "q3",
+    "q4",
+    "q5",
+    "q10",
+    "qD",
+    "qB"
+   ],
+   "rounds": 3
+  },
+  {
+   "id": "intro-top",
+   "build": "intro-top",
+   "label": "アプリの説明と画面の一覧を目次の冒頭に",
+   "qs": [
+    "q1",
+    "q2",
+    "q3",
+    "q4",
+    "q5",
+    "q10",
+    "qD",
+    "qB"
+   ],
+   "rounds": 3
+  },
+  {
+   "id": "intro-page",
+   "build": "intro-page",
+   "label": "アプリの説明と画面の一覧を独立したページに",
+   "qs": [
+    "q1",
+    "q2",
+    "q3",
+    "q4",
+    "q5",
+    "q10",
+    "qD",
+    "qB"
+   ],
+   "rounds": 3
+  },
+  {
+   "id": "intro-screens",
+   "build": "intro-screens",
+   "label": "画面の一覧だけを目次の冒頭に",
+   "qs": [
+    "q1",
+    "q2",
+    "q3",
+    "q4",
+    "q5",
+    "q10",
+    "qD",
+    "qB"
+   ],
+   "rounds": 3
+  }
+ ]
+}

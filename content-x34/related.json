@@ -1,0 +1,19 @@
+{
+  "usage-environment": ["editor-not-showing", "slow"], "sign-up": ["login", "plans"], "login": ["cannot-login", "sign-up"],
+  "plans": ["payment-fails", "create-room", "public-path"], "profile": ["room-intro", "sign-up"], "editor-basics": ["create-room", "hang-photos", "cannot-save"],
+  "create-room": ["room-shapes", "templates", "cannot-create"], "room-shapes": ["create-room", "ceiling"], "templates": ["create-room", "room-theme"],
+  "rename-room": ["room-intro", "sort-search"], "duplicate-room": ["create-room", "templates", "cannot-create"], "sort-search": ["rename-room", "delete-room"],
+  "co-editing": ["visibility", "plans"], "delete-room": ["trash", "unpublish"], "trash": ["delete-room", "missing-materials"],
+  "upload-photos": ["hang-photos", "upload-stops", "organize-materials"], "upload-videos": ["place-videos", "upload-stops"],
+  "organize-materials": ["missing-materials", "upload-photos"], "hang-photos": ["upload-photos", "frames", "caption"], "place-videos": ["video-playback", "upload-videos"],
+  "replace-media": ["hang-photos", "place-videos"], "video-playback": ["place-videos", "upload-videos"], "room-theme": ["wallpaper", "floor", "lighting"],
+  "wallpaper": ["floor", "room-theme"], "floor": ["wallpaper", "lighting"], "ceiling": ["room-shapes", "lighting"], "lighting": ["floor", "room-theme"],
+  "frames": ["hang-photos", "caption"], "caption": ["signboard", "hang-photos"], "cases": ["signboard", "frames"], "entrance": ["room-shapes", "signboard"],
+  "signboard": ["caption", "entrance"], "visibility": ["publish-room", "share-link"], "publish-room": ["visibility", "share-link", "edit-published"],
+  "room-intro": ["publish-room", "rename-room"], "public-path": ["share-link", "plans"], "share-link": ["link-not-open", "public-path", "qr-code"],
+  "embed": ["publish-room", "share-link"], "qr-code": ["share-link", "public-path"], "edit-published": ["publish-room", "cannot-save"],
+  "visitor-count": ["publish-room", "share-link"], "unpublish": ["visibility", "delete-room"], "editor-not-showing": ["usage-environment", "slow"],
+  "cannot-login": ["login", "sign-up"], "cannot-save": ["editor-basics", "slow"], "upload-stops": ["upload-photos", "upload-videos"],
+  "cannot-create": ["create-room", "plans", "delete-room"], "missing-materials": ["organize-materials", "trash"], "layout-broken": ["hang-photos", "slow"],
+  "slow": ["usage-environment", "upload-photos"], "link-not-open": ["share-link", "visibility"], "payment-fails": ["plans", "cannot-login"]
+}
