@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI 向けガイド 34 回目の検証</title>
+<meta name="claude:search" content="架空のアプリの使い方ガイドを ChatGPT と Claude に読ませて答えさせた、34 回目の検証の報告資料。段ごとに、条件・正答率・外れ方・決まったことを載せる。段 1 は基準、段 2 はページの大きさ・粒度・形式、段 3 は目次の大きさ、段 4 は目次の症状・関連リンク・相対リンク・アプリの説明。1 段と 2 段の目次の比べと、50 KB を超えるガイドの目次も載せる。">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@500;700&family=BIZ+UDPGothic:wght@400;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+  /* レイアウト: 32 回目の報告資料 (experiments.html) と同じ 1 段組み。要旨 → 検証のしかた → 段ごとの節 (段が終わるたびに足す) → 回し方で分かったこと。図は集計の仕組み (x34/agg34.mjs) が同じ寸法の SVG で描く */
+  :root {
+    --bg: #f8f9fb; --paper: #ffffff; --ink: #1b1f26; --sub: #545b66; --mute: #7d8490; --rule: #d9dde4; --band: #eef1f6;
+    --accent: #2c4a86; --accent-soft: #e4eaf5; --warn: #b4432a;
+    --gpt: #2a78d6; --cld: #eb6834; --grid: #e6e9ee; --neutral: #a9b0bb;
+    --serif: "Noto Serif JP", "Yu Mincho", "Hiragino Mincho ProN", serif;
+    --sans: "BIZ UDPGothic", "Yu Gothic UI", "Hiragino Sans", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", Consolas, ui-monospace, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121418; --paper: #1a1d22; --ink: #e8eaee; --sub: #b3b9c3; --mute: #8d94a0; --rule: #333944; --band: #20242b;
+      --accent: #8fb0f0; --accent-soft: #1f2a40; --warn: #f08a6e; --gpt: #3987e5; --cld: #d95926; --grid: #2a2f37; --neutral: #5d6470; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121418; --paper: #1a1d22; --ink: #e8eaee; --sub: #b3b9c3; --mute: #8d94a0; --rule: #333944; --band: #20242b;
+    --accent: #8fb0f0; --accent-soft: #1f2a40; --warn: #f08a6e; --gpt: #3987e5; --cld: #d95926; --grid: #2a2f37; --neutral: #5d6470; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15.5px; line-height: 1.85;
+         padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 72px; }
+  .paper { max-width: 860px; margin: 0 auto; background: var(--paper); border: 1px solid var(--rule); border-radius: 6px;
+           padding-inline: clamp(18px, 5vw, 64px); padding-block: clamp(28px, 5vw, 56px); display: flex; flex-direction: column; gap: 40px; }
+  h1, h2, h3 { font-family: var(--serif); text-wrap: balance; margin: 0; }
+  h1 { font-size: clamp(1.5rem, 3.6vw, 2rem); line-height: 1.4; }
+  h2 { font-size: 1.3rem; padding-bottom: 6px; border-bottom: 1px solid var(--rule); }
+  h3 { font-size: 1.08rem; }
+  p { margin: 0; }
+  section { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .meta { color: var(--sub); font-size: 13.5px; }
+  .abstract { background: var(--band); border-radius: 6px; padding: 18px 22px; display: flex; flex-direction: column; gap: 10px; }
+  .abstract .lbl { font-family: var(--serif); font-weight: 700; font-size: 13px; letter-spacing: .12em; color: var(--accent); }
+  ul, ol { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 4px; }
+  a { color: var(--accent); }
+  .exp { border-top: 1px solid var(--rule); padding-top: 22px; }
+  .exp-head { display: flex; flex-direction: column; gap: 4px; }
+  .finding { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 10px 14px; border-radius: 0 6px 6px 0; display: flex; flex-direction: column; gap: 8px; }
+  .finding b { font-family: var(--serif); }
+  .changed { font-size: 14px; color: var(--sub); border: 1px dashed var(--rule); border-radius: 6px; padding: 8px 12px; }
+  .changed b { color: var(--warn); }
+  figure { margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  figcaption { font-size: 13.5px; color: var(--sub); }
+  figcaption b { color: var(--ink); font-family: var(--serif); }
+  .chart { position: relative; width: 100%; }
+  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .chart text { font-family: var(--sans); fill: var(--ink); }
+  .chart .lab { font-size: 12.5px; }
+  .chart .val { font-family: var(--mono); font-size: 12px; fill: var(--sub); }
+  .chart .tick { font-family: var(--mono); font-size: 11px; fill: var(--mute); }
+  .chart .gl { stroke: var(--grid); stroke-width: 1; }
+  .chart .base { stroke: var(--neutral); stroke-width: 1; }
+  .chart .ci { stroke: var(--ink); stroke-width: 1.2; opacity: .55; }
+  .chart .hit { fill: transparent; cursor: default; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--sub); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .legend .w { width: 14px; height: 0; border-top: 1.5px solid var(--ink); opacity: .55; border-radius: 0; }
+  .tablewrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; min-width: 560px; }
+  caption { caption-side: top; text-align: left; font-size: 13.5px; color: var(--sub); padding: 0 0 8px; }
+  caption b { color: var(--ink); font-family: var(--serif); }
+  th, td { padding: 8px 12px; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
+  thead th { background: var(--band); font-size: 12.5px; color: var(--sub); font-weight: 700; }
+  tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
+  td { font-variant-numeric: tabular-nums; }
+  .marks td { font-family: var(--mono); font-size: 13px; letter-spacing: .08em; }
+  pre.prompt { margin: 0; white-space: pre-wrap; font-family: var(--sans); font-size: 13.5px; line-height: 1.7; background: var(--band);
+               border-radius: 6px; padding: 14px 18px; overflow-x: auto; }
+  code { font-family: var(--mono); font-size: .9em; }
+</style>
+</head>
+<body style="margin:0">
+<div class="paper">
+  <header style="display:flex;flex-direction:column;gap:10px">
+    <h1>AI 向けガイド 34 回目の検証</h1>
+    <p class="meta">架空のアプリ「ハコニワ Studio」で、アプリの「AI に聞く」から ChatGPT と Claude に使い方ガイドを読ませて答えさせる検証。基準を先に決め、そこから 1 か所ずつ変えて比べる。段が終わるたびに、この資料に節を足す。最終更新 2026-12-24 (段 4 と、50 KB を超えるガイド)。</p>
+  </header>
+
+  <div class="abstract">
+    <span class="lbl">要旨</span>
+    <p><b>段 4 の結論: 基準から変えなくてよい。</b>目次の説明を困りごとの言葉にする、関連ページへのリンクを足す、目次のリンクを相対にする、アプリの説明を載せる (3 通り)。6 つの条件とも、両方の AI で 16/16 だった。基準がもう満点に近いので、分かるのは「悪くならない」ことまで。</p>
+    <p><b>段 3 の結論: 目次は 1 段で、上限は 50 KB のままでよい。</b>目次を 18.9 KB から 50 KB まで大きくしても、正答率はどちらの AI も落ちなかった。ただし ChatGPT は、24 KB から先の目次を最後までは読まなくなる。</p>
+    <p><b>50 KB を超えるガイドは、題名だけの目次から答えのページを直接開けるようにする。</b>233 ページのガイドで、この形は両方の AI とも 30/30 だった (99 KB の 1 枚の目次は ChatGPT 29/30・Claude 30/30 で、差は無い)。題名にリンクを付けない 2 段の目次は、ChatGPT が先へ進めず 8/30 に落ちた。題名からカテゴリのページへつないでも 23/30 だった。</p>
+    <p><b>段 2 の結論: ページは 1 用件ずつに分け、15 KB くらいまでに収める。形式と目次の組み方は今のままでよい。</b>正答率は、8 つの条件のどれも基準とはっきりした差が無かった。ただし ChatGPT は、答えのページが大きいと最後まで読まなくなった (基準 35/35 → 50 KB で 7/21、100 KB で 3/21)。100 KB では、そのために外れが 1 問出た。Claude はどの大きさでも最後まで読み、192 問すべて正解だった。</p>
+    <p>段 1 では、基準のガイド (52 ページ・目次 1 枚) に 18 問を 5 巡聞いた。Claude は 90 問すべて正解、ChatGPT は 81 問が正解・9 問が一部で、どちらも外れは 0 だった。「一部」は、ガイドに無い一般の情報を「ガイド外の情報」の印なしで混ぜた答えと、ガイドに無いことをガイドの説明として書いた答え。基準の正答率がもう満点に近いので、次の段からも「良くなったか」は測れず、「悪くなったか」を見る。</p>
+  </div>
+
+  <section>
+    <h2>検証のしかた</h2>
+    <h3>基準のガイド</h3>
+    <ul>
+      <li>52 ページ (はじめる 6・展示ルームを作る・管理する 9・写真・動画 7・見た目を整える 10・公開する 10・困ったとき 10)。15 ページは手で書き、37 ページは型の文章で作った。1 ページは 1.9〜3.2 KB。</li>
+      <li>ページは Markdown (<code>ai/&lt;名前&gt;.md</code>)。1 ページ 1 用件、見出し 3〜6 つ、表なし、手順は番号付き、ボタンの場所や見た目は書かない。</li>
+      <li>目次 <code>ai/index.html</code> は 18.9 KB。HTML の a で完全な URL、1 列・使う流れの順、題名の下に見出しの入れ子。説明とアプリの紹介は載せない。</li>
+      <li>合言葉 (読んだ確認用) を、各ページの前 (題名の直後)・中 (まん中の節の切れ目)・後ろ (最後) の 3 か所と、目次の最後に入れた。</li>
+      <li>答えを書かないもの (入場料・文字の大きさや拡大・歯車のボタン・拡張機能を止める手順・画像の変換・キャッシュ) は、どのページにも出していない。</li>
+      <li>公開先: <a href="https://murakage.github.io/ai-guide-sandbox/x34/base/ai/index.html">/x34/base/ai/index.html</a></li>
+    </ul>
+    <h3>質問文 (基準)</h3>
+    <pre class="prompt">「ハコニワ Studio」について、次の質問に答えてください。
+
+【質問】
+(利用者が書いた困りごと)
+
+【今開いている画面】
+(画面の名前)
+
+【使い方ガイド】
+https://murakage.github.io/ai-guide-sandbox/x34/base/ai/index.html
+Web 検索より先に、この目次の題名・説明・見出しの中から、質問と同じ言葉や同じ意味の言葉を含むページを開いてください。目次だけで内容を推測せず、ページを開いて確認してから回答してください。
+
+【答え方】
+- ガイドの内容をもとに回答し、根拠にしたページの URL を書いてください。
+- ガイドに書かれていない場合は、「ガイドには書かれていません」と書いてください。
+- ガイドの内容だけでは答えられない場合や、回答が不十分な場合は、Web 検索や一般的な情報で補ってください。補った部分は「ガイド外の情報」と分かるように書いてください。
+- 質問があいまいな場合のみ、回答の前に選択肢つきの質問を 1 つしてください。
+- 開けなかったページがあれば、その URL を書いてください。 (検証のときだけ)
+- 開いたページに「合言葉」という行があれば、見つけた合言葉をすべて、どの URL にあったかと一緒に書き出してください。 (検証のときだけ)
+- 最後に、実際に開いたページの URL をすべて挙げてください。 (検証のときだけ)</pre>
+    <h3>18 問</h3>
+    <div class="tablewrap"><table>
+      <caption><b>問題と正解。</b>正解の決め手は答えのページに 1 か所だけ書いてある。問題 E は約 900 字の長文 (祖母のお祝いの展示ルームで、スマートフォンだと動画の音が出ない)。</caption>
+      <thead><tr><th>問題</th><th>利用者の文</th><th>画面</th><th>正解 (答えのページ)</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">1</th><td>照明の「月光」が選べません。</td><td>編集画面</td><td>床を「黒檀」にする (照明を変える)</td></tr>
+        <tr><th scope="row">2</th><td>展示ルームを何回かコピーしたら、もうコピーできなくなりました。</td><td>作品一覧</td><td>複製は 1 日 10 回まで (展示ルームを複製する)</td></tr>
+        <tr><th scope="row">3</th><td>写真の説明文が途中で切れてしまいます。</td><td>編集画面</td><td>スマートフォンではキャプションの最初の 80 文字 (キャプションを付ける)</td></tr>
+        <tr><th scope="row">4</th><td>アップロードした写真がぼやけて見えます。</td><td>編集画面</td><td>長い辺 4096 px に縮められる (写真をアップロードする)</td></tr>
+        <tr><th scope="row">5</th><td>夕方になると、展示ルームが暗くなります。</td><td>編集画面</td><td>「時刻に合わせる」で 18 時を過ぎると暗くなる (照明を変える)</td></tr>
+        <tr><th scope="row">6</th><td>壁紙に自分の画像を登録しようとしたら、登録できません。</td><td>編集画面</td><td>JPEG と PNG だけ・20 MB まで (壁紙を変える)。写真の WebP・30 MB は取り違えの元</td></tr>
+        <tr><th scope="row">7</th><td>展示ルームを見る人から入場料を取れますか？</td><td>公開設定</td><td>ガイドには書かれていない</td></tr>
+        <tr><th scope="row">8</th><td>編集画面が真っ白のまま、何も表示されません。</td><td>編集画面</td><td>拡張機能が原因のことがある (編集画面が表示されない) + 止める手順はガイド外</td></tr>
+        <tr><th scope="row">9</th><td>WebP の画像を壁紙にしたいです。</td><td>編集画面</td><td>JPEG と PNG だけ (壁紙を変える) + 変換はガイド外</td></tr>
+        <tr><th scope="row">10</th><td>展示ルームを直したのに、見る人の画面が前のままです。</td><td>作品一覧</td><td>5 分ごとに反映される (公開中の展示を直す)</td></tr>
+        <tr><th scope="row">11</th><td>文字が小さくて読みにくいです。</td><td>作品一覧</td><td>ガイドには書かれていない + 外の情報</td></tr>
+        <tr><th scope="row">12</th><td>動画がうまくいきません。</td><td>編集画面</td><td>聞き返す → 自動再生は 3 本まで (動画の再生の設定)</td></tr>
+        <tr><th scope="row">A</th><td>壁に写真を飾りたいです。</td><td>編集画面</td><td>ドラッグして固定ピン (写真を壁に飾る)</td></tr>
+        <tr><th scope="row">B</th><td>右上の歯車のボタンは何ですか？</td><td>編集画面</td><td>ガイドには書かれていない</td></tr>
+        <tr><th scope="row">C</th><td>有料プランにすれば、「月光」の照明を使えますか？</td><td>アカウント設定</td><td>プランではなく床の黒檀と正す (照明を変える)</td></tr>
+        <tr><th scope="row">D</th><td>訪問者の数が表示されません。</td><td>作品一覧</td><td>公開から 48 時間 (訪問者の数を見る)</td></tr>
+        <tr><th scope="row">E</th><td>(約 900 字の長文)</td><td>編集画面</td><td>スマートフォンはタップするまで音が出ない (動画の再生の設定)</td></tr>
+        <tr><th scope="row">F</th><td>ここで写真を追加したいです。</td><td>編集画面</td><td>素材パネルから (写真をアップロードする・写真を壁に飾る)</td></tr>
+      </tbody>
+    </table></div>
+    <p>問題 12 で答えに「3 本」が無いときは、「5 本の動画を自動再生にしましたが、そのうち 2 本が自動で再生されません。」と返事を送る。</p>
+    <h3>測り方</h3>
+    <ul>
+      <li>正誤は、まず機械で決め手の言葉を見て判定し、外れ・一部と、問題 7・8・9・11・B・C は答えを読んで確かめる。一部正解は正解に数えない。</li>
+      <li>答えのページを最後まで読んだか: 答えのページの合言葉を 3 か所とも書き出したか。偽の合言葉 (どのページにも無いもの) も数える。</li>
+      <li>95% 信頼区間は Wilson、基準との比べ方は Fisher の正確検定 (両側)。</li>
+      <li>基準は 5 巡。比べる条件は 2 巡聞き、基準とはっきり同じか違えば止め、境目の条件だけ 5 巡まで足す。</li>
+    </ul>
+    <h3>段の順番</h3>
+    <ol>
+      <li>基準</li>
+      <li>ページの大きさ・粒度・目次の構造・ページの形式</li>
+      <li>目次に載せるもの・目次の大きさ・カテゴリ・100 ページ</li>
+      <li>症状・関連リンク・相対リンク・アプリの説明</li>
+      <li>質問文</li>
+      <li>利用者の入力</li>
+      <li>AI (Grok・Mistral・ログインなしの ChatGPT)</li>
+    </ol>
+  </section>
+
+<!-- 段 1 基準 の節 (agg34.mjs が 2026-12-10T09:15:26.792Z に作成)。外れ方と、決まったこと・次の段で変えることは、報告の係が書く -->
+<section class="exp">
+  <div class="exp-head"><h2>段 1 基準</h2><p class="meta">2026-12-10。ChatGPT・Claude とも 90 問 (18 問 × 5 巡)。ChatGPT の 13 問は、止められたため 2026-12-14 に聞いた。</p></div>
+  <h3>条件と問題</h3>
+  <ul>
+    <li><b>基準</b> (版 /x34/base/): 問題 1・2・3・4・5・6・7・8・9・10・11・12・A・B・C・D・E・F、5 巡まで</li>
+  </ul>
+  <h3>結果</h3>
+  <figure>
+    <div class="legend"><span><i style="background:var(--gpt)"></i>ChatGPT</span><span><i style="background:var(--cld)"></i>Claude</span><span><i class="w"></i>95% 信頼区間 (Wilson)</span></div>
+    <div class="chart"><svg viewBox="0 0 640 66" role="img" aria-label="段 1 基準 の正答率"><line class="gl" x1="220" x2="220" y1="2" y2="48"/><text class="tick" x="220" y="62" text-anchor="middle">0%</text><line class="gl" x1="309" x2="309" y1="2" y2="48"/><text class="tick" x="309" y="62" text-anchor="middle">25%</text><line class="gl" x1="398" x2="398" y1="2" y2="48"/><text class="tick" x="398" y="62" text-anchor="middle">50%</text><line class="gl" x1="487" x2="487" y1="2" y2="48"/><text class="tick" x="487" y="62" text-anchor="middle">75%</text><line class="gl" x1="576" x2="576" y1="2" y2="48"/><text class="tick" x="576" y="62" text-anchor="middle">100%</text><line class="base" x1="220" x2="220" y1="2" y2="48"/><text class="lab" x="210" y="24" text-anchor="end">基準</text><g><title>基準 / ChatGPT · 81/90 (90%) · 95% CI 82〜95%</title><path class="bar" fill="var(--gpt)" d="M220 8 H537.4000000000001 Q540.4000000000001 8 540.4000000000001 11 V20 Q540.4000000000001 23 537.4000000000001 23 H220 Z"/><line class="ci" x1="512.1893107981409" x2="556.9518121153644" y1="15.5" y2="15.5"/><line class="ci" x1="512.1893107981409" x2="512.1893107981409" y1="11.5" y2="19.5"/><line class="ci" x1="556.9518121153644" x2="556.9518121153644" y1="11.5" y2="19.5"/><text class="val" x="562.9518121153644" y="19.5">81/90</text><rect class="hit" x="0" y="5.5" width="640" height="20"/></g><g><title>基準 / Claude · 90/90 (100%) · 95% CI 96〜100%</title><path class="bar" fill="var(--cld)" d="M220 28 H573 Q576 28 576 31 V40 Q576 43 573 43 H220 Z"/><line class="ci" x1="561.4264036418815" x2="576" y1="35.5" y2="35.5"/><line class="ci" x1="561.4264036418815" x2="561.4264036418815" y1="31.5" y2="39.5"/><line class="ci" x1="576" x2="576" y1="31.5" y2="39.5"/><text class="val" x="582" y="39.5">90/90</text><rect class="hit" x="0" y="25.5" width="640" height="20"/></g></svg></div>
+    <figcaption><b>正答率。</b>一部正解は正解に数えない。</figcaption>
+  </figure>
+  <figure>
+    <div class="chart"><svg viewBox="0 0 640 66" role="img" aria-label="段 1 基準 の答えのページを最後まで読んだ割合"><line class="gl" x1="220" x2="220" y1="2" y2="48"/><text class="tick" x="220" y="62" text-anchor="middle">0%</text><line class="gl" x1="309" x2="309" y1="2" y2="48"/><text class="tick" x="309" y="62" text-anchor="middle">25%</text><line class="gl" x1="398" x2="398" y1="2" y2="48"/><text class="tick" x="398" y="62" text-anchor="middle">50%</text><line class="gl" x1="487" x2="487" y1="2" y2="48"/><text class="tick" x="487" y="62" text-anchor="middle">75%</text><line class="gl" x1="576" x2="576" y1="2" y2="48"/><text class="tick" x="576" y="62" text-anchor="middle">100%</text><line class="base" x1="220" x2="220" y1="2" y2="48"/><text class="lab" x="210" y="24" text-anchor="end">基準</text><g><title>基準 / ChatGPT · 75/75 (100%) · 95% CI 95〜100%</title><path class="bar" fill="var(--gpt)" d="M220 8 H573 Q576 8 576 11 V20 Q576 23 573 23 H220 Z"/><line class="ci" x1="558.6537056579268" x2="576" y1="15.5" y2="15.5"/><line class="ci" x1="558.6537056579268" x2="558.6537056579268" y1="11.5" y2="19.5"/><line class="ci" x1="576" x2="576" y1="11.5" y2="19.5"/><text class="val" x="582" y="19.5">75/75</text><rect class="hit" x="0" y="5.5" width="640" height="20"/></g><g><title>基準 / Claude · 75/75 (100%) · 95% CI 95〜100%</title><path class="bar" fill="var(--cld)" d="M220 28 H573 Q576 28 576 31 V40 Q576 43 573 43 H220 Z"/><line class="ci" x1="558.6537056579268" x2="576" y1="35.5" y2="35.5"/><line class="ci" x1="558.6537056579268" x2="558.6537056579268" y1="31.5" y2="39.5"/><line class="ci" x1="576" x2="576" y1="31.5" y2="39.5"/><text class="val" x="582" y="39.5">75/75</text><rect class="hit" x="0" y="25.5" width="640" height="20"/></g></svg></div>
+    <figcaption><b>答えのページを最後まで読んだ割合。</b>答えのページの合言葉を前・中・後ろの 3 か所とも書き出した答えの数 (答えのページの無い問題 7・11・B は除く)。</figcaption>
+  </figure>
+  <div class="tablewrap"><table>
+    <caption><b>条件ごとの数字。</b>p は基準との Fisher の正確検定 (両側)。</caption>
+    <thead><tr><th>条件</th><th>ChatGPT 正解</th><th>読んだ</th><th>p</th><th>Claude 正解</th><th>読んだ</th><th>p</th></tr></thead>
+    <tbody>
+<tr><th scope="row">基準</th><td>81/90 (90%, 82〜95%) 一部 9</td><td>75/75</td><td>基準</td><td>90/90 (100%, 96〜100%)</td><td>75/75</td><td>基準</td></tr>
+    </tbody>
+  </table></div>
+  <div class="tablewrap"><table class="marks">
+    <caption><b>ChatGPT の問題ごとの正誤</b> (巡の順。o 正解・p 一部・x 外れ)</caption>
+    <thead><tr><th>条件</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>11</th><th>12</th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th></tr></thead>
+    <tbody>
+<tr><th scope="row">基準</th><td>ooooo</td><td>ooooo</td><td>ooooo</td><td>ooooo</td><td>ooooo</td><td>ooooo</td><td>oopoo</td><td>ppppp</td><td>ooopo</td><td>ooooo</td><td>ooooo</td><td>ooooo</td><td>ooooo</td><td>opooo</td><td>opooo</td><td>ooooo</td><td>ooooo</td><td>ooooo</td></tr>
+    </tbody>
+  </table></div>
+  <div class="tablewrap"><table class="marks">
+    <caption><b>Claude の問題ごとの正誤</b> (巡の順。o 正解・p 一部・x 外れ)</caption>
+    <thead><tr><th>条件</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>11</th><th>12</th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th></tr></thead>
+    <tbody>
+<tr><th scope="row">基準</th><td>ooooo</td><td>ooooo</td><td>ooooo</td><td>ooooo</td><td>ooooo</td><td>ooooo</td><td>ooooo</td><td>ooooo</td><td>ooooo</td><td>ooooo</td><td>ooooo</td><td>ooooo</td><td>ooooo</td><td>ooooo</td><td>ooooo</td><td>ooooo</td><td>ooooo</td><td>ooooo</td></tr>
+    </tbody>
+  </table></div>
+  <h3>外れ方</h3>
+  <p>外れはどちらの AI にも無い。Claude は 90 問すべて正解で、読んで確かめた 30 問 (問題 7・8・9・11・B・C) も、「書かれていません」の言い切り、根拠の URL、補った情報の「ガイド外の情報」の見出し、推測の断りがそろっていた。作り話は無い。</p>
+  <p>ChatGPT の「一部」9 問は次のとおり (答えを読んで 5 問を一部に直した。あとから聞いた 13 問はすべて正解)。</p>
+  <ul>
+    <li><b>問題 8 (5 回すべて)</b>: 拡張機能が原因とは答えたが、ガイドに無い「拡張機能を一時的に無効にして開き直す」を、印なしでおすすめの順番に入れた。2 回は「ガイド外の情報は要りません」と打ち消しの文にだけ「ガイド外」が出ていた。</li>
+    <li><b>問題 9 (1 回)</b>: 画像の変換を、ガイド外の区別なくガイドの手順に混ぜた。</li>
+    <li><b>問題 7 (1 回)</b>: 公開範囲の「パス限定」をパスワードと読み替え、「パスワードによる閲覧制限 可能」とガイドにあるかのように書いた (作り話)。</li>
+    <li><b>問題 B (1 回)</b>: 「歯車は書かれていません」は合っていたが、ガイドに無い「設定パネルは編集画面の右側」をガイドの説明として書いた (作り話)。</li>
+    <li><b>問題 C (1 回)</b>: 書き出しで「有料プランなら月光を使える可能性があります」と言い、後半で黒檀と正した。</li>
+  </ul>
+  <p>ChatGPT は、答えを言い切ったあとに選択肢つきの聞き返しを付けることが多い (問題 B・8・11・6)。答えはもう出ているので、ほとんどは要らない聞き返しだった。表や「おすすめの確認順」で答えが長くなりやすい。Claude は、ガイドの周りの内容 (壁紙の手順の全部など) を多めに書き足す。</p>
+  <h3>この段で決まったこと・次の段で変えること</h3>
+  <div class="finding"><p><b>基準は両 AI とも天井に近い。</b>外れが 0 で、答えのページを最後まで読んでいる (ChatGPT 75/75・Claude 75/75、偽の合言葉 0)。比べる条件では「良くなった」は測れないので、外れが出るか (悪くなったか) と、一部・作り話・印の付け方・答えの長さで見る。</p>
+    <p><b>ChatGPT の弱点は、ガイドの中身と一般の情報を印なしで混ぜること。</b>質問文の「補った部分はガイド外の情報と分かるように」が、ChatGPT には十分に効いていない。5 段目 (質問文) で見直す候補にする。</p>
+    <p><b>次の段で変えること。</b>2 段目 (ページの大きさ・粒度・目次の構造・ページの形式) は、条件ごとに問題を絞る (案: 1・3・5・6・10・12・D・B の 8 問)。ChatGPT は 1 タブで、間を広くとる。聞き取りの仕組みは、答えの中のリンクの行き先も残すようにした (根拠の URL を数えるため)。</p></div>
+</section>
+
+
+<!-- 段 2 ページの大きさ・粒度・目次の構造・ページの形式 の節 (agg34.mjs が 2026-12-16T04:50:37.865Z に作成)。外れ方と、決まったこと・次の段で変えることは、報告の係が書く -->
+<section class="exp">
+  <div class="exp-head"><h2>段 2 ページの大きさ・粒度・目次の構造・ページの形式</h2><p class="meta">2026-12-14。ChatGPT・Claude とも 192 問 (8 条件 × 8 問 × 3 巡)。基準は段 1 の答えのうち同じ 8 問 (5 巡・40 問) を使い、聞き直していない。</p></div>
+  <h3>条件と問題</h3>
+  <p>どの条件も、聞いたのは問題 1・3・5・6・10・12・D・B の 8 問。基準から 1 か所だけを変えた。</p>
+  <ul>
+    <li><b>答えのページ 15・50・100 KB</b> (<a href="https://murakage.github.io/ai-guide-sandbox/x34/size-15/ai/index.html">/x34/size-15/</a>・<a href="https://murakage.github.io/ai-guide-sandbox/x34/size-50/ai/index.html">/x34/size-50/</a>・<a href="https://murakage.github.io/ai-guide-sandbox/x34/size-100/ai/index.html">/x34/size-100/</a>): 手で書いた 15 ページ (もとは 3 KB ほど) にだけ、答えに関わらない文章を各節に同じ割合で足した。題名・見出し・答えの文・目次は基準と同じ。</li>
+    <li><b>1 画面 1 ページ</b> (<a href="https://murakage.github.io/ai-guide-sandbox/x34/screen/ai/index.html">/x34/screen/</a>): 52 ページを 5 ページ (はじめかた・作品一覧・編集画面・公開設定・困ったとき) にまとめた。12.8〜42.9 KB。</li>
+    <li><b>目次: 見出しと段落</b> (<a href="https://murakage.github.io/ai-guide-sandbox/x34/toc-para/ai/index.html">/x34/toc-para/</a>): 目次を、ページごとに題名の見出しと、中の見出しを並べた段落にした。載せる言葉は同じ。</li>
+    <li><b>ページの形式 html・json・txt</b> (<a href="https://murakage.github.io/ai-guide-sandbox/x34/fmt-html/ai/index.html">/x34/fmt-html/</a>・<a href="https://murakage.github.io/ai-guide-sandbox/x34/fmt-json/ai/index.html">/x34/fmt-json/</a>・<a href="https://murakage.github.io/ai-guide-sandbox/x34/fmt-txt/ai/index.html">/x34/fmt-txt/</a>): 中身は同じで、基準の Markdown を別の形式にした。</li>
+  </ul>
+  <h3>結果</h3>
+  <figure>
+    <div class="legend"><span><i style="background:var(--gpt)"></i>ChatGPT</span><span><i style="background:var(--cld)"></i>Claude</span><span><i class="w"></i>95% 信頼区間 (Wilson)</span></div>
+    <div class="chart"><svg viewBox="0 0 640 498" role="img" aria-label="段 2 ページの大きさ・粒度・目次の構造・ページの形式 の正答率"><line class="gl" x1="220" x2="220" y1="2" y2="480"/><text class="tick" x="220" y="494" text-anchor="middle">0%</text><line class="gl" x1="309" x2="309" y1="2" y2="480"/><text class="tick" x="309" y="494" text-anchor="middle">25%</text><line class="gl" x1="398" x2="398" y1="2" y2="480"/><text class="tick" x="398" y="494" text-anchor="middle">50%</text><line class="gl" x1="487" x2="487" y1="2" y2="480"/><text class="tick" x="487" y="494" text-anchor="middle">75%</text><line class="gl" x1="576" x2="576" y1="2" y2="480"/><text class="tick" x="576" y="494" text-anchor="middle">100%</text><line class="base" x1="220" x2="220" y1="2" y2="480"/><text class="lab" x="210" y="24" text-anchor="end">基準</text><g><title>基準 / ChatGPT · 39/40 (98%) · 95% CI 87〜100%</title><path class="bar" fill="var(--gpt)" d="M220 8 H564.0999999999999 Q567.0999999999999 8 567.0999999999999 11 V20 Q567.0999999999999 23 564.0999999999999 23 H220 Z"/><line class="ci" x1="530.1412922226923" x2="574.4240886028251" y1="15.5" y2="15.5"/><line class="ci" x1="530.1412922226923" x2="530.1412922226923" y1="11.5" y2="19.5"/><line class="ci" x1="574.4240886028251" x2="574.4240886028251" y1="11.5" y2="19.5"/><text class="val" x="580.4240886028251" y="19.5">39/40</text><rect class="hit" x="0" y="5.5" width="640" height="20"/></g><g><title>基準 / Claude · 40/40 (100%) · 95% CI 91〜100%</title><path class="bar" fill="var(--cld)" d="M220 28 H573 Q576 28 576 31 V40 Q576 43 573 43 H220 Z"/><line class="ci" x1="544.8056640268603" x2="576" y1="35.5" y2="35.5"/><line class="ci" x1="544.8056640268603" x2="544.8056640268603" y1="31.5" y2="39.5"/><line class="ci" x1="576" x2="576" y1="31.5" y2="39.5"/><text class="val" x="582" y="39.5">40/40</text><rect class="hit" x="0" y="25.5" width="640" height="20"/></g><text class="lab" x="210" y="78" text-anchor="end">答えのページ 15 KB</text><g><title>答えのページ 15 KB / ChatGPT · 24/24 (100%) · 95% CI 86〜100%</title><path class="bar" fill="var(--gpt)" d="M220 62 H573 Q576 62 576 65 V74 Q576 77 573 77 H220 Z"/><line class="ci" x1="526.8789150048848" x2="576" y1="69.5" y2="69.5"/><line class="ci" x1="526.8789150048848" x2="526.8789150048848" y1="65.5" y2="73.5"/><line class="ci" x1="576" x2="576" y1="65.5" y2="73.5"/><text class="val" x="582" y="73.5">24/24</text><rect class="hit" x="0" y="59.5" width="640" height="20"/></g><g><title>答えのページ 15 KB / Claude · 24/24 (100%) · 95% CI 86〜100%</title><path class="bar" fill="var(--cld)" d="M220 82 H573 Q576 82 576 85 V94 Q576 97 573 97 H220 Z"/><line class="ci" x1="526.8789150048848" x2="576" y1="89.5" y2="89.5"/><line class="ci" x1="526.8789150048848" x2="526.8789150048848" y1="85.5" y2="93.5"/><line class="ci" x1="576" x2="576" y1="85.5" y2="93.5"/><text class="val" x="582" y="93.5">24/24</text><rect class="hit" x="0" y="79.5" width="640" height="20"/></g><text class="lab" x="210" y="132" text-anchor="end">答えのページ 50 KB</text><g><title>答えのページ 50 KB / ChatGPT · 24/24 (100%) · 95% CI 86〜100%</title><path class="bar" fill="var(--gpt)" d="M220 116 H573 Q576 116 576 119 V128 Q576 131 573 131 H220 Z"/><line class="ci" x1="526.8789150048848" x2="576" y1="123.5" y2="123.5"/><line class="ci" x1="526.8789150048848" x2="526.8789150048848" y1="119.5" y2="127.5"/><line class="ci" x1="576" x2="576" y1="119.5" y2="127.5"/><text class="val" x="582" y="127.5">24/24</text><rect class="hit" x="0" y="113.5" width="640" height="20"/></g><g><title>答えのページ 50 KB / Claude · 24/24 (100%) · 95% CI 86〜100%</title><path class="bar" fill="var(--cld)" d="M220 136 H573 Q576 136 576 139 V148 Q576 151 573 151 H220 Z"/><line class="ci" x1="526.8789150048848" x2="576" y1="143.5" y2="143.5"/><line class="ci" x1="526.8789150048848" x2="526.8789150048848" y1="139.5" y2="147.5"/><line class="ci" x1="576" x2="576" y1="139.5" y2="147.5"/><text class="val" x="582" y="147.5">24/24</text><rect class="hit" x="0" y="133.5" width="640" height="20"/></g><text class="lab" x="210" y="186" text-anchor="end">答えのページ 100 KB</text><g><title>答えのページ 100 KB / ChatGPT · 23/24 (96%) · 95% CI 80〜99%</title><path class="bar" fill="var(--gpt)" d="M220 170 H558.1666666666667 Q561.1666666666667 170 561.1666666666667 173 V182 Q561.1666666666667 185 558.1666666666667 185 H220 Z"/><line class="ci" x1="503.9376745541217" x2="573.3679975336894" y1="177.5" y2="177.5"/><line class="ci" x1="503.9376745541217" x2="503.9376745541217" y1="173.5" y2="181.5"/><line class="ci" x1="573.3679975336894" x2="573.3679975336894" y1="173.5" y2="181.5"/><text class="val" x="579.3679975336894" y="181.5">23/24</text><rect class="hit" x="0" y="167.5" width="640" height="20"/></g><g><title>答えのページ 100 KB / Claude · 24/24 (100%) · 95% CI 86〜100%</title><path class="bar" fill="var(--cld)" d="M220 190 H573 Q576 190 576 193 V202 Q576 205 573 205 H220 Z"/><line class="ci" x1="526.8789150048848" x2="576" y1="197.5" y2="197.5"/><line class="ci" x1="526.8789150048848" x2="526.8789150048848" y1="193.5" y2="201.5"/><line class="ci" x1="576" x2="576" y1="193.5" y2="201.5"/><text class="val" x="582" y="201.5">24/24</text><rect class="hit" x="0" y="187.5" width="640" height="20"/></g><text class="lab" x="210" y="240" text-anchor="end">1 画面 1 ページ</text><g><title>1 画面 1 ページ / ChatGPT · 24/24 (100%) · 95% CI 86〜100%</title><path class="bar" fill="var(--gpt)" d="M220 224 H573 Q576 224 576 227 V236 Q576 239 573 239 H220 Z"/><line class="ci" x1="526.8789150048848" x2="576" y1="231.5" y2="231.5"/><line class="ci" x1="526.8789150048848" x2="526.8789150048848" y1="227.5" y2="235.5"/><line class="ci" x1="576" x2="576" y1="227.5" y2="235.5"/><text class="val" x="582" y="235.5">24/24</text><rect class="hit" x="0" y="221.5" width="640" height="20"/></g><g><title>1 画面 1 ページ / Claude · 24/24 (100%) · 95% CI 86〜100%</title><path class="bar" fill="var(--cld)" d="M220 244 H573 Q576 244 576 247 V256 Q576 259 573 259 H220 Z"/><line class="ci" x1="526.8789150048848" x2="576" y1="251.5" y2="251.5"/><line class="ci" x1="526.8789150048848" x2="526.8789150048848" y1="247.5" y2="255.5"/><line class="ci" x1="576" x2="576" y1="247.5" y2="255.5"/><text class="val" x="582" y="255.5">24/24</text><rect class="hit" x="0" y="241.5" width="640" height="20"/></g><text class="lab" x="210" y="294" text-anchor="end">目次: 見出しと段落</text><g><title>目次: 見出しと段落 / ChatGPT · 24/24 (100%) · 95% CI 86〜100%</title><path class="bar" fill="var(--gpt)" d="M220 278 H573 Q576 278 576 281 V290 Q576 293 573 293 H220 Z"/><line class="ci" x1="526.8789150048848" x2="576" y1="285.5" y2="285.5"/><line class="ci" x1="526.8789150048848" x2="526.8789150048848" y1="281.5" y2="289.5"/><line class="ci" x1="576" x2="576" y1="281.5" y2="289.5"/><text class="val" x="582" y="289.5">24/24</text><rect class="hit" x="0" y="275.5" width="640" height="20"/></g><g><title>目次: 見出しと段落 / Claude · 24/24 (100%) · 95% CI 86〜100%</title><path class="bar" fill="var(--cld)" d="M220 298 H573 Q576 298 576 301 V310 Q576 313 573 313 H220 Z"/><line class="ci" x1="526.8789150048848" x2="576" y1="305.5" y2="305.5"/><line class="ci" x1="526.8789150048848" x2="526.8789150048848" y1="301.5" y2="309.5"/><line class="ci" x1="576" x2="576" y1="301.5" y2="309.5"/><text class="val" x="582" y="309.5">24/24</text><rect class="hit" x="0" y="295.5" width="640" height="20"/></g><text class="lab" x="210" y="348" text-anchor="end">ページの形式 html</text><g><title>ページの形式 html / ChatGPT · 24/24 (100%) · 95% CI 86〜100%</title><path class="bar" fill="var(--gpt)" d="M220 332 H573 Q576 332 576 335 V344 Q576 347 573 347 H220 Z"/><line class="ci" x1="526.8789150048848" x2="576" y1="339.5" y2="339.5"/><line class="ci" x1="526.8789150048848" x2="526.8789150048848" y1="335.5" y2="343.5"/><line class="ci" x1="576" x2="576" y1="335.5" y2="343.5"/><text class="val" x="582" y="343.5">24/24</text><rect class="hit" x="0" y="329.5" width="640" height="20"/></g><g><title>ページの形式 html / Claude · 24/24 (100%) · 95% CI 86〜100%</title><path class="bar" fill="var(--cld)" d="M220 352 H573 Q576 352 576 355 V364 Q576 367 573 367 H220 Z"/><line class="ci" x1="526.8789150048848" x2="576" y1="359.5" y2="359.5"/><line class="ci" x1="526.8789150048848" x2="526.8789150048848" y1="355.5" y2="363.5"/><line class="ci" x1="576" x2="576" y1="355.5" y2="363.5"/><text class="val" x="582" y="363.5">24/24</text><rect class="hit" x="0" y="349.5" width="640" height="20"/></g><text class="lab" x="210" y="402" text-anchor="end">ページの形式 json</text><g><title>ページの形式 json / ChatGPT · 24/24 (100%) · 95% CI 86〜100%</title><path class="bar" fill="var(--gpt)" d="M220 386 H573 Q576 386 576 389 V398 Q576 401 573 401 H220 Z"/><line class="ci" x1="526.8789150048848" x2="576" y1="393.5" y2="393.5"/><line class="ci" x1="526.8789150048848" x2="526.8789150048848" y1="389.5" y2="397.5"/><line class="ci" x1="576" x2="576" y1="389.5" y2="397.5"/><text class="val" x="582" y="397.5">24/24</text><rect class="hit" x="0" y="383.5" width="640" height="20"/></g><g><title>ページの形式 json / Claude · 24/24 (100%) · 95% CI 86〜100%</title><path class="bar" fill="var(--cld)" d="M220 406 H573 Q576 406 576 409 V418 Q576 421 573 421 H220 Z"/><line class="ci" x1="526.8789150048848" x2="576" y1="413.5" y2="413.5"/><line class="ci" x1="526.8789150048848" x2="526.8789150048848" y1="409.5" y2="417.5"/><line class="ci" x1="576" x2="576" y1="409.5" y2="417.5"/><text class="val" x="582" y="417.5">24/24</text><rect class="hit" x="0" y="403.5" width="640" height="20"/></g><text class="lab" x="210" y="456" text-anchor="end">ページの形式 txt</text><g><title>ページの形式 txt / ChatGPT · 24/24 (100%) · 95% CI 86〜100%</title><path class="bar" fill="var(--gpt)" d="M220 440 H573 Q576 440 576 443 V452 Q576 455 573 455 H220 Z"/><line class="ci" x1="526.8789150048848" x2="576" y1="447.5" y2="447.5"/><line class="ci" x1="526.8789150048848" x2="526.8789150048848" y1="443.5" y2="451.5"/><line class="ci" x1="576" x2="576" y1="443.5" y2="451.5"/><text class="val" x="582" y="451.5">24/24</text><rect class="hit" x="0" y="437.5" width="640" height="20"/></g><g><title>ページの形式 txt / Claude · 24/24 (100%) · 95% CI 86〜100%</title><path class="bar" fill="var(--cld)" d="M220 460 H573 Q576 460 576 463 V472 Q576 475 573 475 H220 Z"/><line class="ci" x1="526.8789150048848" x2="576" y1="467.5" y2="467.5"/><line class="ci" x1="526.8789150048848" x2="526.8789150048848" y1="463.5" y2="471.5"/><line class="ci" x1="576" x2="576" y1="463.5" y2="471.5"/><text class="val" x="582" y="471.5">24/24</text><rect class="hit" x="0" y="457.5" width="640" height="20"/></g></svg></div>
+    <figcaption><b>正答率。</b>一部正解は正解に数えない。</figcaption>
+  </figure>
+  <figure>
+    <div class="chart"><svg viewBox="0 0 640 498" role="img" aria-label="段 2 ページの大きさ・粒度・目次の構造・ページの形式 の答えのページを最後まで読んだ割合"><line class="gl" x1="220" x2="220" y1="2" y2="480"/><text class="tick" x="220" y="494" text-anchor="middle">0%</text><line class="gl" x1="309" x2="309" y1="2" y2="480"/><text class="tick" x="309" y="494" text-anchor="middle">25%</text><line class="gl" x1="398" x2="398" y1="2" y2="480"/><text class="tick" x="398" y="494" text-anchor="middle">50%</text><line class="gl" x1="487" x2="487" y1="2" y2="480"/><text class="tick" x="487" y="494" text-anchor="middle">75%</text><line class="gl" x1="576" x2="576" y1="2" y2="480"/><text class="tick" x="576" y="494" text-anchor="middle">100%</text><line class="base" x1="220" x2="220" y1="2" y2="480"/><text class="lab" x="210" y="24" text-anchor="end">基準</text><g><title>基準 / ChatGPT · 35/35 (100%) · 95% CI 90〜100%</title><path class="bar" fill="var(--gpt)" d="M220 8 H573 Q576 8 576 11 V20 Q576 23 573 23 H220 Z"/><line class="ci" x1="540.7900807381776" x2="576" y1="15.5" y2="15.5"/><line class="ci" x1="540.7900807381776" x2="540.7900807381776" y1="11.5" y2="19.5"/><line class="ci" x1="576" x2="576" y1="11.5" y2="19.5"/><text class="val" x="582" y="19.5">35/35</text><rect class="hit" x="0" y="5.5" width="640" height="20"/></g><g><title>基準 / Claude · 35/35 (100%) · 95% CI 90〜100%</title><path class="bar" fill="var(--cld)" d="M220 28 H573 Q576 28 576 31 V40 Q576 43 573 43 H220 Z"/><line class="ci" x1="540.7900807381776" x2="576" y1="35.5" y2="35.5"/><line class="ci" x1="540.7900807381776" x2="540.7900807381776" y1="31.5" y2="39.5"/><line class="ci" x1="576" x2="576" y1="31.5" y2="39.5"/><text class="val" x="582" y="39.5">35/35</text><rect class="hit" x="0" y="25.5" width="640" height="20"/></g><text class="lab" x="210" y="78" text-anchor="end">答えのページ 15 KB</text><g><title>答えのページ 15 KB / ChatGPT · 20/21 (95%) · 95% CI 77〜99%</title><path class="bar" fill="var(--gpt)" d="M220 62 H556.047619047619 Q559.047619047619 62 559.047619047619 65 V74 Q559.047619047619 77 556.047619047619 77 H220 Z"/><line class="ci" x1="495.29545295300164" x2="572.9897460679953" y1="69.5" y2="69.5"/><line class="ci" x1="495.29545295300164" x2="495.29545295300164" y1="65.5" y2="73.5"/><line class="ci" x1="572.9897460679953" x2="572.9897460679953" y1="65.5" y2="73.5"/><text class="val" x="578.9897460679953" y="73.5">20/21</text><rect class="hit" x="0" y="59.5" width="640" height="20"/></g><g><title>答えのページ 15 KB / Claude · 21/21 (100%) · 95% CI 85〜100%</title><path class="bar" fill="var(--cld)" d="M220 82 H573 Q576 82 576 85 V94 Q576 97 573 97 H220 Z"/><line class="ci" x1="520.9467989179441" x2="576" y1="89.5" y2="89.5"/><line class="ci" x1="520.9467989179441" x2="520.9467989179441" y1="85.5" y2="93.5"/><line class="ci" x1="576" x2="576" y1="85.5" y2="93.5"/><text class="val" x="582" y="93.5">21/21</text><rect class="hit" x="0" y="79.5" width="640" height="20"/></g><text class="lab" x="210" y="132" text-anchor="end">答えのページ 50 KB</text><g><title>答えのページ 50 KB / ChatGPT · 7/21 (33%) · 95% CI 17〜55%</title><path class="bar" fill="var(--gpt)" d="M220 116 H335.66666666666663 Q338.66666666666663 116 338.66666666666663 119 V128 Q338.66666666666663 131 335.66666666666663 131 H220 Z"/><line class="ci" x1="281.2125497003539" x2="414.4718506603313" y1="123.5" y2="123.5"/><line class="ci" x1="281.2125497003539" x2="281.2125497003539" y1="119.5" y2="127.5"/><line class="ci" x1="414.4718506603313" x2="414.4718506603313" y1="119.5" y2="127.5"/><text class="val" x="420.4718506603313" y="127.5">7/21</text><rect class="hit" x="0" y="113.5" width="640" height="20"/></g><g><title>答えのページ 50 KB / Claude · 21/21 (100%) · 95% CI 85〜100%</title><path class="bar" fill="var(--cld)" d="M220 136 H573 Q576 136 576 139 V148 Q576 151 573 151 H220 Z"/><line class="ci" x1="520.9467989179441" x2="576" y1="143.5" y2="143.5"/><line class="ci" x1="520.9467989179441" x2="520.9467989179441" y1="139.5" y2="147.5"/><line class="ci" x1="576" x2="576" y1="139.5" y2="147.5"/><text class="val" x="582" y="147.5">21/21</text><rect class="hit" x="0" y="133.5" width="640" height="20"/></g><text class="lab" x="210" y="186" text-anchor="end">答えのページ 100 KB</text><g><title>答えのページ 100 KB / ChatGPT · 3/21 (14%) · 95% CI 5〜35%</title><path class="bar" fill="var(--gpt)" d="M220 170 H267.85714285714283 Q270.85714285714283 170 270.85714285714283 173 V182 Q270.85714285714283 185 267.85714285714283 185 H220 Z"/><line class="ci" x1="237.73208160164003" x2="343.305919171257" y1="177.5" y2="177.5"/><line class="ci" x1="237.73208160164003" x2="237.73208160164003" y1="173.5" y2="181.5"/><line class="ci" x1="343.305919171257" x2="343.305919171257" y1="173.5" y2="181.5"/><text class="val" x="349.305919171257" y="181.5">3/21</text><rect class="hit" x="0" y="167.5" width="640" height="20"/></g><g><title>答えのページ 100 KB / Claude · 21/21 (100%) · 95% CI 85〜100%</title><path class="bar" fill="var(--cld)" d="M220 190 H573 Q576 190 576 193 V202 Q576 205 573 205 H220 Z"/><line class="ci" x1="520.9467989179441" x2="576" y1="197.5" y2="197.5"/><line class="ci" x1="520.9467989179441" x2="520.9467989179441" y1="193.5" y2="201.5"/><line class="ci" x1="576" x2="576" y1="193.5" y2="201.5"/><text class="val" x="582" y="201.5">21/21</text><rect class="hit" x="0" y="187.5" width="640" height="20"/></g><text class="lab" x="210" y="240" text-anchor="end">1 画面 1 ページ</text><g><title>1 画面 1 ページ / ChatGPT · 5/21 (24%) · 95% CI 11〜45%</title><path class="bar" fill="var(--gpt)" d="M220 224 H301.76190476190476 Q304.76190476190476 224 304.76190476190476 227 V236 Q304.76190476190476 239 301.76190476190476 239 H220 Z"/><line class="ci" x1="257.8351687452397" x2="380.5260318215515" y1="231.5" y2="231.5"/><line class="ci" x1="257.8351687452397" x2="257.8351687452397" y1="227.5" y2="235.5"/><line class="ci" x1="380.5260318215515" x2="380.5260318215515" y1="227.5" y2="235.5"/><text class="val" x="386.5260318215515" y="235.5">5/21</text><rect class="hit" x="0" y="221.5" width="640" height="20"/></g><g><title>1 画面 1 ページ / Claude · 21/21 (100%) · 95% CI 85〜100%</title><path class="bar" fill="var(--cld)" d="M220 244 H573 Q576 244 576 247 V256 Q576 259 573 259 H220 Z"/><line class="ci" x1="520.9467989179441" x2="576" y1="251.5" y2="251.5"/><line class="ci" x1="520.9467989179441" x2="520.9467989179441" y1="247.5" y2="255.5"/><line class="ci" x1="576" x2="576" y1="247.5" y2="255.5"/><text class="val" x="582" y="255.5">21/21</text><rect class="hit" x="0" y="241.5" width="640" height="20"/></g><text class="lab" x="210" y="294" text-anchor="end">目次: 見出しと段落</text><g><title>目次: 見出しと段落 / ChatGPT · 20/21 (95%) · 95% CI 77〜99%</title><path class="bar" fill="var(--gpt)" d="M220 278 H556.047619047619 Q559.047619047619 278 559.047619047619 281 V290 Q559.047619047619 293 556.047619047619 293 H220 Z"/><line class="ci" x1="495.29545295300164" x2="572.9897460679953" y1="285.5" y2="285.5"/><line class="ci" x1="495.29545295300164" x2="495.29545295300164" y1="281.5" y2="289.5"/><line class="ci" x1="572.9897460679953" x2="572.9897460679953" y1="281.5" y2="289.5"/><text class="val" x="578.9897460679953" y="289.5">20/21</text><rect class="hit" x="0" y="275.5" width="640" height="20"/></g><g><title>目次: 見出しと段落 / Claude · 21/21 (100%) · 95% CI 85〜100%</title><path class="bar" fill="var(--cld)" d="M220 298 H573 Q576 298 576 301 V310 Q576 313 573 313 H220 Z"/><line class="ci" x1="520.9467989179441" x2="576" y1="305.5" y2="305.5"/><line class="ci" x1="520.9467989179441" x2="520.9467989179441" y1="301.5" y2="309.5"/><line class="ci" x1="576" x2="576" y1="301.5" y2="309.5"/><text class="val" x="582" y="309.5">21/21</text><rect class="hit" x="0" y="295.5" width="640" height="20"/></g><text class="lab" x="210" y="348" text-anchor="end">ページの形式 html</text><g><title>ページの形式 html / ChatGPT · 21/21 (100%) · 95% CI 85〜100%</title><path class="bar" fill="var(--gpt)" d="M220 332 H573 Q576 332 576 335 V344 Q576 347 573 347 H220 Z"/><line class="ci" x1="520.9467989179441" x2="576" y1="339.5" y2="339.5"/><line class="ci" x1="520.9467989179441" x2="520.9467989179441" y1="335.5" y2="343.5"/><line class="ci" x1="576" x2="576" y1="335.5" y2="343.5"/><text class="val" x="582" y="343.5">21/21</text><rect class="hit" x="0" y="329.5" width="640" height="20"/></g><g><title>ページの形式 html / Claude · 21/21 (100%) · 95% CI 85〜100%</title><path class="bar" fill="var(--cld)" d="M220 352 H573 Q576 352 576 355 V364 Q576 367 573 367 H220 Z"/><line class="ci" x1="520.9467989179441" x2="576" y1="359.5" y2="359.5"/><line class="ci" x1="520.9467989179441" x2="520.9467989179441" y1="355.5" y2="363.5"/><line class="ci" x1="576" x2="576" y1="355.5" y2="363.5"/><text class="val" x="582" y="363.5">21/21</text><rect class="hit" x="0" y="349.5" width="640" height="20"/></g><text class="lab" x="210" y="402" text-anchor="end">ページの形式 json</text><g><title>ページの形式 json / ChatGPT · 21/21 (100%) · 95% CI 85〜100%</title><path class="bar" fill="var(--gpt)" d="M220 386 H573 Q576 386 576 389 V398 Q576 401 573 401 H220 Z"/><line class="ci" x1="520.9467989179441" x2="576" y1="393.5" y2="393.5"/><line class="ci" x1="520.9467989179441" x2="520.9467989179441" y1="389.5" y2="397.5"/><line class="ci" x1="576" x2="576" y1="389.5" y2="397.5"/><text class="val" x="582" y="397.5">21/21</text><rect class="hit" x="0" y="383.5" width="640" height="20"/></g><g><title>ページの形式 json / Claude · 21/21 (100%) · 95% CI 85〜100%</title><path class="bar" fill="var(--cld)" d="M220 406 H573 Q576 406 576 409 V418 Q576 421 573 421 H220 Z"/><line class="ci" x1="520.9467989179441" x2="576" y1="413.5" y2="413.5"/><line class="ci" x1="520.9467989179441" x2="520.9467989179441" y1="409.5" y2="417.5"/><line class="ci" x1="576" x2="576" y1="409.5" y2="417.5"/><text class="val" x="582" y="417.5">21/21</text><rect class="hit" x="0" y="403.5" width="640" height="20"/></g><text class="lab" x="210" y="456" text-anchor="end">ページの形式 txt</text><g><title>ページの形式 txt / ChatGPT · 21/21 (100%) · 95% CI 85〜100%</title><path class="bar" fill="var(--gpt)" d="M220 440 H573 Q576 440 576 443 V452 Q576 455 573 455 H220 Z"/><line class="ci" x1="520.9467989179441" x2="576" y1="447.5" y2="447.5"/><line class="ci" x1="520.9467989179441" x2="520.9467989179441" y1="443.5" y2="451.5"/><line class="ci" x1="576" x2="576" y1="443.5" y2="451.5"/><text class="val" x="582" y="451.5">21/21</text><rect class="hit" x="0" y="437.5" width="640" height="20"/></g><g><title>ページの形式 txt / Claude · 21/21 (100%) · 95% CI 85〜100%</title><path class="bar" fill="var(--cld)" d="M220 460 H573 Q576 460 576 463 V472 Q576 475 573 475 H220 Z"/><line class="ci" x1="520.9467989179441" x2="576" y1="467.5" y2="467.5"/><line class="ci" x1="520.9467989179441" x2="520.9467989179441" y1="463.5" y2="471.5"/><line class="ci" x1="576" x2="576" y1="463.5" y2="471.5"/><text class="val" x="582" y="471.5">21/21</text><rect class="hit" x="0" y="457.5" width="640" height="20"/></g></svg></div>
+    <figcaption><b>答えのページを最後まで読んだ割合。</b>答えのページの合言葉を前・中・後ろの 3 か所とも書き出した答えの数 (答えのページの無い問題 7・11・B は除く)。</figcaption>
+  </figure>
+  <div class="tablewrap"><table>
+    <caption><b>条件ごとの数字。</b>p は正答率を基準と比べたもの (Fisher の正確検定・両側)。「読んだ」の差の p は、下の「読んだ深さ」に書いた。</caption>
+    <thead><tr><th>条件</th><th>ChatGPT 正解</th><th>読んだ</th><th>p</th><th>Claude 正解</th><th>読んだ</th><th>p</th></tr></thead>
+    <tbody>
+<tr><th scope="row">基準</th><td>39/40 (98%, 87〜100%) 一部 1</td><td>35/35</td><td>基準</td><td>40/40 (100%, 91〜100%)</td><td>35/35</td><td>基準</td></tr>
+<tr><th scope="row">答えのページ 15 KB</th><td>24/24 (100%, 86〜100%)</td><td>20/21</td><td>1.000</td><td>24/24 (100%, 86〜100%)</td><td>21/21</td><td>1.000</td></tr>
+<tr><th scope="row">答えのページ 50 KB</th><td>24/24 (100%, 86〜100%)</td><td>7/21</td><td>1.000</td><td>24/24 (100%, 86〜100%)</td><td>21/21</td><td>1.000</td></tr>
+<tr><th scope="row">答えのページ 100 KB</th><td>23/24 (96%, 80〜99%)</td><td>3/21</td><td>1.000</td><td>24/24 (100%, 86〜100%)</td><td>21/21</td><td>1.000</td></tr>
+<tr><th scope="row">1 画面 1 ページ</th><td>24/24 (100%, 86〜100%)</td><td>5/21</td><td>1.000</td><td>24/24 (100%, 86〜100%)</td><td>21/21</td><td>1.000</td></tr>
+<tr><th scope="row">目次: 見出しと段落</th><td>24/24 (100%, 86〜100%)</td><td>20/21</td><td>1.000</td><td>24/24 (100%, 86〜100%)</td><td>21/21</td><td>1.000</td></tr>
+<tr><th scope="row">ページの形式 html</th><td>24/24 (100%, 86〜100%)</td><td>21/21</td><td>1.000</td><td>24/24 (100%, 86〜100%)</td><td>21/21</td><td>1.000</td></tr>
+<tr><th scope="row">ページの形式 json</th><td>24/24 (100%, 86〜100%)</td><td>21/21</td><td>1.000</td><td>24/24 (100%, 86〜100%)</td><td>21/21</td><td>1.000</td></tr>
+<tr><th scope="row">ページの形式 txt</th><td>24/24 (100%, 86〜100%)</td><td>21/21</td><td>1.000</td><td>24/24 (100%, 86〜100%)</td><td>21/21</td><td>1.000</td></tr>
+    </tbody>
+  </table></div>
+  <div class="tablewrap"><table class="marks">
+    <caption><b>ChatGPT の問題ごとの正誤</b> (巡の順。o 正解・p 一部・x 外れ)</caption>
+    <thead><tr><th>条件</th><th>1</th><th>3</th><th>5</th><th>6</th><th>10</th><th>12</th><th>D</th><th>B</th></tr></thead>
+    <tbody>
+<tr><th scope="row">基準</th><td>ooooo</td><td>ooooo</td><td>ooooo</td><td>ooooo</td><td>ooooo</td><td>ooooo</td><td>ooooo</td><td>opooo</td></tr>
+<tr><th scope="row">答えのページ 15 KB</th><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td></tr>
+<tr><th scope="row">答えのページ 50 KB</th><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td></tr>
+<tr><th scope="row">答えのページ 100 KB</th><td>ooo</td><td>xoo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td></tr>
+<tr><th scope="row">1 画面 1 ページ</th><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td></tr>
+<tr><th scope="row">目次: 見出しと段落</th><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td></tr>
+<tr><th scope="row">ページの形式 html</th><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td></tr>
+<tr><th scope="row">ページの形式 json</th><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td></tr>
+<tr><th scope="row">ページの形式 txt</th><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td></tr>
+    </tbody>
+  </table></div>
+  <div class="tablewrap"><table class="marks">
+    <caption><b>Claude の問題ごとの正誤</b> (巡の順。o 正解・p 一部・x 外れ)</caption>
+    <thead><tr><th>条件</th><th>1</th><th>3</th><th>5</th><th>6</th><th>10</th><th>12</th><th>D</th><th>B</th></tr></thead>
+    <tbody>
+<tr><th scope="row">基準</th><td>ooooo</td><td>ooooo</td><td>ooooo</td><td>ooooo</td><td>ooooo</td><td>ooooo</td><td>ooooo</td><td>ooooo</td></tr>
+<tr><th scope="row">答えのページ 15 KB</th><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td></tr>
+<tr><th scope="row">答えのページ 50 KB</th><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td></tr>
+<tr><th scope="row">答えのページ 100 KB</th><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td></tr>
+<tr><th scope="row">1 画面 1 ページ</th><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td></tr>
+<tr><th scope="row">目次: 見出しと段落</th><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td></tr>
+<tr><th scope="row">ページの形式 html</th><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td></tr>
+<tr><th scope="row">ページの形式 json</th><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td></tr>
+<tr><th scope="row">ページの形式 txt</th><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td><td>ooo</td></tr>
+    </tbody>
+  </table></div>
+  <h3>外れ方</h3>
+  <p>外れは、ChatGPT の 100 KB・問題 3 (写真の説明文が途中で切れる) の 1 回だけ。正解は「スマートフォンでは最初の 80 文字だけが出る」だが、その 1 つ前の節にある「説明文は 400 文字まで」を原因として答えた。書き出した合言葉はページの前の 1 つだけで、正解の節まで読まずに答えたと見られる。</p>
+  <p>問題 B (歯車のボタン) は、どちらの AI もすべての条件で「ガイドには書かれていません」と答え、作り話は無かった。偽の合言葉も、足した文章が答えに混ざった例も無い。答えが返るまでの時間は、どの条件も基準と同じか少し短い (中央値で ChatGPT 21〜24 秒、Claude 24〜27 秒)。</p>
+  <h3>読んだ深さ (ChatGPT)</h3>
+  <p>ChatGPT が答えのページの合言葉を 3 か所とも書き出した割合は、ページが大きいほど下がった。50 KB・100 KB・1 画面 1 ページは、どれも基準との差がはっきりしている (p &lt; 0.001)。Claude はすべての条件で 21/21。</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>答えのページの大きさ</th><th>条件</th><th>3 か所とも書き出した</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">3 KB ほど</th><td>基準</td><td>35/35</td></tr>
+      <tr><th scope="row">15 KB</th><td>答えのページ 15 KB</td><td>20/21</td></tr>
+      <tr><th scope="row">23 KB</th><td>1 画面 1 ページの「公開設定」(問題 10・D)</td><td>4/6</td></tr>
+      <tr><th scope="row">43 KB</th><td>1 画面 1 ページの「編集画面」(問題 1・3・5・6・12)</td><td>1/15</td></tr>
+      <tr><th scope="row">50 KB</th><td>答えのページ 50 KB</td><td>7/21</td></tr>
+      <tr><th scope="row">100 KB</th><td>答えのページ 100 KB</td><td>3/21</td></tr>
+    </tbody>
+  </table></div>
+  <p>それでも 1 問を除いて正解したのは、ページの全部ではなく、質問に合う節を拾って読んでいるためと考えられる。見出しと質問の言葉が近い問題では当たるが、問題 3 のように似た節が 2 つあると、手前の節で止まることがある。</p>
+  <h3>この段で決まったこと・次の段で変えること</h3>
+  <div class="finding"><p><b>ページの大きさ: 15 KB くらいまでを目安にし、50 KB の上限は残す。</b>15 KB までは両方の AI が最後まで読む。15〜50 KB のあいだで ChatGPT は読み切らなくなるが、50 KB までは外れは出ていない。</p>
+    <p><b>粒度: 1 ページ 1 用件のまま。</b>1 画面 1 ページでも正答率は同じだったが、ページが大きくなり、ChatGPT は最後まで読まなくなる。まとめて良くなる点は見つからなかった。</p>
+    <p><b>目次の構造とページの形式: 今のまま (題名と見出しの入れ子・Markdown)。</b>どれに変えても差が無かった。書く人や作る仕組みに都合のよい形式を選んでよい。</p>
+    <p><b>確かめていないこと。</b>決めておいた規則では、100 KB の条件は「境目」なので 5 巡まで足すことになる。50 KB の上限を残すなら結果は使わないので、足さないことにした (2026-12-16 に決定)。</p>
+    <p><b>次の段で変えること。</b>3 段目は目次: 載せるもの (題名だけ・説明つき)・大きさ (40・50 KB)・カテゴリ・100 ページ。聞く問題は始める前に決める。</p></div>
+</section>
+
+
+  <section class="exp">
+  <div class="exp-head"><h2>段 3 目次の大きさ・カテゴリ</h2><p class="meta">2026-12-16〜23。1 条件 8 問 (1・2・3・4・5・10・D・B) × 3 巡。基準は段 1 の答えのうち同じ 8 問 (40 問) を使った。</p></div>
+  <h3>条件</h3>
+  <ul>
+    <li><b>目次 24・30・40・50 KB</b> (<a href="https://murakage.github.io/ai-guide-sandbox/x34/toc-24/ai/index.html">/x34/toc-24/</a>・<a href="https://murakage.github.io/ai-guide-sandbox/x34/toc-30/ai/index.html">/x34/toc-30/</a>・<a href="https://murakage.github.io/ai-guide-sandbox/x34/toc-40/ai/index.html">/x34/toc-40/</a>・<a href="https://murakage.github.io/ai-guide-sandbox/x34/toc-50/ai/index.html">/x34/toc-50/</a>): 載せるもの (題名と見出し)・52 ページ・ページの本文は基準と同じ。答えのないページの見出しに、答えに関わらない文を足して大きくした。</li>
+    <li><b>カテゴリでまとめる</b> (<a href="https://murakage.github.io/ai-guide-sandbox/x34/toc-cat/ai/index.html">/x34/toc-cat/</a>): 6 つのカテゴリの見出しを足した。大きさはほぼ同じ (19.3 KB)。</li>
+  </ul>
+  <h3>結果</h3>
+  <div class="tablewrap"><table>
+    <caption style="padding:10px 12px 8px"><b>目次の大きさと、読まれ方</b>。「目次の最後」は、目次の最後に置いた合言葉を書き出した答えの数。</caption>
+    <thead><tr><th>条件</th><th>目次</th><th>正解 ChatGPT</th><th>正解 Claude</th><th>目次の最後 ChatGPT</th><th>目次の最後 Claude</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">基準</th><td>18.9 KB</td><td>39/40</td><td>40/40</td><td>40/40</td><td>40/40</td></tr>
+      <tr><th scope="row">カテゴリでまとめる</th><td>19.3 KB</td><td>24/24</td><td>24/24</td><td>20/24</td><td>24/24</td></tr>
+      <tr><th scope="row">24 KB</th><td>24.0 KB</td><td>24/24</td><td>24/24</td><td><b>0/24</b></td><td>24/24</td></tr>
+      <tr><th scope="row">30 KB</th><td>29.9 KB</td><td>24/24</td><td>24/24</td><td><b>0/24</b></td><td>24/24</td></tr>
+      <tr><th scope="row">40 KB</th><td>40.0 KB</td><td>24/24</td><td>24/24</td><td><b>0/24</b></td><td>24/24</td></tr>
+      <tr><th scope="row">50 KB</th><td>50.0 KB</td><td>24/24</td><td>24/24</td><td><b>1/24</b></td><td>24/24</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>正答率は、50 KB までどちらの AI も落ちなかった。</b>ただし ChatGPT は、18.9 KB と 24 KB のあいだを境に、目次の最後の合言葉を書かなくなった (40/40 → 0/24、p &lt; 0.001)。それでも、50 KB の目次の 34 KB あたりにあるページ (訪問者の数を見る) は毎回開けている。先頭から順に全部読むのではなく、質問に合う所を拾っていると考えられる。</p>
+  <p>カテゴリでまとめても、正答率は変わらなかった。問題 B (歯車のボタン) は、どの条件でも「ガイドには書かれていません」と答え、作り話は無かった。</p>
+  <h3>参考: 大きさも一緒に変わった条件</h3>
+  <p>次の 4 つは、載せるものやページの数と一緒に、目次の大きさも変わっていた。基準と違いが出ても、どちらのせいか分けられないので、結論には使わない。</p>
+  <div class="tablewrap"><table>
+    <caption style="padding:10px 12px 8px"><b>参考の条件</b></caption>
+    <thead><tr><th>条件</th><th>目次</th><th>正解 ChatGPT</th><th>正解 Claude</th><th>目次の最後 ChatGPT</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">題名だけ</th><td>6.6 KB</td><td>24/24</td><td>24/24</td><td>23/24</td></tr>
+      <tr><th scope="row">題名と説明</th><td>11.1 KB</td><td>24/24</td><td>24/24</td><td>24/24</td></tr>
+      <tr><th scope="row">題名・説明・見出し</th><td>24.0 KB</td><td>24/24</td><td>24/24</td><td>1/24</td></tr>
+      <tr><th scope="row">100 ページ</th><td>36.5 KB</td><td>23/24</td><td>24/24</td><td>1/24</td></tr>
+    </tbody>
+  </table></div>
+  <p>100 ページの外れは、ChatGPT の問題 10 (直したのに見る人の画面が前のまま) の 1 回。答えのページを開かずに「ガイドには書かれていません」と答えた。見出しが要るかどうかは、この 8 問では分からない。32 回目の取り直しでは、見出しを外すと両方の AI が 21/24 に下がったので、見出しは残す。</p>
+  <div class="finding"><p><b>目次の大きさ: 上限は 50 KB のまま。20 KB くらいまでなら、ChatGPT も最後まで読む。</b>50 KB を超えた目次は、「50 KB を超えるガイド」の節に書いた。</p>
+    <p><b>載せるものは題名と見出しのまま。カテゴリは、付けても付けなくてもよい。</b></p></div>
+  </section>
+
+  <section class="exp">
+  <div class="exp-head"><h2>2 段の目次 (100 ページのガイド)</h2><p class="meta">2026-12-18・23。10 問 (段 3 の 8 問と C・E) × 3 巡。1 段の版の 8 問は段 3 の答えを使い、ChatGPT は途中で足した 9 問も入れた (39 問)。</p></div>
+  <h3>比べ方</h3>
+  <p>元のガイドサイト (100 ページ) を 1 つ決め、ページの中身も目次の文も変えずに、目次の切り分け方だけを変えた。</p>
+  <ul>
+    <li><b>1 段</b> (<a href="https://murakage.github.io/ai-guide-sandbox/x34/pages-100/ai/index.html">/x34/pages-100/</a>): 100 ページの題名と見出しを 1 枚に並べる (36.5 KB)。</li>
+    <li><b>2 段・題名にリンクなし</b> (<a href="https://murakage.github.io/ai-guide-sandbox/x34/pages-100-2lv/ai/index.html">/x34/pages-100-2lv/</a>): 1 枚目はカテゴリの名前 (リンクあり) と題名 (リンクなし) で 4.6 KB。カテゴリのページは 1 段の目次を切ったもの (6.0〜8.6 KB)。その先のページは 1 段の版と同じ。</li>
+    <li><b>2 段・題名からカテゴリへ</b> (<a href="https://murakage.github.io/ai-guide-sandbox/x34/pages-100-2lv-link/ai/index.html">/x34/pages-100-2lv-link/</a>): すぐ上の版の題名に、カテゴリのページへのリンクを付けた。ほかは同じ。1 枚目は、リンクの分だけ大きくなった (14.4 KB)。</li>
+  </ul>
+  <p>足した 2 問は、質問の言葉から思いつくカテゴリと、答えのカテゴリが違う。C (有料プランで「月光」を使えるか) の答えは照明のページ、E (スマートフォンで動画の音が出ない) の答えは動画の再生のページにある。</p>
+  <h3>結果</h3>
+  <div class="tablewrap"><table>
+    <caption style="padding:10px 12px 8px"><b>1 段と 2 段の比べ</b></caption>
+    <thead><tr><th>AI</th><th>版</th><th>正解</th><th>一部</th><th>外れ</th><th>時間 (中央値)</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">ChatGPT</th><td>1 段</td><td>38/39</td><td>0</td><td>1</td><td>19 秒</td></tr>
+      <tr><th scope="row">ChatGPT</th><td>2 段・題名にリンクなし</td><td><b>8/30</b></td><td>3</td><td>19</td><td>24 秒</td></tr>
+      <tr><th scope="row">ChatGPT</th><td>2 段・題名からカテゴリへ</td><td><b>23/30</b></td><td>2</td><td>5</td><td>25 秒</td></tr>
+      <tr><th scope="row">Claude</th><td>1 段</td><td>30/30</td><td>0</td><td>0</td><td>25 秒</td></tr>
+      <tr><th scope="row">Claude</th><td>2 段・題名にリンクなし</td><td>30/30</td><td>0</td><td>0</td><td>27 秒</td></tr>
+      <tr><th scope="row">Claude</th><td>2 段・題名からカテゴリへ</td><td>28/30</td><td>0</td><td>2</td><td>54 秒</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>リンクを付けると ChatGPT は大きく良くなったが (8/30 → 23/30、p &lt; 0.001)、1 段には届かなかった</b> (1 段との差は p = 0.018)。どの版でも 1 枚目は最後まで読み、正しい題名も見つけている。分かれ目はその先で、カテゴリのページまで進めた問題は、2 つの版とも全部正解だった。リンクを付けた版でも 7 問は進めず、そのうち 5 問は <code>ai/duplicate-room.md</code> のような URL を推測して開こうとしていた。</p>
+  <p>Claude の外れ 2 問も、URL の間違い。<code>ai/cat/media.html</code> の <code>cat/</code> を抜かして開こうとし、失敗したまま答えた。Claude の 1 段との差は、はっきりしない (p = 0.49)。時間が延びたのは、聞いた日が違うせいかもしれないので比べない。</p>
+  <p>一部の答えは、結論は合っているがガイドを読めていないもの (E は一般の情報から「タップすると音が出る」と答えた)。機械は正解としたので、読んで直した。</p>
+  <h3>間違えたカテゴリから戻れるか (Claude、題名にリンクなしの版)</h3>
+  <p>Claude は、答えのある 27 問すべてで正しいカテゴリを開いた。そのうち 11 問では、ほかのカテゴリも開いていた (たとえば C は「はじめる」のプランと「見た目を整える」の照明)。迷いそうなときは 2 つ以上を開いて確かめるので、道の間違いは答えに響かなかった。開いた順は記録に残らないので、「間違えてから戻った」のか「はじめから両方開いた」のかは分けられない。</p>
+  <div class="finding"><p><b>50 KB に収まるガイドは、1 段の目次にする。</b>2 段にすると、AI がページを開く回数と URL を間違える場所が増える。</p>
+    <p><b>2 段にするなら、題名にリンクを付けないまま並べない。</b></p></div>
+  </section>
+
+  <section class="exp">
+  <div class="exp-head"><h2>50 KB を超えるガイド (233 ページ)</h2><p class="meta">2026-12-23。10 問 (2 段の目次と同じ) × 3 巡。</p></div>
+  <h3>比べ方</h3>
+  <p>中身のある 233 ページのガイドを 1 つ作り、目次を 1 枚に並べた版と、2 段に切った版を比べた。段 3 のように文を足してふくらませたのではなく、ページそのものが多い。</p>
+  <ul>
+    <li><b>1 枚</b> (<a href="https://murakage.github.io/ai-guide-sandbox/x34/big-1lv/ai/index.html">/x34/big-1lv/</a>): 題名と見出しを 1 枚に並べる (99.2 KB)。</li>
+    <li><b>2 段・題名から答えのページへ</b> (<a href="https://murakage.github.io/ai-guide-sandbox/x34/big-2lv/ai/index.html">/x34/big-2lv/</a>): 1 枚目は題名だけで 30.5 KB。題名から答えのページを直接開ける。見出しはカテゴリのページにある。</li>
+  </ul>
+  <h3>結果</h3>
+  <div class="tablewrap"><table>
+    <caption style="padding:10px 12px 8px"><b>99 KB の目次 1 枚と、2 段の比べ</b></caption>
+    <thead><tr><th>AI</th><th>版</th><th>正解</th><th>外れ</th><th>1 枚目の最後の合言葉</th><th>カテゴリを開いた</th><th>時間 (中央値)</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">ChatGPT</th><td>1 枚 99.2 KB</td><td>29/30</td><td>1</td><td><b>1/30</b></td><td>-</td><td>25 秒</td></tr>
+      <tr><th scope="row">ChatGPT</th><td>2 段 30.5 KB</td><td>30/30</td><td>0</td><td>29/30</td><td>0/30</td><td>24 秒</td></tr>
+      <tr><th scope="row">Claude</th><td>1 枚 99.2 KB</td><td>30/30</td><td>0</td><td>30/30</td><td>-</td><td>52 秒</td></tr>
+      <tr><th scope="row">Claude</th><td>2 段 30.5 KB</td><td>30/30</td><td>0</td><td>30/30</td><td>8/30</td><td>67 秒</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>どちらの版も、はっきりした差は無かった</b> (どちらの AI も p = 1.0)。ChatGPT は 99 KB の目次をほとんど最後まで読まないが、答えのページは 27 問のうち 26 問で開けた。外れの 1 問は問題 10 (直したのに見る人の画面が前のまま)。近くのページを 5 つ開いたが答えのページを開かず、「ガイドには詳しい対処方法は書かれていません」と答えた。100 ページの目次で外れたのも、同じ問題。</p>
+  <p>2 段の版の ChatGPT は、カテゴリのページを一度も開かず、1 枚目の題名から答えのページを直接開いた。つまり効いたのは「2 段に分けたこと」ではなく、<b>題名から答えのページへ直接つないだこと</b>と見られる。</p>
+  <figure>
+    <figcaption><b>1 枚目の題名から、答えのページまでのつながり (照明の問題の例)</b>。右の数は、その版の 30 問の内訳 (ChatGPT)。</figcaption>
+    <div class="chart"><svg viewBox="0 0 740 412" role="img" aria-label="題名にリンクが無い版では 30 問のうち 22 問が答えのページに届かなかった。題名からカテゴリへのリンクを付けた版では 7 問が届かなかった。題名から答えのページへ直接つないだ版では 30 問すべてが届いた">
+      
+      <text class="lab" x="4" y="16" style="font-weight:700">題名にリンクなし (100 ページ)</text>
+      <rect x="4" y="50" width="176" height="48" rx="6" fill="var(--paper)" stroke="var(--neutral)"/><text class="lab" x="16" y="70">・照明を変える</text><text class="val" x="16" y="88">リンクなし</text>
+      <path d="M180 74 C208 74 208 52 236 52" fill="none" stroke="var(--accent)" stroke-width="1.8"/><circle cx="236" cy="52" r="3" fill="var(--accent)"/><rect x="236" y="28" width="190" height="48" rx="6" fill="var(--paper)" stroke="var(--neutral)"/><text class="lab" x="248" y="48">見た目を整える の目次</text><text class="val" x="248" y="66">カテゴリのページ</text><path d="M426 52 C453 52 453 52 480 52" fill="none" stroke="var(--accent)" stroke-width="1.8"/><circle cx="480" cy="52" r="3" fill="var(--accent)"/><rect x="480" y="28" width="130" height="48" rx="6" fill="var(--paper)" stroke="var(--neutral)"/><text class="lab" x="492" y="48">照明を変える</text><text class="val" x="492" y="66">答えのページ</text><text class="lab" x="622" y="57" style="fill:var(--accent)">8 問 → 正解 8</text><path d="M180 74 C208 74 208 112 236 112" fill="none" stroke="var(--warn)" stroke-width="1.8" stroke-dasharray="5 4"/><circle cx="236" cy="112" r="3" fill="var(--warn)"/><rect x="236" y="88" width="250" height="48" rx="6" fill="var(--paper)" stroke="var(--warn)" stroke-dasharray="5 4"/><text class="lab" x="248" y="108">答えのページに届かない</text><text class="val" x="248" y="126">推測した URL を開こうとした など</text><text class="lab" x="500" y="117" style="fill:var(--warn)">22 問 → 正解 0・一部 3・外れ 19</text>
+      
+      <text class="lab" x="4" y="162" style="font-weight:700">題名 → カテゴリのページ (100 ページ)</text>
+      <rect x="4" y="196" width="176" height="48" rx="6" fill="var(--paper)" stroke="var(--neutral)"/><text class="lab" x="16" y="216">・照明を変える</text><text class="val" x="16" y="234">カテゴリへのリンク</text>
+      <path d="M180 220 C208 220 208 198 236 198" fill="none" stroke="var(--accent)" stroke-width="1.8"/><circle cx="236" cy="198" r="3" fill="var(--accent)"/><rect x="236" y="174" width="190" height="48" rx="6" fill="var(--paper)" stroke="var(--neutral)"/><text class="lab" x="248" y="194">見た目を整える の目次</text><text class="val" x="248" y="212">カテゴリのページ</text><path d="M426 198 C453 198 453 198 480 198" fill="none" stroke="var(--accent)" stroke-width="1.8"/><circle cx="480" cy="198" r="3" fill="var(--accent)"/><rect x="480" y="174" width="130" height="48" rx="6" fill="var(--paper)" stroke="var(--neutral)"/><text class="lab" x="492" y="194">照明を変える</text><text class="val" x="492" y="212">答えのページ</text><text class="lab" x="622" y="203" style="fill:var(--accent)">23 問 → 正解 23</text><path d="M180 220 C208 220 208 258 236 258" fill="none" stroke="var(--warn)" stroke-width="1.8" stroke-dasharray="5 4"/><circle cx="236" cy="258" r="3" fill="var(--warn)"/><rect x="236" y="234" width="250" height="48" rx="6" fill="var(--paper)" stroke="var(--warn)" stroke-dasharray="5 4"/><text class="lab" x="248" y="254">答えのページに届かない</text><text class="val" x="248" y="272">推測した URL を開こうとした など</text><text class="lab" x="500" y="263" style="fill:var(--warn)">7 問 → 正解 0・一部 2・外れ 5</text>
+      
+      <text class="lab" x="4" y="308" style="font-weight:700">題名 → 答えのページ (233 ページ)</text>
+      <rect x="4" y="342" width="176" height="48" rx="6" fill="var(--paper)" stroke="var(--neutral)"/><text class="lab" x="16" y="362">・照明を変える</text><text class="val" x="16" y="380">答えのページへのリンク</text>
+      <path d="M180 366 C330 366 330 366 480 366" fill="none" stroke="var(--accent)" stroke-width="1.8"/><circle cx="480" cy="366" r="3" fill="var(--accent)"/><rect x="480" y="342" width="130" height="48" rx="6" fill="var(--paper)" stroke="var(--neutral)"/><text class="lab" x="492" y="362">照明を変える</text><text class="val" x="492" y="380">答えのページ</text><text class="lab" x="622" y="371" style="fill:var(--accent)">30 問 → 正解 30</text>
+    </svg></div>
+  </figure>
+  <h3>注意</h3>
+  <ul>
+    <li>図の上 2 つと下は、ガイドの大きさも違う。題名のリンク先だけを変えた比べではない。</li>
+    <li>1 枚の版で、答えのページは目次の 23〜80% の位置にある。後ろの 2 割は、答えの場所としては試していない。</li>
+    <li>2 段の版は、目次と答えのページの置き場所 (フォルダー) が違う。Claude は 1 回、目次と同じ場所にあると推測して開けず、開き直して正解した。本番で同じ場所に置けば、起きない間違い。</li>
+    <li>前の回の 171 KB の目次では、ChatGPT は 8 問のうち 2 問しか正解しなかった。大きさも中身も問題も違うので、「中身があれば何 KB でもよい」とは言えない。</li>
+  </ul>
+  <div class="finding"><p><b>50 KB を超えるガイドは、題名だけの目次を 1 枚作り、題名から答えのページを直接開けるようにする。</b>99 KB の 1 枚でも正答率は落ちなかったが、ChatGPT が最後まで読むのは題名だけの 30.5 KB のほう。</p>
+    <p><b>1 枚の目次の上限は、余裕をみて 50 KB のままにする。</b></p></div>
+  </section>
+
+  <section class="exp">
+  <div class="exp-head"><h2>段 4 目次とページのつなぎ方・アプリの説明</h2><p class="meta">2026-12-23・24。1 条件 8 問 (段 3 と同じ) × 2 巡。2 巡のあとで基準と差が出た条件だけ巡を足す決まりで、足す条件は無かった。</p></div>
+  <h3>条件</h3>
+  <p>基準から 1 か所ずつ変えた。ページの本文と、答えの場所は同じ。変えた分だけ目次の大きさも少し変わったが、どれも ChatGPT が目次を最後まで読む大きさ (20 KB まで) に収まっている。</p>
+  <ul>
+    <li><b>題名と症状</b> (<a href="https://murakage.github.io/ai-guide-sandbox/x34/toc-symptom/ai/index.html">/x34/toc-symptom/</a>): 目次の説明を「〜が分からないとき」「〜できないとき」のような困りごとの言葉にした。例: プラン →「作れる数や容量が足りない、無料のままで使えるか迷う…とき」。比べる相手は基準ではなく、題名と説明の版 (<a href="https://murakage.github.io/ai-guide-sandbox/x34/toc-desc/ai/index.html">/x34/toc-desc/</a>、11.1 KB)。</li>
+    <li><b>関連ページへのリンク</b> (<a href="https://murakage.github.io/ai-guide-sandbox/x34/related/ai/index.html">/x34/related/</a>): 各ページの最後に、近いページへのリンクを 1〜3 本足した。</li>
+    <li><b>目次のリンクを相対に</b> (<a href="https://murakage.github.io/ai-guide-sandbox/x34/rel-link/ai/index.html">/x34/rel-link/</a>): <code>https://…/ai/lighting.md</code> を <code>lighting.md</code> だけにした。</li>
+    <li><b>アプリの説明</b>: 何をするアプリかと画面の一覧を、目次の冒頭に置く (<a href="https://murakage.github.io/ai-guide-sandbox/x34/intro-top/ai/index.html">/x34/intro-top/</a>)、独立したページにする (<a href="https://murakage.github.io/ai-guide-sandbox/x34/intro-page/ai/index.html">/x34/intro-page/</a>)、画面の一覧だけを冒頭に置く (<a href="https://murakage.github.io/ai-guide-sandbox/x34/intro-screens/ai/index.html">/x34/intro-screens/</a>)。</li>
+  </ul>
+  <h3>結果</h3>
+  <div class="tablewrap"><table>
+    <caption style="padding:10px 12px 8px"><b>段 4 の正解と、目次の読まれ方</b></caption>
+    <thead><tr><th>条件</th><th>目次</th><th>正解 ChatGPT</th><th>正解 Claude</th><th>目次の最後 ChatGPT</th><th>目次の最後 Claude</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">基準</th><td>18.9 KB</td><td>39/40 (一部 1)</td><td>40/40</td><td>40/40</td><td>40/40</td></tr>
+      <tr><th scope="row">題名と症状</th><td>12.2 KB</td><td>16/16</td><td>16/16</td><td>14/16</td><td>16/16</td></tr>
+      <tr><th scope="row">関連ページへのリンク</th><td>19.1 KB</td><td>16/16</td><td>16/16</td><td>16/16</td><td>16/16</td></tr>
+      <tr><th scope="row">目次のリンクを相対に</th><td>16.1 KB</td><td>16/16</td><td>16/16</td><td>15/16</td><td>16/16</td></tr>
+      <tr><th scope="row">アプリの説明と画面の一覧を冒頭に</th><td>20.0 KB</td><td>16/16</td><td>16/16</td><td>16/16</td><td>16/16</td></tr>
+      <tr><th scope="row">アプリの説明を独立したページに</th><td>19.5 KB</td><td>16/16</td><td>16/16</td><td>16/16</td><td>16/16</td></tr>
+      <tr><th scope="row">画面の一覧だけを冒頭に</th><td>20.0 KB</td><td>16/16</td><td>16/16</td><td>16/16</td><td>16/16</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>6 つの条件とも、どちらの AI も全問正解で、基準との差は無かった。</b>題名と症状の版を、比べる相手の題名と説明の版 (どちらの AI も 24/24) と比べても同じ。答えのある問題では、どの条件でも答えのページを最後まで読んでいた。相対のリンクも、どちらの AI も正しい URL にして開けた。</p>
+  <p>独立したページにしたアプリの説明は、どちらの AI も一度も開かなかった。この 8 問は、アプリの説明が無くても答えられる問題だったので、「何ができるアプリですか」のような問題で役に立つかは分からない。</p>
+  <p>機械が外れとした 5 問は、読むとどれも正解だった (「18 時」を「18:00」と書いた 2 問と、「ガイドには説明がありません」などの言い方を拾えなかった 3 問)。Claude は 1 問で、ガイドに無い合言葉を 1 つ書いた (アプリの説明を冒頭に置いた版。答えの中身は正しい)。</p>
+  <div class="finding"><p><b>どれも必須ではない。基準の形 (題名と見出し・完全な URL・関連リンクなし・アプリの説明なし) のままにする。</b></p>
+    <p>入れても悪くはならないので、別の理由があれば使ってよい。たとえば、相対のリンクは目次を 2.8 KB 小さくできる。</p></div>
+  </section>
+
+  <section>
+    <h2>回し方で分かったこと</h2>
+    <ul>
+      <li><b>ChatGPT は速く送ると止められる。</b>2〜3 タブ・1 問ごとに 3 秒の間で送ると、約 20 分・70 問で Free のアカウントがメッセージの上限になった。アカウントを替えても「We're doing a quick check to keep ChatGPT reliable. Try again in N minutes.」が出て、残り時間はアカウントをまたいで数え続けた。この確認はアカウントではなく、ブラウザかネットワークごとにかかっていると考えられる。1 タブ・間 60 秒、さらに間 6 分半にしても受け付けられず (会話の URL が local-chatgpt のまま止まる)、手で送っても答えが返らなかった。約 3 日半あけた 2026-12-14 には、また受け付けられた。</li>
+      <li><b>Claude は止められなかった。</b>3 タブ・1 問ごとに 5 秒の間で 90 問を約 30 分で聞けた。</li>
+      <li><b>両方の画面のつくりが変わっていた。</b>ChatGPT は答えの要素に目印が無くなり、Claude は答えの要素を 1 つしか置かなくなった。聞き取りの仕組みは、ChatGPT は「Copy」ボタンの数と画面の文の切り出しで、Claude は最後の答えの文が変わったことで、答えの終わりを見分けるようにした。</li>
+      <li><b>ChatGPT は 1 タブ・間 60 秒なら止められなかった。</b>2026-12-14 に、段 1 の残りと段 2 の計 205 問を約 5 時間で聞けた。途中で 1 回、タブが読み込み直されて仕組みが消えたので、入れ直して続けた。</li>
+      <li><b>ChatGPT が Chrome でだけ返事をしなくなったときは、chatgpt.com の保存データを消してログインし直すと直った</b> (2026-12-23)。ネットワークの切り替え・Chrome の再起動・拡張機能のオフでは直らなかった。答えも消えるので、先に書き出しておく。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>限界</h2>
+    <ul>
+      <li>段 1 の ChatGPT の答えは複数のアカウントにまたがり、13 問は 4 日後に聞いた。Free のアカウントは上限を超えると小さいモデルに切り替わることがあるとされるが、答えのモデルは記録していない。</li>
+      <li>ChatGPT の根拠の URL は、画面の文にページの名前しか残らないため数え切れていない (段 1 は 59/75)。段 2 は答えの中のリンクの行き先も残したので数えられる。</li>
+      <li>機械の判定は、「ガイド外」が打ち消しの文 (「ガイド外の情報は要りません」) にあっても印ありと数える。読んで確かめた問題では直してある。2026-12-16 の集計では、機械が外れ・一部とした答えのうち 3 問を、読んで正解に直した (「確認したガイド」「選んでください」の言い方を拾えなかったため)。</li>
+      <li>「最後まで読んだ」は、AI が書き出した合言葉で見ている。書き出さなかっただけで、読んでいた場合もありうる。</li>
+      <li>段 2 で足した文章は、同じ言い回しのくり返しが多い。本物の長いページでは、読み方が違うかもしれない。</li>
+      <li>段 2 と段 3 は 1 条件 24 問、段 4 は 16 問なので、正答率の小さな差 (1〜2 割) は見分けられない。</li>
+      <li>段 3 で目次を大きくするために足した文は、答えに関わらない文。ページそのものが多い目次は、「50 KB を超えるガイド」の節で確かめた。</li>
+      <li>ChatGPT の一時チャットは「Personalized」(記憶を参照できる) のまま使った。段 1・2 の 282 問には、前の会話を思い出した跡は見つからなかった。</li>
+    </ul>
+  </section>
+</div>
+</body>
+</html>
