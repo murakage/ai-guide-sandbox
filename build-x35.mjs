@@ -19,6 +19,7 @@ if (list.length !== 100 || mds.length !== 100) throw new Error(`ページの数:
 const freq = {}; for (const p of list) for (const h of p.heads) freq[h] = (freq[h] ?? 0) + 1;
 const ul = (hs) => (hs.length ? `\n<ul>\n${hs.map((h) => `<li>${h}</li>`).join('\n')}\n</ul>\n` : '');
 const TOC = {
+  't-title': () => '',                                           // 題名だけ (下限を見るため、12/25 に追加)
   't-head': (p) => ul(p.heads),                                  // 題名 + 見出し (今の形)
   't-desc': (p) => `: ${esc(DESC[p.slug])}`,                      // 題名 + 説明
   't-desc-head': (p) => `: ${esc(DESC[p.slug])}${ul(p.heads)}`,   // 題名 + 説明 + 見出し
