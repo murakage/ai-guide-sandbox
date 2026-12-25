@@ -83,3 +83,11 @@ for (const [name, make] of Object.entries(PAGES)) if (make) writePages(name, PAG
   fs.writeFileSync(`${dir}/index.html`, html);
   console.log('p-split     ', c, 'ページ 平均', (n / c / 1024).toFixed(2), 'KB 目次', (Buffer.byteLength(html) / 1024).toFixed(1), 'KB');
 }
+
+// ---------- 最後の勝負の版 ----------
+// 勝った目次と勝ったページを組み合わせる。例: X35_FINAL=t-title+p-lead (p-split は見出しがページになるので、組み合わせない)
+if (process.env.X35_FINAL) for (const pair of process.env.X35_FINAL.split(',')) {
+  const [toc, page] = pair.split('+');
+  if (!TOC[toc] || !PAGES[page]) throw new Error(`組み合わせが作れない: ${pair}`);
+  writePages(`f-${toc.slice(2)}-${page.slice(2)}`, toc, PAGES[page]);
+}
