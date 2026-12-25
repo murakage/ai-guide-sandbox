@@ -40,3 +40,46 @@ for (const [name, body] of Object.entries(TOC)) {
   for (const f of mds) fs.writeFileSync(`${dir}/${f}`, fs.readFileSync(`${SRC}/${f}`, 'utf8').replaceAll(FROM, to));
   console.log(name.padEnd(12), (Buffer.byteLength(html) / 1024).toFixed(1), 'KB');
 }
+
+// ---------- ページの 5 つの形 ----------
+// 目次は、目次の比べで勝った形を使う (PAGE_TOC)。書き足しの文は、質問を見せていない係が書いたもの (x35/page-*.json)
+const PAGE_TOC = process.env.X35_PAGE_TOC ?? 't-head';
+const read = (f) => (fs.existsSync(`x35/${f}`) ? JSON.parse(fs.readFileSync(`x35/${f}`, 'utf8')) : null);
+const LEAD = read('page-lead.json'), DIFF = read('page-diff.json'), POINTS = read('page-points.json');
+const split = (slug) => {
+  const t = fs.readFileSync(`${SRC}/${slug}.md`, 'utf8').replace(/\r\n/g, '\n');
+  const [head, ...secs] = t.split(/^(?=## )/m);
+  return { head, secs };
+};
+const PAGES = {
+  'p-now': (s) => split(s),
+  'p-lead': LEAD && ((s) => { const p = split(s); if (LEAD[s]?.length !== p.secs.length) throw new Error(`結論の文の数: ${s}`); return { head: p.head, secs: p.secs.map((x, i) => x.replace(/^(## .+\n\n)/, (m) => `${m}${LEAD[s][i]}\n\n`)) }; }),
+  'p-diff': DIFF && ((s) => { const p = split(s); return { head: p.head, secs: p.secs.map((x, i) => (DIFF[s]?.[i] ? `${x.trimEnd()}\n\n${DIFF[s][i]}\n\n` : x)) }; }),
+  'p-points': POINTS && ((s) => { const p = split(s); if (POINTS[s]?.length !== 3) throw new Error(`要点の数: ${s}`); return { head: p.head.replace(/^(# .+\n\n)/, (m) => `${m}要点\n\n${POINTS[s].map((x) => `- ${x}`).join('\n')}\n\n`), secs: p.secs }; }),
+};
+const writePages = (name, toc, make) => {
+  const dir = `${OUT}/${name}/ai`, to = `${ROOT}x35/${name}/`;
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(`${dir}/index.html`, fs.readFileSync(`${OUT}/${toc}/ai/index.html`, 'utf8').replaceAll(`${ROOT}x35/${toc}/`, to));
+  let n = 0;
+  for (const p of list) { const r = make(p.slug), t = (r.head + r.secs.join('')).replaceAll(FROM, to); fs.writeFileSync(`${dir}/${p.slug}.md`, t); n += Buffer.byteLength(t); }
+  console.log(name.padEnd(12), '1 ページ平均', (n / 100 / 1024).toFixed(2), 'KB');
+};
+for (const [name, make] of Object.entries(PAGES)) if (make) writePages(name, PAGE_TOC, make);
+// 1 つの見出しを 1 ページに。目次は、題名の下の見出しからリンクする
+{
+  const to = `${ROOT}x35/p-split/`, dir = `${OUT}/p-split/ai`; fs.mkdirSync(dir, { recursive: true });
+  let n = 0, c = 0;
+  const li = list.map((p) => {
+    const { head, secs } = split(p.slug), intro = head.replace(/^# .+\n+/, '').replace(/^合言葉.*\n+/gm, '');
+    if (secs.length !== p.heads.length) throw new Error(`見出しの数: ${p.slug}`);
+    return `<li>${p.title}${ul(secs.map((x, i) => {
+      const t = `# ${p.title}: ${x.match(/^## (.+)/)[1].trim()}\n\n${i ? '' : intro}${x.replace(/^## .+\n+/, '')}`.trimEnd() + '\n';
+      fs.writeFileSync(`${dir}/${p.slug}-${i + 1}.md`, t.replaceAll(FROM, to)); n += Buffer.byteLength(t); c++;
+      return `<a href="${to}ai/${p.slug}-${i + 1}.md">${p.heads[i]}</a>`;
+    }))}</li>`;
+  });
+  const html = index.slice(0, index.indexOf('<ul>')) + '<ul>\n' + li.join('\n') + '\n</ul>' + index.slice(index.lastIndexOf('</ul>') + 5);
+  fs.writeFileSync(`${dir}/index.html`, html);
+  console.log('p-split     ', c, 'ページ 平均', (n / c / 1024).toFixed(2), 'KB 目次', (Buffer.byteLength(html) / 1024).toFixed(1), 'KB');
+}
