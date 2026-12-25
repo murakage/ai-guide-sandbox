@@ -1,0 +1,24 @@
+{
+ "name": "本番の形: 短い入力 10 問",
+ "base": "final",
+ "conds": [
+  {
+   "id": "final",
+   "build": "base",
+   "label": "短い入力",
+   "qs": [
+    "qS1",
+    "qS2",
+    "qS3",
+    "qS4",
+    "qS5",
+    "qS6",
+    "qS7",
+    "qS8",
+    "qS9",
+    "qS10"
+   ],
+   "rounds": 2
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+{
+ "name": "本番の形: 続けての質問 8 組",
+ "base": "final",
+ "conds": [
+  {
+   "id": "final",
+   "build": "base",
+   "label": "続けての質問",
+   "qs": [
+    "qT1",
+    "qT2",
+    "qT3",
+    "qT4",
+    "qT5",
+    "qT6",
+    "qT7",
+    "qT8"
+   ],
+   "rounds": 2
+  }
+ ]
+}

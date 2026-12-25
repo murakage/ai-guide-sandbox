@@ -1,0 +1,49 @@
+{
+ "name": "質問文 後半: 本番の形 (検証用の 3 行を外す)",
+ "base": "final-verify",
+ "conds": [
+  {
+   "id": "final-verify",
+   "build": "base",
+   "label": "検証用の 3 行あり",
+   "qs": [
+    "q1",
+    "q3",
+    "q5",
+    "q10",
+    "qB",
+    "qD"
+   ],
+   "rounds": 5
+  },
+  {
+   "id": "final",
+   "build": "base",
+   "label": "本番の形 (3 行なし)",
+   "qs": [
+    "q1",
+    "q3",
+    "q5",
+    "q10",
+    "qB",
+    "qD",
+    "q2",
+    "q4",
+    "q6",
+    "q7",
+    "q8",
+    "q9",
+    "q11",
+    "q12",
+    "qA",
+    "qC",
+    "qE",
+    "qF",
+    "qP1",
+    "qP2",
+    "qP3"
+   ],
+   "rounds": 5
+  }
+ ]
+}

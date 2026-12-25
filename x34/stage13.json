@@ -1,0 +1,8 @@
+{
+ "name": "質問文の追加: プランは答えが変わる場合だけ書く",
+ "base": "final",
+ "conds": [
+  { "id": "final", "build": "base", "label": "本番の形", "qs": ["q3", "q4", "q5", "q10", "qB", "qD", "qP1", "qP2", "qC"], "rounds": 5 },
+  { "id": "plan-note", "build": "base", "label": "プランの一文を足す", "qs": ["q3", "q4", "q5", "q10", "qB", "qD", "qP1", "qP2", "qC"], "rounds": 2 }
+ ]
+}

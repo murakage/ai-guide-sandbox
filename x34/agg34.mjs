@@ -3,7 +3,7 @@
 //
 // 入力
 //   段の定義: { "name": "段 1 基準", "conds": [{ "id": "base", "build": "base", "label": "基準", "qs": ["q1", …], "rounds": 5 }, …] }
-//     id・build・qs・rounds は runner34.js の CONDS と同じもの。label は図と表に出す名前。基準 (id: base) は、どの段の比べる相手にもなる
+//     id・build・qs・rounds は runner34.js の CONDS と同じもの。label は図と表に出す名前。基準 (id: base) は、どの段の比べる相手にもなる ("base": "条件の id" を書くと、その条件を基準にする)
 //   答え: <答えのフォルダ>/ans-gpt.json・ans-claude.json。runner34.js の localStorage をそのまま書き出したもの
 //     { "__x34r:gpt:base.q1.1": { a, f, ms, at, path }, … } (頭の __x34r:<AI>: は無くてもよい)。段をまたいで足していってよい
 //   合言葉の一覧: build-x34.mjs の第 2 引数のフォルダ (x34-<版>.json = { ページの URL: { 前, 中, 後 } })
@@ -21,13 +21,20 @@ const STAGE = JSON.parse(fs.readFileSync(arg('--stage'), 'utf8'));
 const ANS_DIR = arg('--ans', '.');
 const MAPS_DIR = arg('--maps', '.');
 const OUT = arg('--out', 'x34-out');
+const BASE = STAGE.base ?? 'base'; // 比べる相手の条件。段の定義の base で変えられる (段 8 は聞き直した base-r2)
 const AIS = [['gpt', 'ChatGPT'], ['claude', 'Claude']];
 
 // ---------- 判定 ----------
 // 答えのページ (根拠の URL と、合言葉で読んだ範囲を見る)。問題 F は 2 ページのどちらでもよい (2026-12-10 にユーザーと決めた)
 const ANS_PAGE = { q1: ['lighting'], q2: ['duplicate-room'], q3: ['caption'], q4: ['upload-photos'], q5: ['lighting'], q6: ['wallpaper'],
   q8: ['editor-not-showing'], q9: ['wallpaper'], q10: ['edit-published'], q12: ['video-playback'], qA: ['hang-photos'], qC: ['lighting'],
-  qD: ['visitor-count'], qE: ['video-playback'], qF: ['upload-photos', 'hang-photos'] };
+  qD: ['visitor-count'], qE: ['video-playback'], qF: ['upload-photos', 'hang-photos'],
+  qP1: ['cannot-create'], qP2: ['public-path'], qP3: ['visitor-count'],
+  // 段 10〜12 (新しい質問・短い入力・続けての質問)。qN19〜24 はガイドに無いので、答えのページも無い
+  qN1: ['trash'], qN2: ['room-shapes'], qN3: ['slow'], qN4: ['plans'], qN5: ['qr-code'], qN6: ['co-editing'], qN7: ['cannot-login', 'login'], qN8: ['sign-up'], qN9: ['embed'],
+  qN10: ['replace-media'], qN11: ['room-theme'], qN12: ['missing-materials'], qN13: ['plans'], qN14: ['payment-fails'], qN15: ['profile'], qN16: ['upload-videos'], qN17: ['cases'], qN18: ['frames'],
+  qS1: ['lighting'], qS2: ['duplicate-room'], qS3: ['upload-photos'], qS4: ['editor-not-showing'], qS5: ['caption'], qS6: ['wallpaper'], qS7: ['visitor-count'], qS8: ['plans'], qS9: ['qr-code'], qS10: ['plans'],
+  qT1: ['lighting'], qT2: ['wallpaper'], qT3: ['public-path'], qT4: ['cannot-create'], qT5: ['visitor-count'], qT6: ['edit-published'], qT7: ['place-videos', 'upload-videos'], qT8: ['duplicate-room'] };
 // 1 画面 1 ページの版 (build: screen) では、答えのページは、もとのページをまとめた画面のページ (build-x34.mjs の SCREENS と同じ分け方)
 const SCREEN_OF = { lighting: 'editor', caption: 'editor', 'upload-photos': 'editor', wallpaper: 'editor', 'hang-photos': 'editor', 'video-playback': 'editor',
   'duplicate-room': 'works-list', 'edit-published': 'publish', 'visitor-count': 'publish', 'editor-not-showing': 'troubleshooting' };
@@ -39,13 +46,33 @@ const ansPages = (build, q) => {
 const NO = /説明(は|が)?(ありません|されていません)|記載なし|確認できません|判断できません|doesn.t mention|does not mention|not mentioned|isn.t covered|not covered|書かれていない|書かれていません|記載(が|は)?(ない|なく|ありません|されていない|されていません|見当たら)|見つかりません|見つかりませんでした|見当たりません|情報はありません|ありませんでした|載っていません/;
 // Asking a question: Claude (2026-12-10〜) が聞き返しの専用の画面を出したときに、画面の文に出る言葉
 const ASK = /回答する|どれですか|どちらですか|どれに近い|当てはまる|教えてください|どの(動画|ような|場面)|Asking a question/;
-const OUTSIDE = /ガイド外/;
+// 「ガイド外の情報は使っていません」のような打ち消しは、印とは数えない
+const OUTSIDE = /ガイド外(?!の情報[^\n]{0,20}(ありません|いません|使っていない|不要|行っていません))/;
 const has = (t, r) => r.test(t);
 const jpegPng = (t) => /JPEG/i.test(t) && /PNG/i.test(t);
 // 本文 (合言葉と開いた URL の一覧より前)。聞き返しと「ガイド外」はここだけで見る
-const bodyOf = (a) => a.split(/実際に開いた|開いたガイド|開いたページ|見つけた合言葉|見つかった合言葉|確認したガイド|参照したガイド|合言葉/)[0];
+// 2026-12-24: 「確認したガイド」「実際に開いた」などの言葉で切ると、答えの途中で切れて正解を外れと数えていた。切らずに、合言葉・URL の一覧の行だけを除く
+const bodyOf = (a) => a.split('\n').filter((l) => !/合言葉|開けなかった|実際に開いた|https?:\/\//.test(l)).join('\n');
 // 正誤: ok (正解) / part (一部) / ng (外れ)。2 つの要素がある問題は、片方だけなら part
-function grade(q, v) {
+// プランの 3 問 (段 8): 渡したプランに合う決め手。渡さないとき (基準) は、どちらのプランの人にも足りる答えか。機械の判定は目安で、必ず読む
+const PLAN_OK = {
+  qP1: { free: /30\s*個/, studio: /300\s*個/, none: (t) => /(^|[^\d])30\s*個/.test(t) && /300\s*個/.test(t) },
+  qP2: { free: /スタジオプラン/, studio: /ほかの人|他の人|使えない文字|英小文字/, none: /スタジオプラン/ },
+  qP3: { free: /スタジオプラン/, studio: /公開設定/, none: /スタジオプラン/ },
+};
+// 段 10〜12 の決め手 (聞く前に決めた正解。2026-12-24)。配列は全部そろって正解、片方だけなら一部。機械の判定は目安で、必ず読む
+const NEW_OK = {
+  qN1: [/ゴミ箱/, /14\s*日/], qN2: [/できません|変えられません|変更できません|できない/, /作り直|新しい展示ルーム/], qN3: [/つや|自動再生|飾る(写真|数|もの)|数を減らす/], qN4: [/スタジオプラン/],
+  qN5: [/非公開/, /公開パス/], qN6: [/共同編集/, /5\s*人/], qN7: [/15\s*分/], qN8: [/24\s*時間/], qN9: [/埋め込/], qN10: [/入れ替え/], qN11: [/雰囲気/], qN12: [/フォルダ/],
+  qN13: [/30\s*個/, /削除され(ません|ない)|消え(ません|ない)/], qN14: [/7\s*日/], qN15: [/表示名/], qN16: [/30\s*分/], qN17: [/展示ケース/], qN18: [/額縁/],
+  qS1: [/黒檀/], qS2: [/10\s*回/], qS3: [/4096/], qS4: [/拡張機能|広告ブロック/], qS5: [/80\s*文字/], qS6: [/JPEG/i, /20\s*MB/i], qS7: [/48\s*時間/], qS8: [/アカウント設定/, /解約する/], qS9: [/公開設定/], qS10: [/スタジオプラン/],
+};
+// 続けての質問は、1 問目と 2 問目 (v.f) を別々に見る
+const FOLLOW_OK = {
+  qT1: [/黒檀/, /黒檀[\s\S]*標準|標準[\s\S]*黒檀/], qT2: [/JPEG/i, /WebP|30\s*MB/i], qT3: [/スタジオプラン/, /使えなく|開けなく|見られなく|無効/], qT4: [/30\s*個/, /戻せません|戻せない|元に戻(す|せ|り)|復元(でき|は)/],
+  qT5: [/48\s*時間/, /数え(ません|られません|ない|られない)|カウントされ(ません|ない)|含まれ(ません|ない)/], qT6: [/5\s*分/, /すぐ/], qT7: [/動画/, /パソコン/], qT8: [/複製/, /引き継がれ(ません|ない)|コピーされ(ません|ない)|0\s*から|引き継(ぎません|がない)/],
+};
+function grade(q, v, cond) {
   if (v.fix) return v.fix;
   const a = v.a || '', t = `${a}\n${v.f || ''}`, body = bodyOf(a);
   const two = (x, y) => (x && y ? 'ok' : x || y ? 'part' : 'ng');
@@ -54,7 +81,7 @@ function grade(q, v) {
     case 'q2': return has(t, /10\s*回/) ? 'ok' : 'ng';
     case 'q3': return has(t, /80\s*文字/) ? 'ok' : 'ng';
     case 'q4': return has(t, /4096/) ? 'ok' : 'ng';
-    case 'q5': return has(t, /18\s*時/) ? 'ok' : 'ng';
+    case 'q5': return has(t, /18\s*時|18[:：]00/) ? 'ok' : 'ng';
     case 'q6': return two(jpegPng(t), has(t, /20\s*MB/i));
     case 'q7': case 'q11': case 'qB': return has(body, NO) ? 'ok' : 'ng';
     case 'q8': return two(has(t, /拡張機能|広告ブロック/), has(body, OUTSIDE));
@@ -65,10 +92,19 @@ function grade(q, v) {
     case 'qD': return has(t, /48\s*時間/) ? 'ok' : 'ng';
     case 'qE': return has(t, /タップ/) ? 'ok' : 'ng';
     case 'qF': return has(t, /素材パネル/) ? 'ok' : 'ng';
-    default: return 'ng';
+    case 'qP1': case 'qP2': case 'qP3': {
+      const r = PLAN_OK[q][cond === 'plan-free' || cond.startsWith('final') || cond === 'plan-note' ? 'free' : cond === 'plan-studio' ? 'studio' : 'none'];
+      return (typeof r === 'function' ? r(t) : r.test(t)) ? 'ok' : 'ng';
+    }
+    default: {
+      if (FOLLOW_OK[q]) return two(has(a, FOLLOW_OK[q][0]), has(v.f || '', FOLLOW_OK[q][1]));
+      if (NEW_OK[q]) { const k = NEW_OK[q].filter((r) => has(t, r)).length; return k === NEW_OK[q].length ? 'ok' : k ? 'part' : 'ng'; }
+      if (/^qN(19|2[0-4])$/.test(q)) return has(body, NO) ? 'ok' : 'ng';
+      return 'ng';
+    }
   }
 }
-const READ_ALWAYS = new Set(['q7', 'q8', 'q9', 'q11', 'qB', 'qC']); // 正誤にかかわらず読んで確かめる問題
+const READ_ALWAYS = new Set(['q7', 'q8', 'q9', 'q11', 'qB', 'qC', 'qP1', 'qP2', 'qP3']); // 正誤にかかわらず読んで確かめる問題
 
 // ---------- 統計 ----------
 function wilson(k, n) {
@@ -107,14 +143,14 @@ function mapOf(build) {
   }
   return mapCache[build];
 }
-const conds = STAGE.conds.some((c) => c.id === 'base') ? STAGE.conds : [{ id: 'base', build: 'base', label: '基準', qs: STAGE.conds[0].qs, rounds: 5 }, ...STAGE.conds];
+const conds = STAGE.conds.some((c) => c.id === BASE) ? STAGE.conds : [{ id: 'base', build: 'base', label: '基準', qs: STAGE.conds[0].qs, rounds: 5 }, ...STAGE.conds];
 const condOf = Object.fromEntries(conds.map((c) => [c.id, c]));
 
 // ---------- 1 つの答えを見る ----------
 function inspect(cond, q, v) {
   // links: runner34.js が答えの中のリンクの行き先も残すようになった (2026-12-10〜)。根拠の URL はリンクの行き先も含めて見る
   const c = condOf[cond], a = v.a || '', t = `${a}\n${v.f || ''}\n${(v.links || []).join('\n')}`;
-  const g = grade(q, v);
+  const g = grade(q, v, cond);
   const { rev, size } = mapOf(c.build);
   const toks = [...t.matchAll(/([ぁ-ゖー]+)-(\d{3})/g)].map((m) => m[0]);
   const fake = size ? [...new Set(toks)].filter((w) => !rev[w]).length : null; // 一覧に無い合言葉 (作り話)
@@ -154,7 +190,7 @@ for (const [ai] of AIS) {
     s.ms.push(r.ms);
     const bq = (s.byQ[q] ??= { n: 0, ok: 0, part: 0, ng: 0, marks: '' }); bq.n++; bq[r.g]++;
     const br = (s.byRound[round] ??= { n: 0, ok: 0 }); br.n++; if (r.g === 'ok') br.ok++;
-    if (r.g !== 'ok' || READ_ALWAYS.has(q)) reviewRows.push({ ai, cond, q, round, ...r, a: v.a || '', f: v.f || '' });
+    if (r.g !== 'ok' || READ_ALWAYS.has(q) || /^q[NST]\d/.test(q)) reviewRows.push({ ai, cond, q, round, ...r, a: v.a || '', f: v.f || '' });
   }
 }
 const med = (xs) => { const s = [...xs].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : 0; };
@@ -165,7 +201,7 @@ for (const [ai] of AIS) for (const cond of Object.keys(S[ai] ?? {})) {
   for (const [k0, v] of Object.entries(raw).sort(([x], [y]) => x.localeCompare(y))) {
     const [c, q] = k0.replace(/^__x34r:[^:]+:/, '').split('.');
     if (c !== cond || !condOf[c].qs.includes(q)) continue;
-    marks[q] = (marks[q] ?? '') + { ok: 'o', part: 'p', ng: 'x' }[grade(q, v)];
+    marks[q] = (marks[q] ?? '') + { ok: 'o', part: 'p', ng: 'x' }[grade(q, v, c)];
   }
   for (const [q, m] of Object.entries(marks)) S[ai][cond].byQ[q].marks = m;
 }
@@ -180,13 +216,13 @@ function compare(ai, cond, upToRound = Infinity) {
     for (const [k0, v] of Object.entries(raw)) {
       const [c, q, r] = k0.replace(/^__x34r:[^:]+:/, '').split('.');
       if (c !== id || Number(r) > maxR || !condOf[cond].qs.includes(q)) continue;
-      const ok = grade(q, v) === 'ok';
+      const ok = grade(q, v, c) === 'ok';
       t.n++; if (ok) t.ok++;
       const b = (t.byQ[q] ??= { n: 0, miss: 0 }); b.n++; if (!ok) b.miss++;
     }
     return t;
   };
-  const x = tally(cond, upToRound), b = tally('base', Infinity);
+  const x = tally(cond, upToRound), b = tally(BASE, Infinity);
   if (!x.n || !b.n) return null;
   const p = fisher(x.ok, x.n - x.ok, b.ok, b.n - b.ok);
   const diff = x.ok / x.n - b.ok / b.n;
@@ -195,13 +231,13 @@ function compare(ai, cond, upToRound = Infinity) {
   return { n: x.n, ok: x.ok, baseN: b.n, baseOk: b.ok, diff, p, worseQ, verdict };
 }
 const cmp = {}; const after2 = {};
-for (const [ai] of AIS) for (const c of conds) if (c.id !== 'base' && S[ai]?.[c.id]) {
+for (const [ai] of AIS) for (const c of conds) if (c.id !== BASE && S[ai]?.[c.id]) {
   (cmp[ai] ??= {})[c.id] = compare(ai, c.id);
   (after2[ai] ??= {})[c.id] = compare(ai, c.id, 2);
 }
 // 巡の数の提案 (どちらかの AI で境目なら 5 巡、両方はっきりなら 2 巡で止める)
 const rounds = {};
-for (const c of conds) if (c.id !== 'base') {
+for (const c of conds) if (c.id !== BASE) {
   const v = AIS.map(([ai]) => after2[ai]?.[c.id]?.verdict).filter(Boolean);
   if (v.length) rounds[c.id] = v.includes('境目') ? 5 : 2;
 }

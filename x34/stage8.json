@@ -1,0 +1,64 @@
+{
+ "name": "質問文 前半: ガイド外の書き分け・今のプラン",
+ "base": "base-r2",
+ "conds": [
+  {
+   "id": "base-r2",
+   "build": "base",
+   "label": "基準 (聞き直し)",
+   "qs": [
+    "q7",
+    "q8",
+    "q9",
+    "q11",
+    "qB",
+    "qC",
+    "qP1",
+    "qP2",
+    "qP3",
+    "q1",
+    "qD"
+   ],
+   "rounds": 5
+  },
+  {
+   "id": "outside-head",
+   "build": "base",
+   "label": "ガイド外の情報を見出しで分ける",
+   "qs": [
+    "q7",
+    "q8",
+    "q9",
+    "q11",
+    "qB",
+    "qC"
+   ],
+   "rounds": 5
+  },
+  {
+   "id": "plan-free",
+   "build": "base",
+   "label": "今のプランを渡す (フリー)",
+   "qs": [
+    "qP1",
+    "qP2",
+    "qP3",
+    "q1",
+    "qC",
+    "qD"
+   ],
+   "rounds": 2
+  },
+  {
+   "id": "plan-studio",
+   "build": "base",
+   "label": "今のプランを渡す (スタジオ)",
+   "qs": [
+    "qP1",
+    "qP2",
+    "qP3"
+   ],
+   "rounds": 2
+  }
+ ]
+}

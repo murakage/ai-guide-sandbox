@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>「AI に聞く」のガイドと質問文の決まり</title>
+<meta name="claude:search" content="報告書。ガイドは 1 ページ 1 用件で 15 KB くらいまで、目次は 100 KB くらいまで 1 枚にする。質問文では、目次の URL だけを渡し、ページを開いてから答えさせる。補った情報は「ガイド外の情報」という見出しの下に分けて書かせ、利用者のプランはまだ渡さない。どれも決定済み。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap">
+<style>
+/* 差し色は 2 色だけ。--ok 青 = 主役・うまくいった / --ng 橙 = 失敗・注意。ほかは無彩色 */
+:root { --bg: #f6f7f8; --card: #fff; --ink: #1c2126; --sub: #59616a; --line: #d5d9de; --night: #1c2126;
+  --ok: #2462a8; --ok-s: #e4edf8; --ng: #cf5a22; --ng-s: #fbe9e0;
+  --body: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif; --head: "Zen Kaku Gothic New", "Noto Sans JP", sans-serif; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #14171a; --card: #1d2125; --ink: #e6e9ec; --sub: #a7afb8; --line: #363c43; --night: #0c0e10;
+  --ok: #7fb0ec; --ok-s: #1d2c40; --ng: #f0905f; --ng-s: #40261a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #14171a; --card: #1d2125; --ink: #e6e9ec; --sub: #a7afb8; --line: #363c43; --night: #0c0e10;
+  --ok: #7fb0ec; --ok-s: #1d2c40; --ng: #f0905f; --ng-s: #40261a; color-scheme: dark }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.8 var(--body); }
+.wrap { max-width: 1060px; margin: 0 auto; padding-inline: 20px; }
+h1, h2, h3 { font-family: var(--head); line-height: 1.4; margin: 0; text-wrap: balance; word-break: auto-phrase; }
+p { margin: 0; } a { color: var(--ok); }
+.hero { background: var(--night); color: #f1f3f5; padding-block: 40px 36px; } .hero .meta { color: #b6bec7; font-size: 14px; }
+.hero h1 { font-size: clamp(26px, 4.2vw, 38px); font-weight: 900; margin-block: 6px 12px; } .hero .answer { font-size: clamp(16px, 2vw, 18.5px); max-width: 46em; }
+main { display: flex; flex-direction: column; gap: 60px; padding-block: 36px 80px; }
+main > section { display: flex; flex-direction: column; gap: 16px; }
+h2 { font-size: 23px; padding-bottom: 8px; border-bottom: 2px solid var(--ink); display: flex; gap: 12px; align-items: center; }
+/* 番号は役割ごとに形を変える。節 = 1. / 全体図から節へ = 「1 節」の札 / 実物の注 = ア イ ウ / 動く順 = ① (図の文字として書く) */
+h2 i { flex: none; font: 900 25px/1.4 var(--head); } h2 i::after { content: "."; }
+section > p { max-width: 50em; }
+.ex { position: relative; padding: 12px 18px 12px 62px; background: var(--ok-s); border-radius: 8px; max-width: none !important; } .ex::before { content: "例"; position: absolute; left: 18px; top: 13px; width: 28px; height: 28px; border-radius: 6px; background: var(--ok); color: var(--card); font: 700 14px/28px var(--body); text-align: center; }
+figure { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 20px 22px; margin: 0; }
+figure > h3 { font-size: 17px; margin-bottom: 14px; } figcaption { font-size: 13.5px; color: var(--sub); margin-top: 12px; line-height: 1.65; }
+/* 流れ図・対応図 */
+.scroll { overflow-x: auto; } .scroll svg { display: block; width: 100%; min-width: 820px; height: auto; }
+svg text { font-family: var(--body); fill: var(--ink); } .t { font-size: 16px; font-weight: 700; } .s { font-size: 13.5px; } svg .s { fill: var(--sub); }
+.box { fill: var(--card); stroke: var(--line); stroke-width: 1.5; } .box.ok { fill: var(--ok-s); stroke: var(--ok); } .box.ng { fill: var(--ng-s); stroke: var(--ng); }
+.lane { fill: var(--bg); } svg .lt { font-size: 14px; font-weight: 700; fill: var(--sub); }
+.ic { fill: none; stroke: var(--sub); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; } .ic.ok { stroke: var(--ok); } .ic.ng { stroke: var(--ng); }
+.ln { fill: none; stroke: var(--sub); stroke-width: 2; } .ln.ok { stroke: var(--ok); } .ln.ng { stroke: var(--ng); }
+.n { fill: var(--ink); } svg .nt { fill: var(--card); font-size: 13px; font-weight: 700; }
+/* 量の図 */
+.dots { display: grid; grid-template-columns: 9em repeat(var(--n), 1fr); gap: 16px 20px; font-size: 14.5px; } .dots > span { color: var(--sub); } .dots div { display: flex; flex-direction: column; gap: 4px; } .dots .mark { flex-direction: row; align-items: center; gap: 8px; line-height: 1.5; } .mark svg { flex: none; } .o { fill: var(--ok); } .x { fill: var(--ng); }
+.bars { display: grid; grid-template-columns: minmax(6em, max-content) 1fr; gap: 10px 16px; align-items: center; font-size: 15px; } .bars div { display: flex; align-items: center; gap: 10px; } .bars i { height: 22px; background: var(--sub); border-radius: 0 3px 3px 0; } .bars i.ok { background: var(--ok); } .bars i.ng { background: var(--ng); } .bars b { white-space: nowrap; }
+/* 実物に注 */
+.note { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 26px; }
+.note .real { background: var(--bg); border-inline: 1.5px solid var(--line); padding: 10px 44px 10px 18px; font-size: 14.5px; line-height: 1.7; position: relative; }
+.note .bar { border-top: 1.5px solid var(--line); border-radius: 8px 8px 0 0; font-weight: 700; font-size: 13.5px; color: var(--sub); border-bottom: 1.5px solid var(--line); } .note .end { border-bottom: 1.5px solid var(--line); border-radius: 0 0 8px 8px; height: 10px; padding: 0; }
+.note .plain { color: var(--sub); } .note .hit { background: var(--ok-s); } .note .hit + .why + .hit { border-top: 1px solid var(--line); }
+.note .real u { position: absolute; right: 10px; top: 11px; } .note u, .note .why u { width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: var(--card); font: 700 13px/24px var(--body); text-align: center; text-decoration: none; flex: none; }
+.note .why { display: flex; gap: 10px; font-size: 14.5px; line-height: 1.7; padding-block: 10px; }
+ul { margin: 0; padding-left: 1.3em; } li + li { margin-top: 6px; }
+.tw { overflow-x: auto; } table { border-collapse: collapse; width: 100%; font-size: 14.5px; } th, td { text-align: left; vertical-align: top; padding: 7px 14px 7px 0; border-bottom: 1px solid var(--line); } thead th { color: var(--sub); font-size: 13px; }
+@media (max-width: 640px) { figure { padding: 14px; } .dots { grid-template-columns: repeat(var(--n), 1fr); gap: 10px 12px; } .dots > span { grid-column: 1 / -1; } .dots > span:empty { display: none; }
+  .note { grid-template-columns: 1fr; } .note .why { padding: 8px 0 14px; } .note .why:empty { display: none; } .note .end { display: none; } .note .real { border: 1.5px solid var(--line); border-radius: 6px; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--sub)"/></marker><marker id="mok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ok)"/></marker><marker id="mng" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ng)"/></marker></defs></svg>
+<header class="hero"><div class="wrap"><p class="meta">決まりのまとめ ・ 架空のアプリ「ハコニワ Studio」での検証から (2026-12-25)</p><h1>「AI に聞く」のガイドと質問文の決まり</h1><p class="answer">ガイドは 1 ページ 1 用件で 15 KB くらいまで、目次は 100 KB くらいまで 1 枚にする。質問文では、目次の URL だけを渡し、ページを開いてから答えさせる。補った情報は「ガイド外の情報」という見出しの下に分けて書かせ、利用者のプランはまだ渡さない。どれも決定済み。</p></div></header>
+<main class="wrap">
+<section>
+<h2>全体図</h2>
+<figure><h3>AI に渡すのは質問文だけ。答えのページは、AI が目次から選んで開く</h3>
+<div class="scroll"><svg viewBox="-10 -10 1020 362" role="img" aria-label="AI に渡すのは質問文だけ。答えのページは、AI が目次から選んで開く"><rect class="lane" x="0" y="2" width="1000" height="164" rx="10"/><text class="lt" x="14" y="26">アプリの側</text><rect class="lane" x="0" y="184" width="1000" height="164" rx="10"/><text class="lt" x="14" y="208">AI の側</text><path class="ln " d="M176.81 96H280.73" marker-end="url(#m)"/><text class="s" x="228.77" y="88" text-anchor="middle">困りごと</text><path class="ln " d="M446.54 96H550.46" marker-end="url(#m)"/><text class="s" x="498.5" y="88" text-anchor="middle">画面の名前</text><path class="ln " d="M634.865 150V221" marker-end="url(#m)"/><text class="s" x="644.865" y="190.5" text-anchor="start">送る</text><path class="ln " d="M553.46 278H449.54" marker-end="url(#m)"/><text class="s" x="501.5" y="270" text-anchor="middle">開く</text><path class="ln " d="M283.73 278H179.81" marker-end="url(#m)"/><text class="s" x="231.77" y="270" text-anchor="middle">選んで開く</text><rect class="box " x="14" y="42" width="162.81" height="108" rx="8"/><svg x="77.405" y="53" width="36" height="36" viewBox="0 0 24 24" aria-hidden="true"><path class="ic " d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.5 3.500-7 8-7s8 2.500 8 7"/></svg><text class="t" x="95.405" y="113" text-anchor="middle">利用者</text><text class="s" x="95.405" y="134" text-anchor="middle">「月光が選べません」</text><rect class="box " x="283.73" y="42" width="162.81" height="108" rx="8"/><svg x="347.135" y="63" width="36" height="36" viewBox="0 0 24 24" aria-hidden="true"><path class="ic " d="M3 5h18v8H3zM12 10l2 10 2-4 4-2z"/></svg><text class="t" x="365.135" y="123" text-anchor="middle">AI に聞く</text><rect class="box ok" x="553.46" y="42" width="162.81" height="108" rx="8"/><svg x="616.865" y="53" width="36" height="36" viewBox="0 0 24 24" aria-hidden="true"><path class="ic ok" d="M4 4h16v12H11l-5 4v-4H4zM8 9h8M8 12h5"/></svg><text class="t" x="634.865" y="113" text-anchor="middle">質問文</text><text class="s" x="634.865" y="134" text-anchor="middle">目次の URL 入り</text><rect class="n" x="547.46" y="33" width="38" height="21" rx="4"/><text class="nt" x="566.46" y="48" text-anchor="middle">3 節</text><rect class="box " x="553.46" y="224" width="162.81" height="108" rx="8"/><svg x="616.865" y="245" width="36" height="36" viewBox="0 0 24 24" aria-hidden="true"><path class="ic " d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 16v4M17 18h4"/></svg><text class="t" x="634.865" y="305" text-anchor="middle">ChatGPT など</text><rect class="box ok" x="283.73" y="224" width="162.81" height="108" rx="8"/><svg x="347.135" y="235" width="36" height="36" viewBox="0 0 24 24" aria-hidden="true"><path class="ic ok" d="M4 6h.01M4 12h.01M4 18h.01M8 6h12M8 12h12M8 18h12"/></svg><text class="t" x="365.135" y="295" text-anchor="middle">目次</text><text class="s" x="365.135" y="316" text-anchor="middle">題名と見出し</text><rect class="n" x="277.73" y="215" width="38" height="21" rx="4"/><text class="nt" x="296.73" y="230" text-anchor="middle">2 節</text><rect class="box ok" x="14" y="224" width="162.81" height="108" rx="8"/><svg x="77.405" y="235" width="36" height="36" viewBox="0 0 24 24" aria-hidden="true"><path class="ic ok" d="M8 7h11v14H8zM5 17V3h11M11 12h5M11 16h5"/></svg><text class="t" x="95.405" y="295" text-anchor="middle">ガイドのページ</text><text class="s" x="95.405" y="316" text-anchor="middle">照明を変える</text><rect class="n" x="8" y="215" width="38" height="21" rx="4"/><text class="nt" x="27" y="230" text-anchor="middle">1 節</text></svg></div>
+<figcaption>青は、この紙で決まりを書いたところ。数字は節の番号。</figcaption></figure>
+</section>
+
+<section>
+<h2><i>1</i>ガイドのページは、どう書けばよいか</h2>
+<p><b>1 ページに 1 つの用件だけを、15 KB くらいまでで書く。</b>上限は 50 KB。どちらも決定済み。</p>
+<ul>
+<li>見出しは 3〜6 つ。「補足」「その他」は使わず、中身が分かる言葉にする。</li>
+<li>表は使わず、文章と箇条書きで書く。手順には番号を付ける。</li>
+<li>AI へのお願いはページに書かない。質問文に書く。</li>
+</ul>
+<figure><h3>ページが大きくなると、ChatGPT は最後まで読まなくなる</h3>
+<div class="bars"><span>3 KB ほど (35/35)</span><div><i class="ok" style="width:80%"></i><b>100 %</b></div><span>15 KB (20/21)</span><div><i class="ok" style="width:76%"></i><b>95 %</b></div><span>50 KB (7/21)</span><div><i class="ng" style="width:26.400000000000002%"></i><b>33 %</b></div><span>100 KB (3/21)</span><div><i class="ng" style="width:11.200000000000001%"></i><b>14 %</b></div></div>
+<figcaption>答えのページを最後まで読んだ割合。Claude はどの大きさでも全部読んだ。</figcaption></figure>
+<p class="ex">100 KB のページで「写真の説明文が途中で切れる」と聞くと、ChatGPT は 3 回のうち 1 回、手前にある「400 文字まで」を原因と答えた。正しくは「スマートフォンでは最初の 80 文字だけ出る」。</p>
+</section>
+
+<section>
+<h2><i>2</i>目次は、何を載せて、どこまで大きくしてよいか</h2>
+<p><b>ページの題名と、その下に見出しを並べた 1 枚にする。100 KB くらいまでは分けない。</b>どちらも決定済み。233 ページ・99 KB の目次 1 枚で、ChatGPT は 29/30、Claude は 30/30 正解した。</p>
+<ul>
+<li>目次は HTML にし、題名を答えのページへのリンクにする。ChatGPT は、文字だけの URL の一覧からはページを開けなかった。</li>
+<li>それより大きくて 2 段に分けるときも、1 枚目の題名から答えのページを直接開けるようにする。題名にリンクが無い 2 段の目次では、ChatGPT の正解が 8/30 に落ちた。</li>
+<li>困りごとの言葉での説明、関連ページへのリンク、アプリの説明は、必須にしない。入れても結果は変わらなかった。</li>
+</ul>
+</section>
+
+<section>
+<h2><i>3</i>AI に渡す質問文は、どんな文か</h2>
+<p><b>質問・画面・目次の URL・答え方の 4 つを、この順で渡す。</b>前の質問文から変えたのは、番号を付けた 1 か所だけ (12 月 25 日に決定)。</p>
+<figure><h3>決まった質問文の全文</h3>
+<div class="note"><div class="real bar">AI に送る質問文 (例: 月光が選べない)</div><div class="why"></div><div class="real plain">「ハコニワ Studio」について、次の質問に答えてください。</div><div class="why"></div><div class="real plain">【質問】<br>照明の「月光」が選べません。</div><div class="why"></div><div class="real plain">【今開いている画面】<br>編集画面</div><div class="why"></div><div class="real plain">【使い方ガイド】<br>(目次の URL)<br>Web 検索より先に、この目次の題名・説明・見出しの中から、質問と同じ言葉や同じ意味の言葉を含むページを開いてください。目次だけで内容を推測せず、ページを開いて確認してから回答してください。</div><div class="why"></div><div class="real plain">【答え方】<br>- ガイドの内容をもとに回答し、根拠にしたページの URL を書いてください。<br>- ガイドに書かれていない場合は、「ガイドには書かれていません」と書いてください。<br>- ガイドの内容だけでは答えられない場合や、回答が不十分な場合は、Web 検索や一般的な情報で補ってください。</div><div class="why"></div><div class="real hit">Web 検索や一般的な情報で補った内容は、ガイドの内容と混ぜず、「ガイド外の情報」という見出しの下に分けて書いてください。<u>ア</u></div><div class="why"><u>ア</u><span>公式の説明と、AI が足した話を見分けやすくする</span></div><div class="real plain">- 質問があいまいな場合のみ、回答の前に選択肢つきの質問を 1 つしてください。</div><div class="why"></div><div class="real end"></div><div class="why"></div></div></figure>
+<p>この一文を入れても、正解は落ちなかった。ChatGPT は 27/30、Claude は 12/12 で、ChatGPT の残り 3 件も間違いではなく、ガイドに無い手順を補わなかっただけだった。検証では、読んだ所を確かめる 3 行も付けていた。プランも渡した別の形では、その 3 行を外しても差は無かった。</p>
+</section>
+
+<section>
+<h2><i>4</i>利用者のプランは、AI に渡すほうがよいか</h2>
+<p><b>まだ渡さない (12 月 25 日に決定)。渡さなくても正解しており、渡すと余計なプランの話が増える。</b></p>
+<ul>
+<li>良くなること: スタジオプランの人には、使っていないフリープランの説明が減る (ChatGPT は 6 件で 23 行から 9 行、Claude は 25 行から 2 行)。フリープランの人には、ほとんど変わらない。</li>
+<li>悪くなること: プランに関係の無い質問でも、「プランによって画質が変わるという説明はありません」のような断り書きが付く。</li>
+</ul>
+<figure><h3>「プランは答えが変わる場合だけ書く」と頼んでも、ChatGPT では半分残る</h3>
+<div class="bars"><span>ChatGPT 渡さない (9/54)</span><div><i class="" style="width:13.877551020408163%"></i><b>17 %</b></div><span>ChatGPT 渡す (49/50)</span><div><i class="ng" style="width:80%"></i><b>98 %</b></div><span>ChatGPT 渡して頼む (6/12)</span><div><i class="ng" style="width:40.816326530612244%"></i><b>50 %</b></div><span>Claude 渡さない (6/24)</span><div><i class="" style="width:20.408163265306122%"></i><b>25 %</b></div><span>Claude 渡す (43/50)</span><div><i class="ng" style="width:70.20408163265306%"></i><b>86 %</b></div><span>Claude 渡して頼む (0/12)</span><div><i class="" style="width:0%"></i><b>0 %</b></div></div>
+<figcaption>プランに関係の無い質問で、プランに触れた答えの割合。「渡して頼む」は件数が少ないので目安。</figcaption></figure>
+<p>プランごとに画面や手順が大きく変わるアプリでは、渡す価値が上がる。そのときは「プランのことは、プランによって答えが変わる場合だけ書いてください。」を必ず一緒に入れる。</p>
+</section>
+
+<section>
+<h2><i>5</i>この質問文で、まだ起きる困りごとは何か</h2>
+<p><b>ChatGPT に 2 つ残る。答えと逆の書き出しと、続けて聞かれたときの探し漏れ。</b>どちらも Claude では起きなかった。</p>
+<p>1 つ目は、答えと逆のことを書き出してから、あとで直すこと。そうなった 10 件とも最後は正しく結んでいたが、最初の 1 行だけを読む人は誤解する。</p>
+<p class="ex">「有料プランにすれば、月光を使えますか？」に、ChatGPT は「使える可能性があります」と書き出し、下のほうで「有料プランへの変更は必要ありません」と直した。プランを渡さない質問文で 27 件中 5 件。渡した質問文でも 12 件中 5 件で、どの質問文でも直っていない。</p>
+<p>2 つ目は、同じ会話で次を聞かれたとき、目次から探し直さずに答えること。ChatGPT で 16 件中 3 件あった。</p>
+<p class="ex">壁紙の質問のあとで「じゃあ、その画像を写真として飾るのはどうですか？」と聞くと、1 回は、写真を壁に飾るページがガイドにあるのに「公式情報は確認できませんでした」と答えた。</p>
+</section>
+
+<section>
+<h2><i>6</i>まだ確かめていないことは何か</h2>
+<ul>
+<li><b>決まった質問文そのものでは、まだ聞いていない。</b>見出しの一文は検証用の 3 行を付けて、3 行を外す比べはプランを渡して、それぞれ確かめた。</li>
+<li><b>プランを渡す形に変えるときは、</b>プランの名前だけにし、メールアドレスや契約の番号は渡さない。</li>
+</ul>
+<p>確かめたのは ChatGPT と Claude だけ。ほかの AI の答えは、この検証ではまだ試していない。詳しい数字は<a href="https://claude.ai/artifact/Enj5bC9QN5APbhMxSBth41">検証の報告資料</a>にある。</p>
+</section>
+</main>
+</body>
+</html>
