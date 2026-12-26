@@ -50,7 +50,7 @@ async function send(s) {
   for (let i = 0; i < 20; i++) { const b = vis(SEND); if (b && !b.disabled) { b.click(); return true; } await sleep(500); }
   return false;
 }
-const LIMIT = /usage limit|Usage credits|Stopped by|reached your|上限に達し|quick check to keep/i;
+const LIMIT = /usage limit|Usage credits|Stopped by|reached your|quick check to keep/i;
 async function waitAnswer() {
   const t0 = Date.now(); let last = '', stable = 0;
   while (Date.now() - t0 < 600000) {
