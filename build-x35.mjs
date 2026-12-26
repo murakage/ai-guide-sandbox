@@ -8,6 +8,8 @@ const SRC = 'public/x34/pages-100/ai', OUT = 'public/x35';
 const FROM = `${ROOT}x34/pages-100/`;
 const DESC = { ...JSON.parse(fs.readFileSync('content-x34/descriptions.json', 'utf8')), ...DESC_100 };
 const USER = fs.existsSync('x35/user-heads.json') ? JSON.parse(fs.readFileSync('x35/user-heads.json', 'utf8')) : null;
+const FULL = JSON.parse(fs.readFileSync('x35/desc-full.json', 'utf8'));
+const NEXT = JSON.parse(fs.readFileSync('x35/next-pages.json', 'utf8'));   // 「できない」の文のすぐ後ろに足す、できる方法と行き先
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const index = fs.readFileSync(`${SRC}/index.html`, 'utf8');
 const mds = fs.readdirSync(SRC).filter((f) => f.endsWith('.md'));
@@ -23,6 +25,7 @@ const TOC = {
   't-head': (p) => ul(p.heads),                                  // 題名 + 見出し (今の形)
   't-desc': (p) => `: ${esc(DESC[p.slug])}`,                      // 題名 + 説明
   't-desc-head': (p) => `: ${esc(DESC[p.slug])}${ul(p.heads)}`,   // 題名 + 説明 + 見出し
+  't-full': (p) => `: ${esc(FULL[p.slug])}`,                      // 題名 + すべての節に触れる説明 (結果を見てから 12/27 に追加。質問を知らない係が書いた)
   't-uniq': (p) => ul(p.heads.filter((h) => freq[h] < 3)),        // 題名 + 見出し (くり返しの見出しを外す)
 };
 if (USER) TOC['t-user'] = (p) => ul(USER[p.slug].map(esc));       // 題名 + 利用者の言葉の見出し
@@ -57,6 +60,8 @@ const PAGES = {
   'p-diff': DIFF && ((s) => { const p = split(s); return { head: p.head, secs: p.secs.map((x, i) => (DIFF[s]?.[i] ? `${x.trimEnd()}\n\n${DIFF[s][i]}\n\n` : x)) }; }),
   'p-points': POINTS && ((s) => { const p = split(s); if (POINTS[s]?.length !== 3) throw new Error(`要点の数: ${s}`); return { head: p.head.replace(/^(# .+\n\n)/, (m) => `${m}要点\n\n${POINTS[s].map((x) => `- ${x}`).join('\n')}\n\n`), secs: p.secs }; }),
 };
+// 「できない」の文に、できる方法と行き先を足す
+PAGES['p-next'] = (s) => { const r = split(s), adds = NEXT.filter((x) => x.slug === s); for (const x of adds) { let n = 0; const put = (t) => t.includes(x.after) ? (n++, t.replace(x.after, (m) => `${m}${x.add}`)) : t; r.head = put(r.head); r.secs = r.secs.map(put); if (n !== 1) throw new Error(`足す場所: ${s} ${x.after} ${n}`); } return r; };
 const writePages = (name, toc, make) => {
   const dir = `${OUT}/${name}/ai`, to = `${ROOT}x35/${name}/`;
   fs.mkdirSync(dir, { recursive: true });
@@ -66,6 +71,7 @@ const writePages = (name, toc, make) => {
   console.log(name.padEnd(12), '1 ページ平均', (n / 100 / 1024).toFixed(2), 'KB');
 };
 for (const [name, make] of Object.entries(PAGES)) if (make) writePages(name, PAGE_TOC, make);
+writePages('f-full-next', 't-full', PAGES['p-next']);   // 直した説明 × 行き先を足したページ
 // 1 つの見出しを 1 ページに。目次は、題名の下の見出しからリンクする
 {
   const to = `${ROOT}x35/p-split/`, dir = `${OUT}/p-split/ai`; fs.mkdirSync(dir, { recursive: true });
