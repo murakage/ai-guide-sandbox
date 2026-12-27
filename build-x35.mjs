@@ -71,6 +71,7 @@ const writePages = (name, toc, make) => {
   console.log(name.padEnd(12), '1 ページ平均', (n / 100 / 1024).toFixed(2), 'KB');
 };
 for (const [name, make] of Object.entries(PAGES)) if (make) writePages(name, PAGE_TOC, make);
+writePages('f-desc-next', 't-desc', PAGES['p-next']);   // 最終案: 題名 + 説明の目次 × 行き先を足したページ
 writePages('f-full-next', 't-full', PAGES['p-next']);   // 直した説明 × 行き先を足したページ
 // 1 つの見出しを 1 ページに。目次は、題名の下の見出しからリンクする
 {
