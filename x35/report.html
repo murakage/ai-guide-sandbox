@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 向けガイドの目次とページは、どんな形がよいか</title>
+<meta name="claude:search" content="報告書。目次は「題名と 1 文の説明」、ページは今の形のままを勧める。正解の数は今の形と変わらず、目次が 4 割小さくなる。外れを減らすには形より中身で、「できません」のあとに、できる方法とページ名を足すと、くり返し外れていた質問に答えられた。相談したいことが 2 つある。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap">
+<style>
+/* 差し色は 2 色だけ。--ok 青 = 主役・うまくいった / --ng 橙 = 失敗・注意。ほかは無彩色 */
+:root { --bg: #f6f7f8; --card: #fff; --ink: #1c2126; --sub: #59616a; --line: #d5d9de; --night: #1c2126;
+  --ok: #2462a8; --ok-s: #e4edf8; --ng: #cf5a22; --ng-s: #fbe9e0;
+  --body: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif; --head: "Zen Kaku Gothic New", "Noto Sans JP", sans-serif; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #14171a; --card: #1d2125; --ink: #e6e9ec; --sub: #a7afb8; --line: #363c43; --night: #0c0e10;
+  --ok: #7fb0ec; --ok-s: #1d2c40; --ng: #f0905f; --ng-s: #40261a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #14171a; --card: #1d2125; --ink: #e6e9ec; --sub: #a7afb8; --line: #363c43; --night: #0c0e10;
+  --ok: #7fb0ec; --ok-s: #1d2c40; --ng: #f0905f; --ng-s: #40261a; color-scheme: dark }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.8 var(--body); }
+.wrap { max-width: 1060px; margin: 0 auto; padding-inline: 20px; }
+h1, h2, h3 { font-family: var(--head); line-height: 1.4; margin: 0; text-wrap: balance; word-break: auto-phrase; }
+p { margin: 0; } a { color: var(--ok); }
+.hero { background: var(--night); color: #f1f3f5; padding-block: 40px 36px; } .hero .meta { color: #b6bec7; font-size: 14px; }
+.hero h1 { font-size: clamp(26px, 4.2vw, 38px); font-weight: 900; margin-block: 6px 12px; } .hero .answer { font-size: clamp(16px, 2vw, 18.5px); max-width: 46em; }
+main { display: flex; flex-direction: column; gap: 60px; padding-block: 36px 80px; }
+main > section { display: flex; flex-direction: column; gap: 16px; }
+h2 { font-size: 23px; padding-bottom: 8px; border-bottom: 2px solid var(--ink); display: flex; gap: 12px; align-items: center; }
+/* 番号は役割ごとに形を変える。節 = 1. / 全体図から節へ = 「1 節」の札 / 実物の注 = ア イ ウ / 動く順 = ① (図の文字として書く) */
+h2 i { flex: none; font: 900 25px/1.4 var(--head); } h2 i::after { content: "."; }
+section > p { max-width: 50em; }
+.ex { position: relative; padding: 12px 18px 12px 62px; background: var(--ok-s); border-radius: 8px; max-width: none !important; } .ex::before { content: "例"; position: absolute; left: 18px; top: 13px; width: 28px; height: 28px; border-radius: 6px; background: var(--ok); color: var(--card); font: 700 14px/28px var(--body); text-align: center; }
+figure { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 20px 22px; margin: 0; }
+figure > h3 { font-size: 17px; margin-bottom: 14px; } figcaption { font-size: 13.5px; color: var(--sub); margin-top: 12px; line-height: 1.65; }
+/* 流れ図・対応図 */
+.scroll { overflow-x: auto; } .scroll svg { display: block; width: 100%; min-width: 820px; height: auto; }
+svg text { font-family: var(--body); fill: var(--ink); } .t { font-size: 16px; font-weight: 700; } .s { font-size: 13.5px; } svg .s { fill: var(--sub); }
+.box { fill: var(--card); stroke: var(--line); stroke-width: 1.5; } .box.ok { fill: var(--ok-s); stroke: var(--ok); } .box.ng { fill: var(--ng-s); stroke: var(--ng); }
+.lane { fill: var(--bg); } svg .lt { font-size: 14px; font-weight: 700; fill: var(--sub); }
+.ic { fill: none; stroke: var(--sub); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; } .ic.ok { stroke: var(--ok); } .ic.ng { stroke: var(--ng); }
+.ln { fill: none; stroke: var(--sub); stroke-width: 2; } .ln.ok { stroke: var(--ok); } .ln.ng { stroke: var(--ng); }
+.n { fill: var(--ink); } svg .nt { fill: var(--card); font-size: 13px; font-weight: 700; }
+/* 量の図 */
+.dots { display: grid; grid-template-columns: 9em repeat(var(--n), 1fr); gap: 16px 20px; font-size: 14.5px; } .dots > span { color: var(--sub); } .dots div { display: flex; flex-direction: column; gap: 4px; } .dots .mark { flex-direction: row; align-items: center; gap: 8px; line-height: 1.5; } .mark svg { flex: none; } .o { fill: var(--ok); } .x { fill: var(--ng); }
+.bars { display: grid; grid-template-columns: minmax(6em, max-content) 1fr; gap: 10px 16px; align-items: center; font-size: 15px; } .bars div { display: flex; align-items: center; gap: 10px; } .bars i { height: 22px; background: var(--sub); border-radius: 0 3px 3px 0; } .bars i.ok { background: var(--ok); } .bars i.ng { background: var(--ng); } .bars b { white-space: nowrap; }
+/* 実物に注 */
+.note { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 26px; }
+.note .real { background: var(--bg); border-inline: 1.5px solid var(--line); padding: 10px 44px 10px 18px; font-size: 14.5px; line-height: 1.7; position: relative; }
+.note .bar { border-top: 1.5px solid var(--line); border-radius: 8px 8px 0 0; font-weight: 700; font-size: 13.5px; color: var(--sub); border-bottom: 1.5px solid var(--line); } .note .end { border-bottom: 1.5px solid var(--line); border-radius: 0 0 8px 8px; height: 10px; padding: 0; }
+.note .plain { color: var(--sub); } .note .hit { background: var(--ok-s); } .note .hit + .why + .hit { border-top: 1px solid var(--line); }
+.note .real u { position: absolute; right: 10px; top: 11px; } .note u, .note .why u { width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: var(--card); font: 700 13px/24px var(--body); text-align: center; text-decoration: none; flex: none; }
+.note .why { display: flex; gap: 10px; font-size: 14.5px; line-height: 1.7; padding-block: 10px; }
+ul { margin: 0; padding-left: 1.3em; } li + li { margin-top: 6px; }
+.tw { overflow-x: auto; } table { border-collapse: collapse; width: 100%; font-size: 14.5px; } th, td { text-align: left; vertical-align: top; padding: 7px 14px 7px 0; border-bottom: 1px solid var(--line); } thead th { color: var(--sub); font-size: 13px; }
+@media (max-width: 640px) { figure { padding: 14px; } .dots { grid-template-columns: repeat(var(--n), 1fr); gap: 10px 12px; } .dots > span { grid-column: 1 / -1; } .dots > span:empty { display: none; }
+  .note { grid-template-columns: 1fr; } .note .why { padding: 8px 0 14px; } .note .why:empty { display: none; } .note .end { display: none; } .note .real { border: 1.5px solid var(--line); border-radius: 6px; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--sub)"/></marker><marker id="mok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ok)"/></marker><marker id="mng" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ng)"/></marker></defs></svg>
+<header class="hero"><div class="wrap"><p class="meta">35 回目の検証 ・ 下書き ・ 2026 年 12 月 27 日</p><h1>AI 向けガイドの目次とページは、どんな形がよいか</h1><p class="answer">目次は「題名と 1 文の説明」、ページは今の形のままを勧める。正解の数は今の形と変わらず、目次が 4 割小さくなる。外れを減らすには形より中身で、「できません」のあとに、できる方法とページ名を足すと、くり返し外れていた質問に答えられた。相談したいことが 2 つある。</p></div></header>
+<main class="wrap">
+<section>
+  <h2>全体図</h2>
+  <figure><h3>AI は目次でページを選び、読んだページから答える</h3>
+<div class="scroll"><svg viewBox="-10 -10 1020 362" role="img" aria-label="AI は目次でページを選び、読んだページから答える"><rect class="lane" x="0" y="2" width="1000" height="164" rx="10"/><text class="lt" x="14" y="26">AI の動き</text><rect class="lane" x="0" y="184" width="1000" height="164" rx="10"/><text class="lt" x="14" y="208">ガイドに入れるもの</text><path class="ln " d="M176.81 96H280.73" marker-end="url(#m)"/><path class="ln " d="M446.54 96H550.46" marker-end="url(#m)"/><path class="ln " d="M716.27 96H820.1899999999999" marker-end="url(#m)"/><path class="ln ok" d="M365.135 224V153" marker-end="url(#mok)"/><path class="ln ok" d="M634.865 224V153" marker-end="url(#mok)"/><rect class="box " x="14" y="42" width="162.81" height="108" rx="8"/><svg x="77.405" y="53" width="36" height="36" viewBox="0 0 24 24" aria-hidden="true"><path class="ic " d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.5 3.500-7 8-7s8 2.500 8 7"/></svg><text class="t" x="95.405" y="113" text-anchor="middle">質問が来る</text><text class="s" x="95.405" y="134" text-anchor="middle">前の URL で見せたい</text><rect class="box " x="283.73" y="42" width="162.81" height="108" rx="8"/><svg x="347.135" y="53" width="36" height="36" viewBox="0 0 24 24" aria-hidden="true"><path class="ic " d="M4 6h.01M4 12h.01M4 18h.01M8 6h12M8 12h12M8 18h12"/></svg><text class="t" x="365.135" y="113" text-anchor="middle">目次を読む</text><text class="s" x="365.135" y="134" text-anchor="middle">100 ページ分</text><rect class="box " x="553.46" y="42" width="162.81" height="108" rx="8"/><svg x="616.865" y="53" width="36" height="36" viewBox="0 0 24 24" aria-hidden="true"><path class="ic " d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></svg><text class="t" x="634.865" y="113" text-anchor="middle">ページを読む</text><text class="s" x="634.865" y="134" text-anchor="middle">たいてい数ページ</text><rect class="box " x="823.1899999999999" y="42" width="162.81" height="108" rx="8"/><svg x="886.5949999999999" y="63" width="36" height="36" viewBox="0 0 24 24" aria-hidden="true"><path class="ic " d="M4 4h16v12H11l-5 4v-4H4zM8 9h8M8 12h5"/></svg><text class="t" x="904.5949999999999" y="123" text-anchor="middle">答える</text><rect class="box ok" x="283.73" y="224" width="162.81" height="108" rx="8"/><svg x="347.135" y="235" width="36" height="36" viewBox="0 0 24 24" aria-hidden="true"><path class="ic ok" d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12l3 3 5-6"/></svg><text class="t" x="365.135" y="295" text-anchor="middle">題名と 1 文の説明</text><text class="s" x="365.135" y="316" text-anchor="middle">平均 28 字</text><rect class="n" x="277.73" y="215" width="38" height="21" rx="4"/><text class="nt" x="296.73" y="230" text-anchor="middle">1 節</text><rect class="box ok" x="553.46" y="224" width="162.81" height="108" rx="8"/><svg x="616.865" y="235" width="36" height="36" viewBox="0 0 24 24" aria-hidden="true"><path class="ic ok" d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12l3 3 5-6"/></svg><text class="t" x="634.865" y="295" text-anchor="middle">今の文章の形</text><text class="s" x="634.865" y="316" text-anchor="middle">行き先を 1 文足す</text><rect class="n" x="547.46" y="215" width="38" height="21" rx="4"/><text class="nt" x="566.46" y="230" text-anchor="middle">2 節</text></svg></div>
+  <figcaption>青は、この検証で勧める形。架空のアプリのガイド 100 ページで確かめた。</figcaption></figure>
+</section>
+<section>
+  <h2><i>1</i>目次には、何をどれだけ入れるか</h2>
+  <p>題名と、1 文の説明だけでよい。見出しを全部並べる今の形と、正解の数に差が出なかった。軽い AI（Haiku 5.5）に同じ質問をした合計は、説明の形が 294/312、今の形が 287/312。上位の AI（Opus 5.6）は、どちらも 120/120 だった。</p>
+  <figure><h3>同じくらい正しく答えられて、大きさは 4 割小さい</h3>
+<div class="bars"><span>題名だけ</span><div><i class="" style="width:22.271714922048996%"></i><b>12.5 KB</b></div><span>題名と説明</span><div><i class="ok" style="width:36.70378619153675%"></i><b>20.6 KB</b></div><span>題名と、ほかと違う見出し</span><div><i class="" style="width:55.055679287305125%"></i><b>30.9 KB</b></div><span>題名と見出し（今の形）</span><div><i class="" style="width:64.4988864142539%"></i><b>36.2 KB</b></div><span>題名と利用者の言葉</span><div><i class="" style="width:69.48775055679288%"></i><b>39 KB</b></div><span>題名と説明と見出し</span><div><i class="" style="width:80%"></i><b>44.9 KB</b></div></div>
+  <figcaption>100 ページ分の目次の大きさ。最初の比べ（12 問を 8 回ずつ）の正解は、上から 91、95、94、90、89、91（それぞれ 96 回中）で、差は偶然の範囲。</figcaption></figure>
+  <p>目次を 100 KB までに収めるなら、今の形は約 270 ページ、説明の形は約 480 ページまで入る計算になる。</p>
+  <p><b>説明を長くしても良くならなかった。</b>すべての節に触れるように平均 61 字へ伸ばした版は 64/72 で、短い説明の 70/72 を超えなかった。</p>
+  <p><b>弱点は、説明に無い症状を見つけにくいこと。</b>「電池を長持ちさせる設定にしたら絵がざらざらする」は、見出しに「省電力の設定」がある今の形なら 3 回中 2 回正解し、説明の形は 3 回とも外れた。説明に症状を足すと、直した 2 つの版で 6 回とも正解した。</p>
+</section>
+<section>
+  <h2><i>2</i>各ページには、何をどの形で入れるか</h2>
+  <p>今の文章の形のままでよい。1 ページは 1 つの話題で、平均 2.2 KB。形を変えた 4 つの案は、どれも今の形を超えなかった。</p>
+  <figure><h3>細かく分けると、いちばん悪くなる</h3>
+<div class="bars"><span>今の形</span><div><i class="ok" style="width:80%"></i><b>94 回</b></div><span>答えを先頭に足す</span><div><i class="" style="width:80%"></i><b>94 回</b></div><span>ほかの数字との違いも書く</span><div><i class="" style="width:78.29787234042553%"></i><b>92 回</b></div><span>要点を箇条書きで足す</span><div><i class="" style="width:76.59574468085107%"></i><b>90 回</b></div><span>見出しごとに分ける</span><div><i class="ng" style="width:72.34042553191489%"></i><b>85 回</b></div></div>
+  <figcaption>12 問を 8 回ずつ、96 回のうちの正解（Haiku 5.5）。Opus 5.6 は、どの形も 48/48。</figcaption></figure>
+  <p>見出しごとに分けると 522 ページになり、目次も 73.7 KB に増える。AI は手前のページで答えを止めやすくなった。</p>
+</section>
+<section>
+  <h2><i>3</i>では、何を直せば正解が増えるか</h2>
+  <p>「できません」で終わる文のあとに、できる方法とページ名を 1 文足す。くり返し外れた質問を調べると、原因は並べ方よりも、書いてある中身にあった。</p>
+  <figure><h3>外れの原因は 3 つあり、直し方もそれぞれ違う</h3>
+<div class="scroll"><svg viewBox="-10 -10 1020 264" role="img" aria-label="外れの原因は 3 つあり、直し方もそれぞれ違う"><text class="lt" x="0" y="16">質問の例</text><text class="lt" x="356.6666666666667" y="16">外れた原因</text><text class="lt" x="713.3333333333334" y="16">直し方</text><path class="ln ng" d="M286.6666666666667 63H353.6666666666667" marker-end="url(#mng)"/><path class="ln ng" d="M286.6666666666667 141H353.6666666666667" marker-end="url(#mng)"/><path class="ln " d="M286.6666666666667 219H353.6666666666667" marker-end="url(#m)"/><path class="ln ok" d="M643.3333333333334 63H710.3333333333334" marker-end="url(#mok)"/><path class="ln ok" d="M643.3333333333334 141H710.3333333333334" marker-end="url(#mok)"/><path class="ln " d="M643.3333333333334 219H710.3333333333334" marker-end="url(#m)"/><rect class="box ng" x="0" y="32" width="286.6666666666667" height="62" rx="8"/><text class="t" x="12" y="58">前の URL で見せたい</text><text class="s" x="12" y="79">9 回中 8 回外れ</text><rect class="box ng" x="0" y="110" width="286.6666666666667" height="62" rx="8"/><text class="t" x="12" y="136">電池の設定後に粗い</text><text class="s" x="12" y="157">3 回とも外れ</text><rect class="box " x="0" y="188" width="286.6666666666667" height="62" rx="8"/><text class="t" x="12" y="214">パスワードを変えたら</text><text class="s" x="12" y="235">外れや迷いが出た</text><rect class="box " x="356.6666666666667" y="32" width="286.6666666666667" height="62" rx="8"/><text class="t" x="368.6666666666667" y="68">「できない」で終わる</text><rect class="box " x="356.6666666666667" y="110" width="286.6666666666667" height="62" rx="8"/><text class="t" x="368.6666666666667" y="146">説明に症状が無い</text><rect class="box " x="356.6666666666667" y="188" width="286.6666666666667" height="62" rx="8"/><text class="t" x="368.6666666666667" y="224">決まりが別の節にある</text><rect class="box ok" x="713.3333333333334" y="32" width="286.6666666666667" height="62" rx="8"/><text class="t" x="725.3333333333334" y="58">行き先を 1 文足す</text><text class="s" x="725.3333333333334" y="79">6 回とも正解</text><rect class="box ok" x="713.3333333333334" y="110" width="286.6666666666667" height="62" rx="8"/><text class="t" x="725.3333333333334" y="136">説明に症状を足す</text><text class="s" x="725.3333333333334" y="157">6 回とも正解</text><rect class="box " x="713.3333333333334" y="188" width="286.6666666666667" height="62" rx="8"/><text class="t" x="725.3333333333334" y="214">その節にも書く</text><text class="s" x="725.3333333333334" y="235">まだ試していない</text></svg></div>
+  <figcaption>1 段目と 2 段目は、外れを見てから直し、同じ質問で聞き直した結果。ほかの質問でも効くとは、まだ言えない。</figcaption></figure>
+  <figure><h3>AI は「決め直します」で読み終え、入れ替えの方法に気づかなかった</h3>
+<div class="note"><div class="real bar">「展示ルームを複製する」のページ</div><div class="why"></div><div class="real hit">公開パスも新しく決め直します。<u>ア</u></div><div class="why"><u>ア</u><span>前はここで終わり。AI は、方法は書かれていないと答えた</span></div><div class="real hit">複製した展示ルームを、公開中の展示ルームの URL のまま見せたいときは、<br>「公開中の展示を直す」のページの方法で入れ替えられます。<u>イ</u></div><div class="why"><u>イ</u><span>足した 1 文。別のページにある方法へたどり着いた</span></div><div class="real end"></div><div class="why"></div></div></figure>
+</section>
+<section>
+  <h2><i>4</i>この結果は、どこまで信じてよいか</h2>
+  <p>「目次の形で差が出ない」と「行き先の 1 文が、外れた質問に効いた」は信じてよい。形どうしの順位は信じないでほしい。</p>
+  <ul>
+    <li><b>同じ目次でも、結果は 5 回ほどぶれた。</b>まったく同じ目次に同じ 24 問を聞いて、1 度目は 70/72、2 度目は 65/72 だった。</li>
+    <li><b>勧める形の最後の確認は、先に決めた線に届かなかった。</b>68/72 以上を合格としていたが、65/72 だった。外れた質問の答えのページに、足した文は入っていない。行き先の 1 文は、目次と組み合わせた効果までは確かめきれていない。</li>
+    <li><b>ChatGPT の結果が無い。</b>検証の途中でログアウトされ、目次の 288 問のうち 44 問で止まった。確かめたのは Claude だけである。</li>
+    <li><b>ガイドは架空のもの。</b>本物のガイドではまだ試していない。</li>
+  </ul>
+  <p>途中で変えた所もある。形の比べに使った 12 問は、検証した側で選んだ。Opus が全問正解で差が見えなかったため、軽い AI を足した。説明や行き先を直した版は、結果を見てから考えた。どれを選ぶかの基準は、答えを見る前に書いた。</p>
+</section>
+<section>
+  <h2><i>5</i>決めてほしいことは何か</h2>
+  <ul>
+    <li><b>目次を「題名と 1 文の説明」に変えるか。</b>変える案を勧める。正解は同じで、小さく、ページが増えても 1 枚に収まりやすい。説明には、そのページで直せる症状を入れる。</li>
+    <li><b>「できない」と書いたら行き先も書く、をガイドの決まりにするか。</b>決まりにする案を勧める。1 文で済み、足した文が原因とみられる外れは無かった。架空のガイドでは、100 ページのうち 12 ページの 14 か所だった。</li>
+  </ul>
+  <p>決まれば、本物のガイドの数ページで同じ聞き方を試すのを、次の一歩として提案する。</p>
+</section>
+</main>
+</body>
+</html>
