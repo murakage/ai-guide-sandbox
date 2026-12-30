@@ -9,6 +9,7 @@ const FROM = `${ROOT}x34/pages-100/`;
 const DESC = { ...JSON.parse(fs.readFileSync('content-x34/descriptions.json', 'utf8')), ...DESC_100 };
 const USER = fs.existsSync('x35/user-heads.json') ? JSON.parse(fs.readFileSync('x35/user-heads.json', 'utf8')) : null;
 const FULL = JSON.parse(fs.readFileSync('x35/desc-full.json', 'utf8'));
+const SYMP = JSON.parse(fs.readFileSync('x35/desc-symptom.json', 'utf8'));   // 説明に抜けている症状だけを足す文 (12/30)。質問を知らない係が書いた
 const NEXT = JSON.parse(fs.readFileSync('x35/next-pages.json', 'utf8'));   // 「できない」の文のすぐ後ろに足す、できる方法と行き先
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const index = fs.readFileSync(`${SRC}/index.html`, 'utf8');
@@ -26,6 +27,7 @@ const TOC = {
   't-desc': (p) => `: ${esc(DESC[p.slug])}`,                      // 題名 + 説明
   't-desc-head': (p) => `: ${esc(DESC[p.slug])}${ul(p.heads)}`,   // 題名 + 説明 + 見出し
   't-full': (p) => `: ${esc(FULL[p.slug])}`,                      // 題名 + すべての節に触れる説明 (結果を見てから 12/27 に追加。質問を知らない係が書いた)
+  't-symp': (p) => `: ${esc(DESC[p.slug] + (SYMP[p.slug] ?? ''))}`,   // 題名 + 説明 + 抜けている症状
   't-uniq': (p) => ul(p.heads.filter((h) => freq[h] < 3)),        // 題名 + 見出し (くり返しの見出しを外す)
 };
 if (USER) TOC['t-user'] = (p) => ul(USER[p.slug].map(esc));       // 題名 + 利用者の言葉の見出し
@@ -73,6 +75,7 @@ const writePages = (name, toc, make) => {
 for (const [name, make] of Object.entries(PAGES)) if (make) writePages(name, PAGE_TOC, make);
 writePages('f-desc-next', 't-desc', PAGES['p-next']);   // 最終案: 題名 + 説明の目次 × 行き先を足したページ
 writePages('f-full-next', 't-full', PAGES['p-next']);   // 直した説明 × 行き先を足したページ
+writePages('f-symp-next', 't-symp', PAGES['p-next']);   // 症状を足した説明 × 行き先を足したページ
 // 1 つの見出しを 1 ページに。目次は、題名の下の見出しからリンクする
 {
   const to = `${ROOT}x35/p-split/`, dir = `${OUT}/p-split/ai`; fs.mkdirSync(dir, { recursive: true });
