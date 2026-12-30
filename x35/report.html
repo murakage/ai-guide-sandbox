@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI 向けガイドの目次とページは、どんな形がよいか</title>
-<meta name="claude:search" content="報告書。目次は「題名と 1 文の説明」、ページは今の形のままを勧める。正解の数は今の形と変わらず、目次が 4 割小さくなる。外れを減らすには形より中身で、「できません」のあとに、できる方法とページ名を足すと、くり返し外れていた質問に答えられた。相談したいことが 2 つある。">
+<meta name="claude:search" content="報告書。目次は「題名と 1 文の説明」、ページは今の形のままを勧める。正解の数は今の形と変わらず、目次が 4 割小さくなる。外れを減らすには形より中身で、「できません」のあとに、できる方法とページ名を 1 文足すと、新しく作った質問でも正解が増えた（160 回中 141 回から 156 回）。相談したいことが 2 つある。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap">
 <style>
 /* 差し色は 2 色だけ。--ok 青 = 主役・うまくいった / --ng 橙 = 失敗・注意。ほかは無彩色 */
@@ -59,7 +59,7 @@ ul { margin: 0; padding-left: 1.3em; } li + li { margin-top: 6px; }
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--sub)"/></marker><marker id="mok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ok)"/></marker><marker id="mng" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ng)"/></marker></defs></svg>
-<header class="hero"><div class="wrap"><p class="meta">35 回目の検証 ・ 下書き ・ 2026 年 12 月 30 日</p><h1>AI 向けガイドの目次とページは、どんな形がよいか</h1><p class="answer">目次は「題名と 1 文の説明」、ページは今の形のままを勧める。正解の数は今の形と変わらず、目次が 4 割小さくなる。外れを減らすには形より中身で、「できません」のあとに、できる方法とページ名を足すと、くり返し外れていた質問に答えられた。相談したいことが 2 つある。</p></div></header>
+<header class="hero"><div class="wrap"><p class="meta">35 回目の検証 ・ 下書き ・ 2026 年 12 月 30 日</p><h1>AI 向けガイドの目次とページは、どんな形がよいか</h1><p class="answer">目次は「題名と 1 文の説明」、ページは今の形のままを勧める。正解の数は今の形と変わらず、目次が 4 割小さくなる。外れを減らすには形より中身で、「できません」のあとに、できる方法とページ名を 1 文足すと、新しく作った質問でも正解が増えた（160 回中 141 回から 156 回）。相談したいことが 2 つある。</p></div></header>
 <main class="wrap">
 <section>
   <h2>全体図</h2>
@@ -90,17 +90,24 @@ ul { margin: 0; padding-left: 1.3em; } li + li { margin-top: 6px; }
   <p>「できません」で終わる文のあとに、できる方法とページ名を 1 文足す。くり返し外れた質問を調べると、原因は並べ方よりも、書いてある中身にあった。</p>
   <figure><h3>外れの原因は 3 つあり、直し方もそれぞれ違う</h3>
 <div class="scroll"><svg viewBox="-10 -10 1020 264" role="img" aria-label="外れの原因は 3 つあり、直し方もそれぞれ違う"><text class="lt" x="0" y="16">質問の例</text><text class="lt" x="356.6666666666667" y="16">外れた原因</text><text class="lt" x="713.3333333333334" y="16">直し方</text><path class="ln ng" d="M286.6666666666667 63H353.6666666666667" marker-end="url(#mng)"/><path class="ln ng" d="M286.6666666666667 141H353.6666666666667" marker-end="url(#mng)"/><path class="ln " d="M286.6666666666667 219H353.6666666666667" marker-end="url(#m)"/><path class="ln ok" d="M643.3333333333334 63H710.3333333333334" marker-end="url(#mok)"/><path class="ln ok" d="M643.3333333333334 141H710.3333333333334" marker-end="url(#mok)"/><path class="ln " d="M643.3333333333334 219H710.3333333333334" marker-end="url(#m)"/><rect class="box ng" x="0" y="32" width="286.6666666666667" height="62" rx="8"/><text class="t" x="12" y="58">前の URL で見せたい</text><text class="s" x="12" y="79">9 回中 8 回外れ</text><rect class="box ng" x="0" y="110" width="286.6666666666667" height="62" rx="8"/><text class="t" x="12" y="136">電池の設定後に粗い</text><text class="s" x="12" y="157">3 回とも外れ</text><rect class="box " x="0" y="188" width="286.6666666666667" height="62" rx="8"/><text class="t" x="12" y="214">パスワードを変えたら</text><text class="s" x="12" y="235">外れや迷いが出た</text><rect class="box " x="356.6666666666667" y="32" width="286.6666666666667" height="62" rx="8"/><text class="t" x="368.6666666666667" y="68">「できない」で終わる</text><rect class="box " x="356.6666666666667" y="110" width="286.6666666666667" height="62" rx="8"/><text class="t" x="368.6666666666667" y="146">説明に症状が無い</text><rect class="box " x="356.6666666666667" y="188" width="286.6666666666667" height="62" rx="8"/><text class="t" x="368.6666666666667" y="224">決まりが別の節にある</text><rect class="box ok" x="713.3333333333334" y="32" width="286.6666666666667" height="62" rx="8"/><text class="t" x="725.3333333333334" y="58">行き先を 1 文足す</text><text class="s" x="725.3333333333334" y="79">11 回とも正解</text><rect class="box ok" x="713.3333333333334" y="110" width="286.6666666666667" height="62" rx="8"/><text class="t" x="725.3333333333334" y="136">説明に症状を足す</text><text class="s" x="725.3333333333334" y="157">6 回とも正解</text><rect class="box " x="713.3333333333334" y="188" width="286.6666666666667" height="62" rx="8"/><text class="t" x="725.3333333333334" y="214">その節にも書く</text><text class="s" x="725.3333333333334" y="235">まだ試していない</text></svg></div>
-  <figcaption>1 段目と 2 段目は、外れを見てから直し、同じ質問で聞き直した結果。ほかの質問でも効くとは、まだ言えない。</figcaption></figure>
+  <figcaption>1 段目と 2 段目は、外れを見てから直し、同じ質問で聞き直した結果。1 段目の直し方は、下の図のとおり、ほかの質問でも確かめた。</figcaption></figure>
   <figure><h3>AI は「決め直します」で読み終え、入れ替えの方法に気づかなかった</h3>
 <div class="note"><div class="real bar">「展示ルームを複製する」のページ</div><div class="why"></div><div class="real hit">公開パスも新しく決め直します。<u>ア</u></div><div class="why"><u>ア</u><span>前はここで終わり。AI は、方法は書かれていないと答えた</span></div><div class="real hit">複製した展示ルームを、公開中の展示ルームの URL のまま見せたいときは、<br>「公開中の展示を直す」のページの方法で入れ替えられます。<u>イ</u></div><div class="why"><u>イ</u><span>足した 1 文。別のページにある方法へたどり着いた</span></div><div class="real end"></div><div class="why"></div></div></figure>
+  <p><b>この直し方は、ほかの質問でも効いた。</b>「柱がじゃま。なくしたい」のように、足した文のある別の場所を突く質問を 10 問作り、16 回ずつ聞いた。足した版は、7 問で正解が増え、3 問で同じ、減った質問は無かった。</p>
+  <figure><h3>行き先を 1 文足すと、外れが 19 回から 4 回に減った</h3>
+<div class="bars"><span>今のページ</span><div><i class="" style="width:72.3076923076923%"></i><b>141 回</b></div><span>行き先を足したページ</span><div><i class="ok" style="width:80%"></i><b>156 回</b></div></div>
+  <figcaption>10 問を 16 回ずつ、160 回のうちの正解（Haiku 5.5）。目次は同じで、違いは足した文だけ。12 回以上の差があれば効くとみる、と答えを見る前に決めた。</figcaption></figure>
+  <p class="ex">「柱がじゃま。なくしたい」は、今のページで 16 回中 7 回、足したページで 14 回正解した。外れた答えの多くは「柱は消せない」で終わり、部屋を小さくすれば柱が無くなることを伝えなかった。</p>
 </section>
 <section>
   <h2><i>4</i>この結果は、どこまで信じてよいか</h2>
-  <p>「目次の形で大きな差は出ない」と「行き先の 1 文が、外れた質問に効いた」は信じてよい。形どうしの順位は信じないでほしい。</p>
+  <p>「目次の形で大きな差は出ない」と「行き先の 1 文を足すと、正解が増える」は信じてよい。ただし、どれだけ増えるかは質問によって大きく違う。形どうしの順位は信じないでほしい。</p>
   <figure><h3>目次が同じ 2 つの版でも、10 回の差が出た</h3>
 <div class="bars"><span>説明の形の目次、今のページ</span><div><i class="" style="width:80%"></i><b>173 回</b></div><span>同じ目次、行き先を足したページ（勧める形）</span><div><i class="ok" style="width:75.37572254335261%"></i><b>163 回</b></div><span>今の形の目次、今のページ</span><div><i class="" style="width:75.37572254335261%"></i><b>163 回</b></div></div>
   <figcaption>別の 22 問を 8 回ずつ、176 回のうちの正解（Haiku 5.5）。上の 2 つは目次が同じで、足した文が原因とみられる外れは無かった。だからこの差は、形の良し悪しではなく偶然のぶれとみる。</figcaption></figure>
   <ul>
+    <li><b>行き先の 1 文の効き目は、半分近くが柱の質問から来ている。</b>15 回の差のうち 7 回がこの 1 問で、外すと 134/144 対 142/144 になる。もともと答えられる質問では、ほとんど変わらない。</li>
+    <li><b>行き先の 1 文は、一度結論を保留して聞き直した。</b>最初の 11 問では 88 回中 69 回対 82 回だったが、1 問の正解を狭く決めすぎていて、直すと差が 5 回に縮んだ。その 1 問を外し、残りの 10 問を新しく聞き直したのが上の結果である。版の名前を隠して採点した。迷った判定が 13 件あり、すべて足した版に不利に決めると差は 11 回で、線に 1 回届かない。</li>
     <li><b>勧める形は、先に決めた合格の条件を満たした。ただし余裕は無い。</b>条件は「ほかの 2 つに 11 回以上負けない」と「前の URL の質問に 8 回中 6 回以上正解する」で、結果は 10 回差と 8 回中 8 回だった。「書かれていない」と言いながら正しい答えも挙げた 1 回を外れに数えると、差は 11 回になり、条件を外れる。</li>
     <li><b>3 回ずつの確認では、合格に届かなかった。</b>12 月 27 日は 65/72 で、合格の 68 を下回った。同じ目次でも結果が揺れると分かったので、8 回ずつに増やして聞き直した。</li>
     <li><b>24 問のうち 2 問は、結論から外した。</b>ガイドに答えがはっきり書かれていない質問だったため。入れても、勧める形の負けは 9 回で、条件は満たす。</li>
@@ -113,7 +120,7 @@ ul { margin: 0; padding-left: 1.3em; } li + li { margin-top: 6px; }
   <h2><i>5</i>決めてほしいことは何か</h2>
   <ul>
     <li><b>目次を「題名と 1 文の説明」に変えるか。</b>変える案を勧める。正解は同じで、小さく、ページが増えても 1 枚に収まりやすい。説明には、そのページで直せる症状を入れる。</li>
-    <li><b>「できない」と書いたら行き先も書く、をガイドの決まりにするか。</b>決まりにする案を勧める。1 文で済み、足した文が原因とみられる外れは無かった。架空のガイドでは、100 ページのうち 12 ページの 14 か所だった。</li>
+    <li><b>「できない」と書いたら行き先も書く、をガイドの決まりにするか。</b>決まりにする案を勧める。1 文で済み、新しい質問でも正解が増え、正解が減った質問は無かった。架空のガイドでは、100 ページのうち 12 ページの 14 か所だった。</li>
   </ul>
   <p>決まれば、本物のガイドの数ページで同じ聞き方を試すのを、次の一歩として提案する。</p>
 </section>
