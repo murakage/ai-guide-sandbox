@@ -11,6 +11,7 @@ const USER = fs.existsSync('x35/user-heads.json') ? JSON.parse(fs.readFileSync('
 const FULL = JSON.parse(fs.readFileSync('x35/desc-full.json', 'utf8'));
 const SYMP = JSON.parse(fs.readFileSync('x35/desc-symptom.json', 'utf8'));   // 説明に抜けている症状だけを足す文 (12/30)。質問を知らない係が書いた
 const NEXT = JSON.parse(fs.readFileSync('x35/next-pages.json', 'utf8'));   // 「できない」の文のすぐ後ろに足す、できる方法と行き先
+const RULE = JSON.parse(fs.readFileSync('x35/rule-pages.json', 'utf8'));   // 離れた節にしか無い決まりを、手順の節にも書く文 (12/31)。質問を知らない係が書いた
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const index = fs.readFileSync(`${SRC}/index.html`, 'utf8');
 const mds = fs.readdirSync(SRC).filter((f) => f.endsWith('.md'));
@@ -63,7 +64,9 @@ const PAGES = {
   'p-points': POINTS && ((s) => { const p = split(s); if (POINTS[s]?.length !== 3) throw new Error(`要点の数: ${s}`); return { head: p.head.replace(/^(# .+\n\n)/, (m) => `${m}要点\n\n${POINTS[s].map((x) => `- ${x}`).join('\n')}\n\n`), secs: p.secs }; }),
 };
 // 「できない」の文に、できる方法と行き先を足す
-PAGES['p-next'] = (s) => { const r = split(s), adds = NEXT.filter((x) => x.slug === s); for (const x of adds) { let n = 0; const put = (t) => t.includes(x.after) ? (n++, t.replace(x.after, (m) => `${m}${x.add}`)) : t; r.head = put(r.head); r.secs = r.secs.map(put); if (n !== 1) throw new Error(`足す場所: ${s} ${x.after} ${n}`); } return r; };
+const addTo = (r, s, rows) => { const adds = rows.filter((x) => x.slug === s); for (const x of adds) { let n = 0; const put = (t) => t.includes(x.after) ? (n++, t.replace(x.after, (m) => `${m}${x.add}`)) : t; r.head = put(r.head); r.secs = r.secs.map(put); if (n !== 1) throw new Error(`足す場所: ${s} ${x.after} ${n}`); } return r; };
+PAGES['p-next'] = (s) => addTo(split(s), s, NEXT);
+const nextRule = (s) => addTo(addTo(split(s), s, NEXT), s, RULE);   // 行き先に加えて、決まりを手順の節にも書いたページ
 const writePages = (name, toc, make) => {
   const dir = `${OUT}/${name}/ai`, to = `${ROOT}x35/${name}/`;
   fs.mkdirSync(dir, { recursive: true });
@@ -76,6 +79,7 @@ for (const [name, make] of Object.entries(PAGES)) if (make) writePages(name, PAG
 writePages('f-desc-next', 't-desc', PAGES['p-next']);   // 最終案: 題名 + 説明の目次 × 行き先を足したページ
 writePages('f-full-next', 't-full', PAGES['p-next']);   // 直した説明 × 行き先を足したページ
 writePages('f-symp-next', 't-symp', PAGES['p-next']);   // 症状を足した説明 × 行き先を足したページ
+writePages('f-rule-next', 't-desc', nextRule);   // 題名 + 説明の目次 × 行き先と決まりを足したページ
 // 1 つの見出しを 1 ページに。目次は、題名の下の見出しからリンクする
 {
   const to = `${ROOT}x35/p-split/`, dir = `${OUT}/p-split/ai`; fs.mkdirSync(dir, { recursive: true });
